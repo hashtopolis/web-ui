@@ -1,4 +1,4 @@
-import { asyncScheduler, observeOn, of, throwError } from 'rxjs';
+import { BehaviorSubject, asyncScheduler, observeOn, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
+import { ThemeService } from '@services/shared/theme.service';
 
 import { ForgotPasswordComponent } from '@src/app/auth/forgot-password/forgot-password.component';
 import { ButtonsModule } from '@src/app/shared/buttons/buttons.module';
@@ -30,6 +31,7 @@ describe('ForgotPasswordComponent', () => {
   let mockGlobalService: MockedObject<GlobalService>;
   let mockAlertService: MockedObject<AlertService>;
   let mockRouter: MockedObject<Router>;
+  let darkMode: BehaviorSubject<boolean>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -49,6 +51,7 @@ describe('ForgotPasswordComponent', () => {
     mockRouter = {
       navigate: vi.fn().mockName('Router.navigate')
     } as MockedObject<Router>;
+    darkMode = new BehaviorSubject(true);
 
     await TestBed.configureTestingModule({
       imports: [
@@ -67,7 +70,8 @@ describe('ForgotPasswordComponent', () => {
       providers: [
         { provide: GlobalService, useValue: mockGlobalService },
         { provide: AlertService, useValue: mockAlertService },
-        { provide: Router, useValue: mockRouter }
+        { provide: Router, useValue: mockRouter },
+        { provide: ThemeService, useValue: { isDarkMode$: darkMode.asObservable() } }
       ]
     }).compileComponents();
 
@@ -81,6 +85,20 @@ describe('ForgotPasswordComponent', () => {
     expect(component.forgotForm).toBeTruthy();
     expect(component.forgotForm.controls.username).toBeTruthy();
     expect(component.forgotForm.controls.email).toBeTruthy();
+  });
+
+  it('updates the logo when the active dark mode changes', () => {
+    const logo = fixture.nativeElement.querySelector('.login-logo-container img') as HTMLImageElement;
+
+    expect(logo.getAttribute('src')).toBe(component.headerConfig.brand.logored);
+
+    darkMode.next(false);
+    fixture.detectChanges();
+    expect(logo.getAttribute('src')).toBe(component.headerConfig.brand.logo);
+
+    darkMode.next(true);
+    fixture.detectChanges();
+    expect(logo.getAttribute('src')).toBe(component.headerConfig.brand.logored);
   });
 
   it('should mark the form invalid when both fields are empty', () => {
