@@ -3,6 +3,7 @@ import { filter, map, startWith } from 'rxjs/operators';
 import { z } from 'zod';
 
 import { DOCUMENT, Inject, Injectable, InjectionToken, Renderer2, RendererFactory2 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { BuiltInTheme } from '@models/config-ui.model';
 
@@ -56,14 +57,20 @@ export class ThemeService {
   private readonly supportedThemeClasses = ['light-theme', 'dark-theme'];
   private readonly customThemeHrefs = new Map<string, string>();
   private readonly darkThemes = new Set<string>([BuiltInTheme.DARK]);
+  private readonly systemThemeMediaQuery: MediaQueryList | null;
   private activeThemeClass: string | null = null;
+  private themePreference: string | null = null;
 
   public get current(): string {
-    return localStorage.getItem(THEME_STORAGE_KEY, themeSchema) ?? BuiltInTheme.LIGHT;
+    const storedPreference = localStorage.getItem(THEME_STORAGE_KEY, themeSchema);
+    const preference = typeof storedPreference === 'string' ? storedPreference : BuiltInTheme.SYSTEM;
+    return this.resolveTheme(preference) ?? BuiltInTheme.LIGHT;
   }
 
   public set current(value: string) {
     localStorage.setItem(THEME_STORAGE_KEY, value, themeSchema);
+    this.themePreference = value;
+    this._theme.next(this.resolveTheme(value));
   }
 
   private readonly style: HTMLLinkElement;
@@ -76,7 +83,22 @@ export class ThemeService {
     @Inject(THEME_LOADER) private loadHandler: ThemeLoader,
     @Inject(THEME_SAVER) private saveHandler: ThemeSaver
   ) {
-    loadHandler().subscribe((theme) => this._theme.next(theme));
+    this.systemThemeMediaQuery =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+
+    if (this.systemThemeMediaQuery) {
+      fromEvent<MediaQueryListEvent>(this.systemThemeMediaQuery, 'change')
+        .pipe(takeUntilDestroyed())
+        .subscribe((event) => {
+          if (this.themePreference === BuiltInTheme.SYSTEM) {
+            this._theme.next(event.matches ? BuiltInTheme.DARK : BuiltInTheme.LIGHT);
+          }
+        });
+    }
+
+    loadHandler().subscribe((theme) => (this.theme = theme));
 
     this.renderer = rendererFactory.createRenderer(null, null);
 
@@ -111,8 +133,6 @@ export class ThemeService {
         this.style.removeAttribute('href');
       }
 
-      saveHandler(theme);
-
       this.reEnableTransitions();
     });
   }
@@ -139,7 +159,8 @@ export class ThemeService {
    * @return whether the theme uses a dark color scheme (built-in `dark` or a custom theme flagged dark)
    */
   isDark(theme: string | null = this.theme ?? this.current): boolean {
-    return !!theme && this.darkThemes.has(theme);
+    const effectiveTheme = theme === BuiltInTheme.SYSTEM ? this.resolveTheme(theme) : theme;
+    return !!effectiveTheme && this.darkThemes.has(effectiveTheme);
   }
 
   /**
@@ -185,6 +206,15 @@ export class ThemeService {
    *  the new theme
    */
   set theme(value: string | null) {
-    this._theme.next(value);
+    this.themePreference = value;
+    this._theme.next(this.resolveTheme(value));
+    this.saveHandler(value);
+  }
+
+  private resolveTheme(theme: string | null): string | null {
+    if (theme !== BuiltInTheme.SYSTEM) {
+      return theme;
+    }
+    return this.systemThemeMediaQuery?.matches ? BuiltInTheme.DARK : BuiltInTheme.LIGHT;
   }
 }

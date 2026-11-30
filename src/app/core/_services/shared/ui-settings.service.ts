@@ -67,7 +67,11 @@ export class UiSettingsService {
           filter((event) => event.key === UI_SETTINGS_KEY),
           takeUntilDestroyed()
         )
-        .subscribe(() => this.state.set(this.load()));
+        .subscribe(() => {
+          const config = this.load();
+          this.state.set(config);
+          this.themeService.theme = config.theme;
+        });
     }
   }
 

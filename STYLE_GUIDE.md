@@ -53,7 +53,7 @@ a loose `string` or `number`. The project convention is a `const` object with an
 `src/app/core/_models/api-token.model.ts`):
 
 ```ts
-// Good as function is typed as strict as possible 
+// Good as function is typed as strict as possible
 export const ApiTokenStatus = {
   ACTIVE: 'active',
   REVOKED: 'revoked',
@@ -292,7 +292,7 @@ RequestParamBuilder (section 7)
   JAgentWith<'user' | 'crackingTime'>    // base JAgent + requested include + requested aggregate
 ```
 
-Note the order: `zAgentResponse` describes the *envelope*, so zod validation runs on
+Note the order: `zAgentResponse` describes the _envelope_, so zod validation runs on
 the raw body **before** jsona flattens it - the two are independent steps, not a
 chain. And because the same `params` object carries a phantom type of what was
 requested ([section 7](#7-includes-aggregates-relationships-and-typing)), reading an
@@ -509,10 +509,7 @@ export interface NewTaskForm {
   taskName: FormControl<string>;
   hashlistId: FormControl<HashlistId | null>;
 }
-export const getNewTaskForm = () =>
-  new FormGroup<NewTaskForm>({
-    /* ... */
-  });
+export const getNewTaskForm = () => new FormGroup<NewTaskForm>({/* ... */});
 ```
 
 **Access controls via `.controls.<name>`, not `form.get('name')`.** `.controls.name`
@@ -654,7 +651,7 @@ and never hardcode a skin's values.
 `.<id>-theme { ... }` block; on container start, `sync_custom_themes()` in
 `docker-entrypoint.sh` copies it into assets and generates the manifest. See
 `custom-themes/HOW_TO_CREATE_CUSTOM_THEME.md` for the full variable list and rules
-(reserved ids `light` / `dark`, ids must match `^[a-z0-9-]+$`).
+(reserved ids `system` / `light` / `dark`, ids must match `^[a-z0-9-]+$`).
 
 **Dev note.** `ng serve` does not always pick up edits to `@use`d SCSS partials via
 HMR. If a token change does not show up, touch `src/styles/styles.scss` to force a

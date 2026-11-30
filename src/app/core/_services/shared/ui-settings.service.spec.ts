@@ -94,6 +94,15 @@ describe('UiSettingsService', () => {
 
       expect(themeService.theme).toBe(BuiltInTheme.DARK);
     });
+
+    it('uses the system preference when no theme is stored', () => {
+      const stored = cloneDefault();
+      delete (stored as Partial<UIConfig>).theme;
+      const service = setup(stored);
+
+      expect(service.theme()).toBe(BuiltInTheme.SYSTEM);
+      expect(themeService.theme).toBe(BuiltInTheme.SYSTEM);
+    });
   });
 
   describe('updateSettings', () => {

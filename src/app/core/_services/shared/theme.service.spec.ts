@@ -73,6 +73,41 @@ describe('ThemeService', () => {
     expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([null, BuiltInTheme.DARK, null]);
   });
 
+  it('follows operating system changes only while the system theme is selected', () => {
+    const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    const listeners: Array<(event: MediaQueryListEvent) => void> = [];
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockImplementation(() => ({
+        matches: false,
+        addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.push(listener),
+        removeEventListener: vi.fn()
+      }))
+    });
+
+    try {
+      createService(BuiltInTheme.SYSTEM);
+
+      expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+      expect(service.theme).toBe(BuiltInTheme.DARK);
+      expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
+      expect(saveTheme).toHaveBeenCalledExactlyOnceWith(BuiltInTheme.SYSTEM);
+
+      service.theme = BuiltInTheme.LIGHT;
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      expect(saveTheme).toHaveBeenLastCalledWith(BuiltInTheme.LIGHT);
+    } finally {
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    }
+  });
+
   it('uses custom theme stylesheets and removes them when switching away', () => {
     createService();
     service.setCustomThemes([{ value: 'midnight', href: '/themes/midnight.css' }]);

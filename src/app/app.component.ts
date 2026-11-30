@@ -87,7 +87,7 @@ export class AppComponent implements OnInit, AfterViewInit {
       classes.push('full-width-layout');
     }
 
-    const theme = this.uiSettings.getSetting('theme');
+    const theme = this.themeService.theme;
     if (theme) {
       classes.push(`${theme}-theme`);
     }
