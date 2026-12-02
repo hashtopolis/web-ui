@@ -127,8 +127,10 @@ describe('ThemeService', () => {
       createService(BuiltInTheme.SYSTEM);
 
       expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      expect(service.preference).toBe(BuiltInTheme.SYSTEM);
       listeners[0]({ matches: true } as MediaQueryListEvent);
       expect(service.theme).toBe(BuiltInTheme.DARK);
+      expect(service.preference).toBe(BuiltInTheme.SYSTEM);
       expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
       expect(saveTheme).not.toHaveBeenCalled();
 
@@ -136,6 +138,7 @@ describe('ThemeService', () => {
       listeners[0]({ matches: true } as MediaQueryListEvent);
 
       expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      expect(service.preference).toBe(BuiltInTheme.LIGHT);
       expect(saveTheme).toHaveBeenLastCalledWith(BuiltInTheme.LIGHT);
     } finally {
       restore();

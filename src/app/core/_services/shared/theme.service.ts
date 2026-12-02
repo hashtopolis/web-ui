@@ -195,19 +195,38 @@ export class ThemeService {
   }
 
   /**
-   * @return the current theme
+   * The active theme as applied to the document. A `system` preference is resolved to `light` or
+   * `dark`, so this is not always the value that was set: read {@link preference} for that, and never
+   * assign this value back to {@link theme}, as that would replace a `system` preference with a
+   * fixed theme.
+   *
+   * @return the resolved active theme
    */
   get theme(): string | null {
     return this._theme.getValue();
   }
 
   /**
+   * Sets and saves the theme preference.
+   *
    * @param value
-   *  the new theme
+   *  the new theme preference; `system` follows the operating system's color scheme
    */
   set theme(value: string | null) {
     this.applyPreference(value);
     this.saveHandler(value);
+  }
+
+  /**
+   * The theme preference this service currently applies, which may be `system`, unlike the resolved
+   * {@link theme}. It is only the last value applied here and can lag behind the saved setting (for
+   * example it is `null` after another tab removes the `theme` key); code that needs the user's saved
+   * choice should read `UiSettingsService.getSetting('theme')` instead.
+   *
+   * @return the theme preference currently applied, or `null` if none is
+   */
+  get preference(): string | null {
+    return this.themePreference;
   }
 
   /**
