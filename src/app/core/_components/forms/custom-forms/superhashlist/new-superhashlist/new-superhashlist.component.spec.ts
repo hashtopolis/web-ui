@@ -1,6 +1,5 @@
 import { HashListFormat } from '@constants/hashlist.config';
 import { zHashlistListResponse } from '@generated/api/zod';
-import { mockValidResponse } from '@src/app/testing/mock-response';
 import { Subject, of } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
@@ -18,6 +17,7 @@ import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
 
 import { NewSuperhashlistComponent } from '@src/app/core/_components/forms/custom-forms/superhashlist/new-superhashlist/new-superhashlist.component';
+import { mockValidResponse } from '@src/app/testing/mock-response';
 
 @Component({
   selector: 'input-text, input-multiselect',
@@ -189,7 +189,7 @@ describe('NewSuperhashlistComponent', () => {
 
     const multiselect = fixture.debugElement.query(By.css('input-multiselect'))
       .componentInstance as MockFormInputComponent;
-    expect(multiselect.items).toEqual(component.selectHashlists);
+    expect(multiselect.items).toStrictEqual(component.selectHashlists);
     expect(multiselect.isLoading).toBe(false);
   });
 
@@ -207,9 +207,9 @@ describe('NewSuperhashlistComponent', () => {
     fixture.detectChanges();
 
     expect(component.isLoading).toBe(false);
-    expect(component.selectHashlists).toEqual([]);
+    expect(component.selectHashlists).toStrictEqual([]);
     expect(component.form.controls.hashlistIds.hasError('required')).toBe(true);
-    expect(multiselect.items).toEqual([]);
+    expect(multiselect.items).toStrictEqual([]);
     expect(multiselect.isLoading).toBe(false);
   });
 

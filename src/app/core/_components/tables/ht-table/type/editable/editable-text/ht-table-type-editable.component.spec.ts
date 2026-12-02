@@ -110,6 +110,20 @@ describe('HTTableTypeEditableComponent', () => {
   });
 
   describe('onSelect', () => {
+    it.each(['Enter', ' '])('opens with %s and permits spaces while editing', (key) => {
+      render(column(() => editable()));
+      const activation = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+
+      container().dispatchEvent(activation);
+      fixture.detectChanges();
+
+      expect(component.editMode).toBe(true);
+      expect(activation.defaultPrevented).toBe(true);
+      const typing = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+      input()!.dispatchEvent(typing);
+      expect(typing.defaultPrevented).toBe(false);
+    });
+
     it('should enter edit mode and show the input with the current value', async () => {
       render(column(() => editable()));
 

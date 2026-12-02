@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
 import { AutoTitleService } from '@services/shared/autotitle.service';
 
@@ -9,7 +9,7 @@ import { AutoTitleService } from '@services/shared/autotitle.service';
   standalone: false
 })
 export class ChunksComponent {
-  constructor(private titleService: AutoTitleService) {
-    this.titleService.set(['Show Chunks']);
+  constructor() {
+    inject(AutoTitleService).set(['Show Chunks']);
   }
 }

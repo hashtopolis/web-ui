@@ -9,7 +9,7 @@ export enum AgentsTableCol {
   ACCESS_GROUP,
   CURRENT_TASK,
   CURRENT_CHUNK,
-  TASK_SPEED,
+  TASK_SPEED
 }
 
 export const AgentsTableColumnLabel = {
@@ -23,7 +23,7 @@ export const AgentsTableColumnLabel = {
   [AgentsTableCol.ACCESS_GROUP]: 'Access Group',
   [AgentsTableCol.CURRENT_TASK]: 'Task',
   [AgentsTableCol.CURRENT_CHUNK]: 'Chunk',
-  [AgentsTableCol.TASK_SPEED]: 'Speed',
+  [AgentsTableCol.TASK_SPEED]: 'Speed'
 };
 
 export const AgentTableEditableAction = {

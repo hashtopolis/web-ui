@@ -34,15 +34,18 @@
           [items]="selectAccessgroup"
           [isRequired]="true"
         ></input-select>
-        <input-select title="Hashlist format" formControlName="format" [items]="selectFormat" [tooltip]="deprecationMessage"></input-select>
+        <input-select
+          title="Hashlist format"
+          formControlName="format"
+          [items]="selectFormat"
+          [tooltip]="deprecationMessage"
+        ></input-select>
       </app-form-row>
 
       @if (this.isFormatDeprecated(form.controls.format.value)) {
-        <div class="flex flex-col gap-1" style="color: #dc2626;">
+        <div class="flex flex-col gap-1" style="color: #dc2626">
           <mat-icon>warning</mat-icon>
-          <span>
-            <strong>Deprecated Format</strong> - {{ deprecationMessage }}
-          </span>
+          <span> <strong>Deprecated Format</strong> - {{ deprecationMessage }} </span>
         </div>
       }
 
@@ -79,7 +82,11 @@
           <input-text-area title="Paste Hash(es)" formControlName="sourceData"></input-text-area>
           <grid-buttons>
             <button-submit name="Cancel" [disabled]="false" type="cancel"></button-submit>
-            <button-submit [name]="'Create'" [loading]="isCreatingLoading" [disabled]="this.isFormatDeprecated(form.controls.format.value)"></button-submit>
+            <button-submit
+              [name]="'Create'"
+              [loading]="isCreatingLoading"
+              [disabled]="this.isFormatDeprecated(form.controls.format.value)"
+            ></button-submit>
           </grid-buttons>
         </div>
       }
@@ -133,7 +140,11 @@
           }
           <grid-buttons>
             <button-submit name="Cancel" [disabled]="false" type="cancel"></button-submit>
-            <button-submit [name]="'Create'" [disabled]="this.isFormatDeprecated(form.controls.format.value)" [loading]="isCreatingLoading"></button-submit>
+            <button-submit
+              [name]="'Create'"
+              [disabled]="this.isFormatDeprecated(form.controls.format.value)"
+              [loading]="isCreatingLoading"
+            ></button-submit>
           </grid-buttons>
         </div>
       }
@@ -148,7 +159,11 @@
           ></input-text>
           <grid-buttons>
             <button-submit name="Cancel" [disabled]="false" type="cancel"></button-submit>
-            <button-submit [name]="'Create'" [disabled]="this.isFormatDeprecated(form.controls.format.value)" [loading]="isCreatingLoading"></button-submit>
+            <button-submit
+              [name]="'Create'"
+              [disabled]="this.isFormatDeprecated(form.controls.format.value)"
+              [loading]="isCreatingLoading"
+            ></button-submit>
           </grid-buttons>
         </div>
       }

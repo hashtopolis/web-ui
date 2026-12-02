@@ -29,7 +29,7 @@ describe('HeatmapChartComponent', () => {
       vi.useRealTimers();
     }
 
-    expect(component.dayLabels).toEqual(['Thu', '', 'Sat', '', 'Mon', '', 'Wed']);
+    expect(component.dayLabels).toStrictEqual(['Thu', '', 'Sat', '', 'Mon', '', 'Wed']);
     expect(component.cellAt(component.weeks.length - 1, 6)?.date).toBe('2026-10-21');
   });
 });
