@@ -100,6 +100,10 @@ export type HealthCheckAgentListResponse = {
     prev: string | null;
   };
   meta: {
+    /**
+     * Server Unix time in seconds immediately before the collection read.
+     */
+    serverTime?: number;
     page: {
       total_elements: number;
     };

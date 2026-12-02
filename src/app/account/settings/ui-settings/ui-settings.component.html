@@ -102,6 +102,39 @@
         />
       </div>
 
+      <div class="form-field">
+        <label for="agentOnlineThreshold">
+          Agent online threshold (seconds)
+          <mat-icon
+            matTooltip="Allow enough time for normal agent heartbeats and table refreshes. Very short thresholds may report healthy agents as offline between contacts."
+            class="text-base cursor-pointer align-middle ml-1"
+            >info_outline</mat-icon
+          >
+        </label>
+        <p>
+          Agents whose last contact was older than this threshold when observed by the server are shown as offline,
+          independently of activation status. Stale or unverifiable observations are Unknown. Use a threshold longer
+          than the normal heartbeat interval plus the table refresh interval. Existing layouts can enable Connectivity
+          in the column selector.
+        </p>
+        <input-number
+          [min]="UiSettingsFormGroup.AGENT_ONLINE_THRESHOLD_MIN"
+          [max]="UiSettingsFormGroup.AGENT_ONLINE_THRESHOLD_MAX"
+          inputId="agentOnlineThreshold"
+          title="Agent online threshold"
+          [integerOnly]="true"
+          [isRequired]="true"
+          formControlName="agentOnlineThreshold"
+        />
+        @if (showConnectivityThresholdWarning) {
+          <p data-testid="connectivity-threshold-warning">
+            Warning: when auto-reload is enabled, use a threshold above {{ connectivityThresholdGuidance }} seconds to
+            allow for refreshes, the normal reporting interval (estimated when unavailable), and request latency. Longer
+            task reporting intervals or slower connections may need a higher threshold.
+          </p>
+        }
+      </div>
+
       <grid-buttons>
         <button-submit data-testid="button-submit" name="Save Settings" [loading]="isUpdatingLoading"></button-submit>
       </grid-buttons>

@@ -97,6 +97,8 @@ export interface UIConfig {
   timeFmt: TimeFormat;
   refreshPage: boolean;
   refreshInterval: number;
+  /** Seconds since the agent's last server contact before it is considered offline. */
+  agentOnlineThreshold: number;
 }
 
 export type UIConfigKeys = keyof UIConfig;
@@ -254,6 +256,7 @@ const _uiConfigDefault = {
         AgentsStatusTableCol.ID,
         AgentsStatusTableCol.NAME,
         AgentsStatusTableCol.AGENT_STATUS,
+        AgentsStatusTableCol.CONNECTIVITY,
         AgentsStatusTableCol.STATUS,
         AgentsStatusTableCol.WORKING_ON,
         AgentsStatusTableCol.ASSIGNED,
@@ -867,7 +870,8 @@ const _uiConfigDefault = {
     }
   },
   refreshPage: false,
-  refreshInterval: 10
+  refreshInterval: 10,
+  agentOnlineThreshold: 120
 } as const satisfies UIConfig;
 
 export type TableSettingsKey = keyof (typeof _uiConfigDefault)['tableSettings'];
