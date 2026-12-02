@@ -3,9 +3,12 @@ import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input'; // You may need to import other modules based on your application's requirements.
 import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterModule } from '@angular/router';
 
 import { CoreComponentsModule } from '@components/core-components.module';
@@ -13,6 +16,7 @@ import { NewSuperhashlistComponent } from '@components/forms/custom-forms/superh
 
 import { HashlistPretaskBuilderTableComponent } from '@src/app/core/_components/tables/hashlist-pretask-builder-table/hashlist-pretask-builder-table.component';
 import { HashlistSupertaskBuilderTableComponent } from '@src/app/core/_components/tables/hashlist-supertask-builder-table/hashlist-supertask-builder-table.component';
+import { DebounceDirective } from '@src/app/core/_directives/debounce.directive';
 import { EditHashlistComponent } from '@src/app/hashlists/edit-hashlist/edit-hashlist.component';
 import { HashesComponent } from '@src/app/hashlists/hashes/hashes.component';
 import { HashlistComponent } from '@src/app/hashlists/hashlist/hashlist.component';
@@ -41,9 +45,13 @@ import { PipesModule } from '@src/app/shared/pipes.module';
     HashesComponent
   ],
   imports: [
+    DebounceDirective,
+    MatButtonModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatPaginatorModule,
+    MatSelectModule,
     HashlistRoutingModule,
     ReactiveFormsModule,
     CoreFormsModule,

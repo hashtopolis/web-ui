@@ -16,6 +16,7 @@ import {
   inject
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
 
 import { JCrackerBinary } from '@models/cracker-binary.model';
@@ -63,6 +64,17 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
 
   readonly pageSizeOptions = [10, 25, 50, 100];
 
+  readonly filterColumns = [
+    { field: 'id', label: 'ID' },
+    { field: 'taskName', label: 'Name' },
+    { field: 'attackCmd', label: 'Attack command' }
+  ] as const;
+  selectedFilterColumn: (typeof this.filterColumns)[number] = this.filterColumns[1];
+  readonly filterQueryFormGroup = new FormGroup({
+    textFilter: new FormControl('', { nonNullable: true })
+  });
+  filterError: string | null = null;
+
   selectedPretaskIds = new Set<number>();
   isCreating = false;
 
@@ -91,6 +103,9 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.dataSource = new HashlistPretaskBuilderDataSource(this.injector);
     this.dataSource.pageSize = this.pageSizeOptions[0];
+    this.dataSource.filterError$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((error) => {
+      this.filterError = error;
+    });
 
     // This datasource is driven manually (not bound to a mat-table), so we own connect/disconnect
     // ourselves. connect() exposes the row BehaviorSubject; loadAll() fills it. CollectionViewer is unused.
@@ -106,6 +121,26 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.dataSource.disconnect(null as never);
+  }
+
+  filter(): void {
+    this.filterError = null;
+    this.selectedPretaskIds.clear();
+    const input = this.filterQueryFormGroup.controls.textFilter.value;
+    if (input.trim()) {
+      this.dataSource.loadAll({
+        field: this.selectedFilterColumn.field,
+        operator: FilterType.ICONTAINS,
+        value: input
+      });
+    } else {
+      this.dataSource.clearFilter();
+    }
+  }
+
+  clearSearchBox(): void {
+    this.filterQueryFormGroup.controls.textFilter.setValue('', { emitEvent: false });
+    this.filter();
   }
 
   toggleSelectAll(checked: boolean): void {

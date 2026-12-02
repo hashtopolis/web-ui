@@ -5,9 +5,16 @@ import type { MockedObject } from 'vitest';
 import { provideLocationMocks } from '@angular/common/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { RouterLink, provideRouter } from '@angular/router';
 
 import { JPretask } from '@models/pretask.model';
+import { FilterType } from '@models/request-params.model';
 
 import {
   CrackerHashtypeSupportService,
@@ -20,6 +27,9 @@ import { AlertService } from '@services/shared/alert.service';
 
 import { HashlistPretaskBuilderTableComponent } from '@components/tables/hashlist-pretask-builder-table/hashlist-pretask-builder-table.component';
 
+import { HashlistPretaskBuilderDataSource } from '@datasources/hashlist-pretask-builder.datasource';
+
+import { DebounceDirective } from '@src/app/core/_directives/debounce.directive';
 import { mockValidResponse } from '@src/app/testing/mock-response';
 
 class TestHashlistPretaskBuilderTableComponent extends HashlistPretaskBuilderTableComponent {
@@ -78,7 +88,17 @@ describe('HashlistPretaskBuilderTableComponent', () => {
         provideRouter([]),
         provideLocationMocks()
       ],
-      imports: [RouterLink],
+      imports: [
+        RouterLink,
+        FormsModule,
+        ReactiveFormsModule,
+        MatButtonModule,
+        MatFormFieldModule,
+        MatIconModule,
+        MatInputModule,
+        MatSelectModule,
+        DebounceDirective
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     }).compileComponents();
 
@@ -92,6 +112,71 @@ describe('HashlistPretaskBuilderTableComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('search filter', () => {
+    let mockDataSource: MockedObject<Pick<HashlistPretaskBuilderDataSource, 'loadAll' | 'clearFilter'>>;
+
+    beforeEach(() => {
+      mockDataSource = {
+        loadAll: vi.fn().mockName('HashlistPretaskBuilderDataSource.loadAll'),
+        clearFilter: vi.fn().mockName('HashlistPretaskBuilderDataSource.clearFilter')
+      };
+      Object.assign(component, { dataSource: mockDataSource });
+    });
+
+    it('defaults to searching by name', () => {
+      expect(component.selectedFilterColumn.field).toBe('taskName');
+    });
+
+    it.each([0, 1, 2])('uses the selected search field %s and clears selection', (columnIndex) => {
+      component.selectedFilterColumn = component.filterColumns[columnIndex];
+      component.filterQueryFormGroup.controls.textFilter.setValue('test', { emitEvent: false });
+      component.selectedPretaskIds = new Set([1]);
+      component.filterError = 'Previous error';
+
+      component.filter();
+
+      expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith({
+        field: component.filterColumns[columnIndex].field,
+        operator: FilterType.ICONTAINS,
+        value: 'test'
+      });
+      expect(component.selectedPretaskIds.size).toBe(0);
+      expect(component.filterError).toBeNull();
+    });
+
+    it.each(['', '   '])('clears the backend filter for an empty search %j', (input) => {
+      component.filterQueryFormGroup.controls.textFilter.setValue(input, { emitEvent: false });
+
+      component.filter();
+
+      expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+      expect(mockDataSource.loadAll).not.toHaveBeenCalled();
+    });
+
+    it('filters when Enter is pressed in the search input', () => {
+      component.filterQueryFormGroup.controls.textFilter.setValue('wordlist', { emitEvent: false });
+      const input = fixture.nativeElement.querySelector('input[aria-label="Filter pretasks"]') as HTMLInputElement;
+
+      input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+
+      expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith({
+        field: 'taskName',
+        operator: FilterType.ICONTAINS,
+        value: 'wordlist'
+      });
+    });
+
+    it('clears the search input and backend filter via the clear button', () => {
+      component.filterQueryFormGroup.controls.textFilter.setValue('wordlist', { emitEvent: false });
+
+      const button = fixture.nativeElement.querySelector('button[aria-label="Clear filter"]') as HTMLButtonElement;
+      button.click();
+
+      expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+      expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+    });
   });
 
   it('should render ID, Color and Name headers', async () => {

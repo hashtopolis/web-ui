@@ -118,6 +118,49 @@ describe('HashlistPretaskBuilderDataSource', () => {
     expect(service.getAll).toHaveBeenCalledExactlyOnceWith(SERV.PRETASKS, expect.anything(), expect.anything());
   });
 
+  it.each(['id', 'taskName', 'attackCmd'])('filters by %s and resets pagination', (field) => {
+    dataSource.setPaginationConfig(10, 27, 'after', 'before', 2);
+    const query = { field, operator: FilterType.ICONTAINS, value: 'test' };
+
+    dataSource.loadAll(query);
+
+    const params = service.getAll.mock.lastCall![1] as RequestParams;
+    expect(params.filter).toContainEqual(query);
+    expect(params.page?.after).toBeFalsy();
+    expect(params.page?.before).toBeFalsy();
+    expect(dataSource.index).toBe(0);
+  });
+
+  it('keeps the active filter when reloading another page', () => {
+    service.getAll.mockReturnValue(of(PRETASK_RESPONSE()));
+    const query = { field: 'taskName', operator: FilterType.ICONTAINS, value: 'wordlist' };
+    dataSource.loadAll(query);
+    dataSource.setPaginationConfig(10, 27, 'next-page', null, 1);
+
+    dataSource.reload();
+
+    const params = service.getAll.mock.lastCall![1] as RequestParams;
+    expect(params.filter).toContainEqual(query);
+    expect(params.page?.after).toBe('next-page');
+    expect(dataSource.index).toBe(1);
+  });
+
+  it('clears the search filter and resets pagination while retaining the import-mask setting', () => {
+    vi.spyOn(uiService, 'getUISettings').mockReturnValue({ hideImportMasks: 1 } as unknown as ReturnType<
+      UIConfigService['getUISettings']
+    >);
+    dataSource.loadAll({ field: 'taskName', operator: FilterType.ICONTAINS, value: 'wordlist' });
+    dataSource.setPaginationConfig(10, 27, 'next-page', null, 1);
+
+    dataSource.clearFilter();
+
+    const params = service.getAll.mock.lastCall![1] as RequestParams;
+    expect(params.filter).toStrictEqual([{ field: 'isMaskImport', operator: FilterType.EQUAL, value: false }]);
+    expect(params.page?.after).toBeFalsy();
+    expect(params.page?.before).toBeFalsy();
+    expect(dataSource.index).toBe(0);
+  });
+
   it('preserves existing rows, emits filter errors, and ends loading on request failure', () => {
     service.getAll.mockReturnValue(of(PRETASK_RESPONSE()));
     dataSource.loadAll();
