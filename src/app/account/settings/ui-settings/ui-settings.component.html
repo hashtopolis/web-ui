@@ -104,10 +104,14 @@
 
       <div class="form-field">
         <label for="agentOnlineThreshold">Agent online threshold (seconds)</label>
-        <p>Agents with no server contact for longer than this are shown as offline, regardless of activation status.</p>
+        <p>
+          At the last data refresh, agents with no server contact for longer than this are shown as offline, regardless
+          of activation status. The browser clock is used if the API response date is unavailable.
+        </p>
         <input-number
           [min]="UiSettingsFormGroup.AGENT_ONLINE_THRESHOLD_MIN"
           [max]="UiSettingsFormGroup.AGENT_ONLINE_THRESHOLD_MAX"
+          inputId="agentOnlineThreshold"
           formControlName="agentOnlineThreshold"
         />
       </div>

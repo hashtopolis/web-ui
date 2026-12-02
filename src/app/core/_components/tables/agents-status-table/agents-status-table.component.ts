@@ -1,7 +1,7 @@
-import { Observable, catchError, distinctUntilChanged, forkJoin, map, merge, of, switchMap, timer } from 'rxjs';
+import { catchError, forkJoin } from 'rxjs';
 
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SafeHtml } from '@angular/platform-browser';
 
 import { AgentMenuService } from '@services/context-menu/agents/agent-menu.service';
@@ -50,11 +50,6 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
   tableColumns: HTTableColumn[] = [];
   dataSource: AgentsDataSource;
   selectedFilterColumn: HTTableColumn;
-
-  private readonly connectivityByAgent = new WeakMap<JAgent, Observable<SafeHtml>>();
-  private readonly connectivityThreshold$ = toObservable(
-    computed(() => this.uiSettings.getSetting('agentOnlineThreshold'))
-  );
 
   ngOnInit(): void {
     this.setColumnLabels(AgentsStatusTableColumnLabel);
@@ -126,10 +121,10 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       },
       {
         id: AgentsStatusTableCol.CONNECTIVITY,
-        dataKey: 'lastTime',
+        dataKey: 'connectivity',
         isSortable: false,
-        async: (agent: JAgent) => this.connectivity(agent),
-        export: async (agent: JAgent) => (this.hasRecentActivity(agent.lastTime) ? 'Online' : 'Offline')
+        render: (agent: JAgent) => this.renderConnectivity(agent),
+        export: async (agent: JAgent) => this.connectivity(agent)
       },
       {
         id: AgentsStatusTableCol.AGENT_STATUS,
@@ -421,44 +416,26 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
     return elapsed <= timeoutSeconds;
   }
 
-  // Determine if the last server interaction is recent enough to consider the agent online.
-  private hasRecentActivity(lastTime: number, threshold = this.uiSettings.getSetting('agentOnlineThreshold')): boolean {
-    if (!Number.isFinite(lastTime) || lastTime <= 0) {
-      return false;
+  /** Classify the last contact at the time the row was fetched, not as the browser clock advances. */
+  private connectivity(agent: JAgent): 'Online' | 'Offline' | 'Unknown' {
+    if (agent.lastTime === 0) {
+      return 'Offline';
     }
-
-    const nowInSeconds = Math.floor(Date.now() / 1000);
-    const elapsedSeconds = nowInSeconds - lastTime;
-    return elapsedSeconds >= 0 && elapsedSeconds <= threshold;
+    const observedAt = this.dataSource.getObservationTime(agent);
+    if (observedAt === undefined || !Number.isFinite(agent.lastTime) || agent.lastTime < 0) {
+      return 'Unknown';
+    }
+    const elapsed = Math.floor(observedAt / 1000) - agent.lastTime;
+    if (elapsed < 0) {
+      return 'Unknown';
+    }
+    return elapsed <= this.uiSettings.getSetting('agentOnlineThreshold') ? 'Online' : 'Offline';
   }
 
-  private connectivity(agent: JAgent): Observable<SafeHtml> {
-    const existing = this.connectivityByAgent.get(agent);
-    if (existing) {
-      return existing;
-    }
-
-    const status$ = this.connectivityThreshold$.pipe(
-      switchMap((threshold) => {
-        const lastContact = agent.lastTime;
-        const now = Date.now();
-        const changes =
-          Number.isFinite(lastContact) && lastContact > 0
-            ? [lastContact * 1000, (lastContact + threshold + 1) * 1000]
-                .filter((deadline) => deadline > now)
-                .map((deadline) => timer(deadline - now))
-            : [];
-        return merge(of(0), ...changes).pipe(map(() => this.hasRecentActivity(lastContact, threshold)));
-      }),
-      distinctUntilChanged(),
-      map((online) =>
-        this.sanitize(
-          online ? '<span class="pill pill-active">Online</span>' : '<span class="pill pill-inactive">Offline</span>'
-        )
-      )
-    );
-    this.connectivityByAgent.set(agent, status$);
-    return status$;
+  private renderConnectivity(agent: JAgent): SafeHtml {
+    const status = this.connectivity(agent);
+    const style = status === 'Online' ? 'pill-active' : status === 'Offline' ? 'pill-inactive' : 'pill-new';
+    return this.sanitize(`<span class="pill ${style}">${status}</span>`);
   }
 
   /**

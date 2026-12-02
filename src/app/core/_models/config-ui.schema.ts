@@ -177,5 +177,5 @@ export const uiConfigSchema = z.object({
   timeFmt: z.enum(TimeFormat).default(uiConfigDefault.timeFmt),
   refreshPage: z.boolean().default(uiConfigDefault.refreshPage),
   refreshInterval: z.coerce.number().default(uiConfigDefault.refreshInterval),
-  agentOnlineThreshold: z.coerce.number().int().min(1).max(86400).default(uiConfigDefault.agentOnlineThreshold)
+  agentOnlineThreshold: z.number().int().min(1).max(86400).catch(uiConfigDefault.agentOnlineThreshold)
 });

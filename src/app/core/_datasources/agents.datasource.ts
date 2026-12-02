@@ -23,6 +23,12 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
   private _taskId = 0;
   private _currentFilter: Filter | null = null;
   private agentStatsRequired: boolean = false;
+  private readonly observationTimes = new WeakMap<JAgent, number>();
+
+  /** Time at which this particular agent row was observed, not the current browser time. */
+  getObservationTime(agent: JAgent): number | undefined {
+    return this.observationTimes.get(agent);
+  }
 
   setTaskId(taskId: number): void {
     this._taskId = taskId;
@@ -57,7 +63,13 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
     this.applyFilterWithPaginationReset(agentParams, activeFilter, query);
 
     // Create headers to skip error dialog for filter validation errors
-    const httpOptions = { headers: new HttpHeaders(HTTP_SKIP_ERROR_HEADER_CONFIG) };
+    const httpOptions = {
+      headers: new HttpHeaders({
+        ...HTTP_SKIP_ERROR_HEADER_CONFIG,
+        ...(this.agentStatsRequired ? HTTP_SKIP_CACHE_HEADER_CONFIG : {})
+      }),
+      includeResponseDate: this.agentStatsRequired
+    };
 
     this.service
       .getAll(SERV.AGENTS, agentParams.create(), httpOptions)
@@ -69,10 +81,12 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
         finalize(() => (this.loading = false))
       )
       .subscribe(async (response: ResponseWrapper) => {
+        const observedAt = response.responseDate ?? Date.now();
         const agents = this.serializer.deserialize(response, zAgentListResponse) as JAgent[];
 
         if (agents && agents.length > 0) {
           agents.forEach((agent: JAgent) => {
+            this.observationTimes.set(agent, observedAt);
             if (agent.tasks && agent.tasks.length > 0) {
               agent.taskId = agent.tasks[0].id;
               agent.task = agent.tasks[0];

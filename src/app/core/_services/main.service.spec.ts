@@ -106,6 +106,27 @@ describe('GlobalService relationships', () => {
 
   afterEach(() => httpMock.verify());
 
+  it('can include the HTTP response date in an agent list observation', () => {
+    const options = { headers: new HttpHeaders(), includeResponseDate: true };
+    const date = 'Thu, 09 Oct 2025 08:53:20 GMT';
+    let responseDate: number | undefined;
+    service.getAll(SERV.AGENTS, undefined, options).subscribe((response) => {
+      responseDate = response.responseDate;
+    });
+    httpMock.expectOne('http://localhost:8080/api/v2/ui/agents').flush({ data: [] }, { headers: { Date: date } });
+    expect(responseDate).toBe(Date.parse(date));
+  });
+
+  it('leaves the observation date unavailable when the response has no usable Date header', () => {
+    const options = { headers: new HttpHeaders(), includeResponseDate: true };
+    let responseDate: number | undefined;
+    service.getAll(SERV.AGENTS, undefined, options).subscribe((response) => {
+      responseDate = response.responseDate;
+    });
+    httpMock.expectOne('http://localhost:8080/api/v2/ui/agents').flush({ data: [] }, { headers: { Date: 'invalid' } });
+    expect(responseDate).toBeUndefined();
+  });
+
   it('getRelationshipLink requests the ids of a to-many relationship', () => {
     service.getRelationshipLink(SERV.CRACKERS, 12, 'hashtypes').subscribe();
     const req = httpMock.expectOne('http://localhost:8080/api/v2/ui/crackers/12/relationships/hashtypes');

@@ -12,6 +12,8 @@ export interface ResponseWrapper<TMeta = Meta> extends TJsonApiBody {
   jsonapi?: JsonApi;
   links: Links;
   meta: TMeta;
+  /** Client-side metadata: HTTP Date header, in milliseconds since the Unix epoch, when requested. */
+  responseDate?: number | undefined;
 }
 
 /**

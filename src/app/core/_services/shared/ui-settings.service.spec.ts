@@ -156,6 +156,22 @@ describe('UiSettingsService', () => {
       );
     });
 
+    it('preserves the migrated column version when a user hides Connectivity and reloads settings', () => {
+      const stored = cloneDefault();
+      const agentTable = stored.tableSettings['agentStatusTable'] as TableConfig;
+      const connectivity = (uiConfigDefault.tableSettings['agentStatusTable'] as TableConfig).addedColumns![0]!;
+      const oldColumns = agentTable.columns.filter((column) => column !== connectivity);
+      delete agentTable.columnsVersion;
+      agentTable.columns = oldColumns;
+      const service = setup(stored);
+      expect(service.getTableSettings('agentStatusTable')).toContain(connectivity);
+
+      service.updateTableSettings('agentStatusTable', { columns: oldColumns });
+      expect((storage.read().tableSettings['agentStatusTable'] as TableConfig).columnsVersion).toBe(1);
+      window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+      expect(service.getTableSettings('agentStatusTable')).toStrictEqual(oldColumns);
+    });
+
     it('drops the sort order when its column is hidden', () => {
       const service = setup();
       service.updateTableSettings('tasksTable', {

@@ -48,6 +48,17 @@ describe('uiConfigSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it.each([0, -1, 1.5, 86401, null, true, 'invalid'])(
+    'repairs invalid agent threshold %s without losing UI preferences',
+    (agentOnlineThreshold) => {
+      const config = uiConfigSchema.parse({ ...defaults, theme: 'custom-dark', layout: 'full', agentOnlineThreshold });
+      expect(config.agentOnlineThreshold).toBe(120);
+      expect(config.theme).toBe('custom-dark');
+      expect(config.layout).toBe('full');
+      expect(config.tableSettings['usersTable']).toStrictEqual(defaults.tableSettings['usersTable']);
+    }
+  );
+
   it('should allow custom theme values', () => {
     const custom = { ...defaults, theme: 'my-custom-theme' };
     const result = uiConfigSchema.safeParse(custom);

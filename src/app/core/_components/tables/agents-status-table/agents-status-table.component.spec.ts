@@ -1,6 +1,3 @@
-import { TableConfig, uiConfigDefault } from '@models/config-ui.model';
-import { uiConfigSchema } from '@models/config-ui.schema';
-
 import type { MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -9,6 +6,8 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BaseModel } from '@models/base.model';
+import { TableConfig, uiConfigDefault } from '@models/config-ui.model';
+import { uiConfigSchema } from '@models/config-ui.schema';
 
 import { UiSettingsService } from '@services/shared/ui-settings.service';
 
@@ -24,8 +23,13 @@ import {
 } from '@src/app/core/_components/tables/agents-status-table/agents-status-table.constants';
 import { JAgent } from '@src/app/core/_models/agent.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
+import { ExportUtil } from '@src/app/core/_services/export/export.util';
 
 class MockAgentsDataSource {
+  lastUpdated?: Date;
+  getObservationTime(): number {
+    return this.lastUpdated?.getTime() ?? Date.now();
+  }
   loadAll() {}
   setColumns() {}
   clearFilter() {}
@@ -89,11 +93,60 @@ describe('AgentsStatusTableComponent', () => {
         expect(await exportStatus({ isActive: true, lastTime: 0 } as JAgent)).toBe('Offline');
         expect(await exportStatus({ isActive: false, lastTime: now - 120 } as JAgent)).toBe('Online');
         expect(await exportStatus({ isActive: true, lastTime: now - 121 } as JAgent)).toBe('Offline');
-        expect(await exportStatus({ isActive: true, lastTime: now + 1 } as JAgent)).toBe('Offline');
+        expect(await exportStatus({ isActive: true, lastTime: now + 1 } as JAgent)).toBe('Unknown');
       } finally {
         clock.mockRestore();
       }
     });
+  });
+
+  it('does not infer disconnection from elapsed browser time without a new server observation', async () => {
+    const now = 1760000000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    try {
+      const column = component.getColumns().find((col) => col.id === AgentsStatusTableCol.CONNECTIVITY)!;
+      const row = { lastTime: now } as JAgent;
+      component.dataSource.lastUpdated = new Date(now * 1000);
+      expect(await column.export!(row)).toBe('Online');
+      clock.mockReturnValue((now + 121) * 1000);
+      expect(await column.export!(row)).toBe('Online');
+      component.dataSource.lastUpdated = new Date((now + 121) * 1000);
+      expect(await column.export!({ ...row })).toBe('Offline');
+      expect(await column.export!({ ...row, lastTime: now + 121 } as JAgent)).toBe('Online');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('uses the observation clock rather than a browser clock that is ahead or behind', async () => {
+    const now = 1760000000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue((now + 600) * 1000);
+    try {
+      component.dataSource.lastUpdated = new Date(now * 1000);
+      const column = component.getColumns().find((col) => col.id === AgentsStatusTableCol.CONNECTIVITY)!;
+      expect(await column.export!({ lastTime: now } as JAgent)).toBe('Online');
+      clock.mockReturnValue((now - 600) * 1000);
+      expect(await column.export!({ lastTime: now } as JAgent)).toBe('Online');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('exports Connectivity and Last Activity as separate Excel fields', async () => {
+    const now = 1760000000;
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now * 1000);
+    try {
+      const columns = component
+        .getColumns()
+        .filter((col) => [AgentsStatusTableCol.CONNECTIVITY, AgentsStatusTableCol.LAST_ACTIVITY].includes(col.id));
+      const agent = { lastTime: now } as JAgent;
+      const rows = await new ExportUtil().toExcelRows(columns, [agent]);
+      expect(rows).toStrictEqual([{ connectivity: 'Online', lastTime: await columns[1]!.export!(agent) }]);
+      const csv = await new ExportUtil().toCsvRows(columns, [agent]);
+      expect(csv).toStrictEqual([['Online', rows[0]!['lastTime']]]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('uses the configured online threshold rather than the server task timeout', async () => {
@@ -133,35 +186,19 @@ describe('AgentsStatusTableComponent', () => {
     }
   });
 
-  it('updates the cell at expiry without reloading the table or the data source', async () => {
-    vi.useFakeTimers();
-    const load = vi.spyOn(component.dataSource, 'loadAll');
-    const reload = vi.spyOn(component.dataSource, 'reload');
-    try {
-      vi.setSystemTime(1760000000000);
-      TestBed.inject(UiSettingsService).updateSettings({ agentOnlineThreshold: 1 });
-      fixture.detectChanges();
-      const column = component.getColumns().find((col) => col.id === AgentsStatusTableCol.CONNECTIVITY)!;
-      const row = { lastTime: 1760000000 } as JAgent;
-      const values: string[] = [];
-      const status = column.async!(row) as import('rxjs').Observable<unknown>;
-      expect(column.async!(row)).toBe(status);
-      const subscription = status.subscribe((value) => values.push(String(value)));
-      try {
-        expect(values.at(-1)).toContain('Online');
-        await vi.advanceTimersByTimeAsync(1000);
-        expect(values.at(-1)).toContain('Online');
-        await vi.advanceTimersByTimeAsync(1000);
-        expect(values.at(-1)).toContain('Offline');
-        expect(mockHTTable.reload).not.toHaveBeenCalled();
-        expect(load).not.toHaveBeenCalled();
-        expect(reload).not.toHaveBeenCalled();
-      } finally {
-        subscription.unsubscribe();
-      }
-    } finally {
-      vi.useRealTimers();
-    }
+  it('renders the same status as export when fresh observations arrive', async () => {
+    const now = 1760000000;
+    const setting = vi.spyOn(TestBed.inject(UiSettingsService), 'getSetting').mockReturnValue(1);
+    const column = component.getColumns().find((col) => col.id === AgentsStatusTableCol.CONNECTIVITY)!;
+    const row = { lastTime: now } as JAgent;
+    component.dataSource.lastUpdated = new Date(now * 1000);
+    expect(String(column.render!(row))).toContain('Online');
+    expect(await column.export!(row)).toBe('Online');
+    component.dataSource.lastUpdated = new Date((now + 2) * 1000);
+    expect(String(column.render!(row))).toContain('Offline');
+    expect(await column.export!(row)).toBe('Offline');
+    expect(String(column.render!({ ...row, lastTime: now + 2 } as JAgent))).toContain('Online');
+    setting.mockRestore();
   });
 
   describe('table columns', () => {
@@ -210,10 +247,10 @@ it('shows the new column after loading a pre-upgrade saved table configuration',
   const stored = { ...fresh, columns: legacyColumns, columnsVersion: undefined };
   const config = uiConfigSchema.parse({ tableSettings: { agentStatusTable: stored } });
   const upgraded = config.tableSettings['agentStatusTable'] as TableConfig;
-  expect(upgraded.columns).toEqual([...legacyColumns, AgentsStatusTableCol.CONNECTIVITY]);
+  expect(upgraded.columns).toStrictEqual([...legacyColumns, AgentsStatusTableCol.CONNECTIVITY]);
   const hidden = { ...upgraded, columns: legacyColumns };
   const restored = uiConfigSchema.parse({ tableSettings: { agentStatusTable: hidden } });
-  expect(restored.tableSettings['agentStatusTable']).toEqual(hidden);
+  expect(restored.tableSettings['agentStatusTable']).toStrictEqual(hidden);
   const fromLegacyArray = uiConfigSchema.parse({ tableSettings: { agentStatusTable: legacyColumns } });
-  expect((fromLegacyArray.tableSettings['agentStatusTable'] as TableConfig).columns).toEqual(upgraded.columns);
+  expect((fromLegacyArray.tableSettings['agentStatusTable'] as TableConfig).columns).toStrictEqual(upgraded.columns);
 });

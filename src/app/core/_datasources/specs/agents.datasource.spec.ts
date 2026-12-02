@@ -202,6 +202,50 @@ describe('AgentsDataSource', () => {
       expect((params as RequestParams).include).toContain('agentStats');
     });
 
+    it('requests fresh agent status data and retains the observation time for each row', () => {
+      const observedAt = 1760000000000;
+      const first = { ...MOCK_AGENT };
+      const second = { ...MOCK_AGENT, lastTime: MOCK_AGENT.lastTime + 1 };
+      dataSource.setAgentStatsRequired(true);
+      gsSpy.getAll.mockReturnValueOnce(of(mockResponse({ responseDate: observedAt })));
+      deserializeSpy.mockReturnValueOnce([first]);
+      dataSource.loadAll();
+      expect(gsSpy.getAll.mock.lastCall![2]?.headers?.get(HttpHeaderName.SKIP_CACHE)).toBe('true');
+      expect(dataSource.getObservationTime(first)).toBe(observedAt);
+      gsSpy.getAll.mockReturnValueOnce(of(mockResponse({ responseDate: observedAt + 1000 })));
+      deserializeSpy.mockReturnValueOnce([second]);
+      dataSource.loadAll();
+      expect(dataSource.getObservationTime(second)).toBe(observedAt + 1000);
+      expect(dataSource.getObservationTime(first)).toBe(observedAt);
+    });
+
+    it('preserves the observation of a selected agent after filtering the loaded rows', () => {
+      const observedAt = 1760000000000;
+      const first = { ...MOCK_AGENT };
+      const second = { ...MOCK_AGENT_NO_TASKS };
+      dataSource.setAgentStatsRequired(true);
+      gsSpy.getAll.mockReturnValueOnce(of(mockResponse({ responseDate: observedAt })));
+      deserializeSpy.mockReturnValueOnce([first, second]);
+      dataSource.loadAll();
+      dataSource.applyClientFilter(first.agentName, null);
+      dataSource.toggleAll();
+      expect(dataSource.selection.selected).toHaveLength(1);
+      expect(dataSource.selection.selected[0]).toBe(first);
+      expect(dataSource.getObservationTime(dataSource.selection.selected[0]!)).toBe(observedAt);
+    });
+
+    it('uses the browser clock at receipt if the response date is unavailable', () => {
+      const observedAt = 1760000000000;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(observedAt);
+      try {
+        dataSource.setAgentStatsRequired(true);
+        dataSource.loadAll();
+        expect(dataSource.getObservationTime(dataSource.getOriginalData()[0]!)).toBe(observedAt);
+      } finally {
+        clock.mockRestore();
+      }
+    });
+
     it('should not include agentStats in the request params by default', () => {
       dataSource.loadAll();
       const [, params] = gsSpy.getAll.mock.lastCall!;
