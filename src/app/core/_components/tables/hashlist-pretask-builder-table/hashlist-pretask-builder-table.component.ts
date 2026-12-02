@@ -139,8 +139,7 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
   }
 
   clearSearchBox(): void {
-    this.filterQueryFormGroup.controls.textFilter.setValue('', { emitEvent: false });
-    this.filter();
+    this.filterQueryFormGroup.controls.textFilter.setValue('');
   }
 
   toggleSelectAll(checked: boolean): void {

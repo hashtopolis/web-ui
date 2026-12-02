@@ -168,14 +168,62 @@ describe('HashlistPretaskBuilderTableComponent', () => {
       });
     });
 
-    it('clears the search input and backend filter via the clear button', () => {
-      component.filterQueryFormGroup.controls.textFilter.setValue('wordlist', { emitEvent: false });
+    it('clears the search input immediately and the backend filter after the debounce delay', async () => {
+      vi.useFakeTimers();
+      try {
+        component.filterQueryFormGroup.controls.textFilter.setValue('wordlist', { emitEvent: false });
 
-      const button = fixture.nativeElement.querySelector('button[aria-label="Clear filter"]') as HTMLButtonElement;
-      button.click();
+        const button = fixture.nativeElement.querySelector('button[aria-label="Clear filter"]') as HTMLButtonElement;
+        button.click();
 
-      expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
-      expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+        expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+        expect(mockDataSource.clearFilter).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(499);
+        expect(mockDataSource.clearFilter).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        fixture.detectChanges();
+
+        expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('searches for the same term again after clearing through the debounced stream', async () => {
+      vi.useFakeTimers();
+      try {
+        const input = fixture.nativeElement.querySelector('input[aria-label="Filter pretasks"]') as HTMLInputElement;
+        input.value = 'wordlist';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+
+        const query = { field: 'taskName', operator: FilterType.ICONTAINS, value: 'wordlist' };
+        expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith(query);
+
+        const button = fixture.nativeElement.querySelector('button[aria-label="Clear filter"]') as HTMLButtonElement;
+        button.click();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+        expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+
+        mockDataSource.loadAll.mockClear();
+        for (const partialTerm of ['w', 'wo', 'wor', 'word', 'wordl', 'wordli', 'wordlis', 'wordlist']) {
+          input.value = partialTerm;
+          input.dispatchEvent(new Event('input'));
+          await vi.advanceTimersByTimeAsync(25);
+        }
+
+        expect(mockDataSource.loadAll).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+
+        expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith(query);
+        expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 
