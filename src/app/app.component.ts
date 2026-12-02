@@ -64,36 +64,22 @@ export class AppComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    this.setBodyClasses();
+    this.setLayoutClasses();
   }
 
   /**
-   * Sets CSS classes on the `<body>` element of the document based on user interface settings.
-   * The classes reflect the chosen layout and theme, allowing dynamic theming of the application.
-   *
-   * - For layout, it supports 'fixed' and 'full' layouts.
-   * - For themes, it supports built-in themes plus any runtime custom themes.
+   * Sets the layout class (`fixed-width-layout` or `full-width-layout`) on the `<body>` element from
+   * the user's layout setting.
    *
    * @remarks
-   * This function retrieves layout and theme settings from the `uiSettings` service and sets
-   * corresponding CSS classes on the `<body>` element to apply visual styling changes.
+   * Only the layout classes are touched: the theme classes are owned by {@link ThemeService}, which
+   * keeps them in sync with the theme preference and the operating system's color scheme.
    */
-  private setBodyClasses(): void {
-    const classes: string[] = [];
+  private setLayoutClasses(): void {
+    const body: HTMLElement = this.elementRef.nativeElement.ownerDocument.body;
     const layout = this.uiSettings.getSetting('layout');
-    if (layout === Layout.FIXED) {
-      classes.push('fixed-width-layout');
-    } else if (layout === Layout.FULL) {
-      classes.push('full-width-layout');
-    }
-
-    const theme = this.themeService.theme;
-    if (theme) {
-      classes.push(`${theme}-theme`);
-    }
-    if (classes) {
-      this.elementRef.nativeElement.ownerDocument.body.className = classes.join(' ');
-    }
+    body.classList.toggle('fixed-width-layout', layout === Layout.FIXED);
+    body.classList.toggle('full-width-layout', layout === Layout.FULL);
   }
 
   storageInit() {
