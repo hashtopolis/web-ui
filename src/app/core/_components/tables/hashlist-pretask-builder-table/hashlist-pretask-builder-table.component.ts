@@ -1,6 +1,6 @@
 import { HTTP_SKIP_ERROR_HEADER_CONFIG } from '@constants/http.config';
 import { zCrackerBinaryListResponse } from '@generated/api/zod';
-import { firstValueFrom, lastValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, lastValueFrom, map, merge, of, switchMap, timer } from 'rxjs';
 
 import { HttpHeaders } from '@angular/common/http';
 import {
@@ -93,12 +93,25 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
 
   /** Lookup of the versions supporting the hashtype, started on the first create */
   private supportLookup: Promise<SupportedCrackerBinaryIds> | null = null;
+  private readonly immediateSearch = new Subject<void>();
 
   private readonly injector = inject(Injector);
   private readonly gs = inject(GlobalService);
   private readonly alert = inject(AlertService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly crackerSupport = inject(CrackerHashtypeSupportService);
+
+  constructor() {
+    merge(
+      this.filterQueryFormGroup.controls.textFilter.valueChanges.pipe(map(() => false)),
+      this.immediateSearch.pipe(map(() => true))
+    )
+      .pipe(
+        switchMap((immediate) => (immediate ? of(null) : timer(500))),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => this.applyFilter());
+  }
 
   ngOnInit(): void {
     this.dataSource = new HashlistPretaskBuilderDataSource(this.injector);
@@ -124,6 +137,10 @@ export class HashlistPretaskBuilderTableComponent implements OnInit, OnDestroy {
   }
 
   filter(): void {
+    this.immediateSearch.next();
+  }
+
+  private applyFilter(): void {
     this.filterError = null;
     this.selectedPretaskIds.clear();
     const input = this.filterQueryFormGroup.controls.textFilter.value;

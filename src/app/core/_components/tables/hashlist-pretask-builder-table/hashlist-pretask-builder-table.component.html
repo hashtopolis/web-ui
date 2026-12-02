@@ -17,10 +17,7 @@
         <mat-icon matPrefix>search</mat-icon>
         <input
           matInput
-          appDebounce
           formControlName="textFilter"
-          [debounceTime]="500"
-          (debounceInput)="filter()"
           (keyup.enter)="filter()"
           placeholder="Filter"
           aria-label="Filter pretasks"

@@ -29,7 +29,6 @@ import { HashlistPretaskBuilderTableComponent } from '@components/tables/hashlis
 
 import { HashlistPretaskBuilderDataSource } from '@datasources/hashlist-pretask-builder.datasource';
 
-import { DebounceDirective } from '@src/app/core/_directives/debounce.directive';
 import { mockValidResponse } from '@src/app/testing/mock-response';
 
 class TestHashlistPretaskBuilderTableComponent extends HashlistPretaskBuilderTableComponent {
@@ -96,8 +95,7 @@ describe('HashlistPretaskBuilderTableComponent', () => {
         MatFormFieldModule,
         MatIconModule,
         MatInputModule,
-        MatSelectModule,
-        DebounceDirective
+        MatSelectModule
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     }).compileComponents();
@@ -166,6 +164,62 @@ describe('HashlistPretaskBuilderTableComponent', () => {
         operator: FilterType.ICONTAINS,
         value: 'wordlist'
       });
+    });
+
+    it('consumes the pending search on Enter without clearing a subsequent row selection', async () => {
+      vi.useFakeTimers();
+      try {
+        const input = fixture.nativeElement.querySelector('input[aria-label="Filter pretasks"]') as HTMLInputElement;
+        input.value = 'wordlist';
+        input.dispatchEvent(new Event('input'));
+        await vi.advanceTimersByTimeAsync(100);
+        input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+
+        const query = { field: 'taskName', operator: FilterType.ICONTAINS, value: 'wordlist' };
+        expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith(query);
+        component.togglePretaskSelection(1, true);
+
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+
+        expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith(query);
+        expect([...component.selectedPretaskIds]).toStrictEqual([1]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('clears an Enter-applied filter even when the previous debounced value was empty', async () => {
+      vi.useFakeTimers();
+      try {
+        const button = fixture.nativeElement.querySelector('button[aria-label="Clear filter"]') as HTMLButtonElement;
+        button.click();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+        expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+        mockDataSource.clearFilter.mockClear();
+
+        const input = fixture.nativeElement.querySelector('input[aria-label="Filter pretasks"]') as HTMLInputElement;
+        input.value = 'wordlist';
+        input.dispatchEvent(new Event('input'));
+        input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+        expect(mockDataSource.loadAll).toHaveBeenCalledExactlyOnceWith({
+          field: 'taskName',
+          operator: FilterType.ICONTAINS,
+          value: 'wordlist'
+        });
+
+        await vi.advanceTimersByTimeAsync(100);
+        button.click();
+        await vi.advanceTimersByTimeAsync(500);
+        fixture.detectChanges();
+
+        expect(mockDataSource.clearFilter).toHaveBeenCalledExactlyOnceWith();
+        expect(mockDataSource.loadAll).toHaveBeenCalledTimes(1);
+        expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('clears the search input immediately and the backend filter after the debounce delay', async () => {
