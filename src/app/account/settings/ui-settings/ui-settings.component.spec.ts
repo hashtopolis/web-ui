@@ -30,7 +30,7 @@ describe('UiSettingsComponent', () => {
   let mockThemeCatalogService: MockedObject<ThemeCatalogService>;
 
   const mockThemes: RuntimeThemeOption[] = [
-    { value: 'system', description: 'System', icon: 'computer', source: 'builtin', isDark: false },
+    { value: 'system', description: 'System', icon: 'brightness_6', source: 'builtin', isDark: false },
     { value: 'light', description: 'Light Mode', icon: 'light_mode', source: 'builtin', isDark: false },
     { value: 'dark', description: 'Dark Mode', icon: 'dark_mode', source: 'builtin', isDark: true }
   ];
