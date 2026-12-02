@@ -213,8 +213,10 @@ export class ThemeService {
    *  the new theme preference; `system` follows the operating system's color scheme
    */
   set theme(value: string | null) {
-    this.applyPreference(value);
+    // Save first: subscribers that fall back to `current` (e.g. `isDarkMode$` for a `null` theme) read
+    // the stored preference while handling the emission, so it must already be up to date.
     this.saveHandler(value);
+    this.applyPreference(value);
   }
 
   /**

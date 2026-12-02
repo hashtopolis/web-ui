@@ -178,6 +178,27 @@ describe('ThemeService', () => {
     }
   });
 
+  it('falls back to the system theme as soon as a saved dark theme is cleared', () => {
+    const { restore } = mockMatchMedia();
+    localStorage.setItem(THEME_STORAGE_KEY, BuiltInTheme.DARK);
+    saveTheme.mockImplementation((theme: string | null) =>
+      theme ? localStorage.setItem(THEME_STORAGE_KEY, theme) : localStorage.removeItem(THEME_STORAGE_KEY)
+    );
+
+    try {
+      createService(BuiltInTheme.DARK);
+      const darkModes: boolean[] = [];
+      service.isDarkMode$.subscribe((isDark) => darkModes.push(isDark));
+
+      service.theme = null;
+
+      expect(darkModes).toStrictEqual([true, false]);
+      expect(service.current).toBe(BuiltInTheme.LIGHT);
+    } finally {
+      restore();
+    }
+  });
+
   it('uses custom theme stylesheets and removes them when switching away', () => {
     createService();
     service.setCustomThemes([{ value: 'midnight', href: '/themes/midnight.css' }]);
