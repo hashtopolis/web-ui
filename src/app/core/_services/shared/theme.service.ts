@@ -62,9 +62,7 @@ export class ThemeService {
   private themePreference: string | null = null;
 
   public get current(): string {
-    const storedPreference = localStorage.getItem(THEME_STORAGE_KEY, themeSchema);
-    const preference = typeof storedPreference === 'string' ? storedPreference : BuiltInTheme.SYSTEM;
-    return this.resolveTheme(preference) ?? BuiltInTheme.LIGHT;
+    return this.resolveTheme(this.storedPreference()) ?? BuiltInTheme.LIGHT;
   }
 
   public set current(value: string) {
@@ -92,7 +90,7 @@ export class ThemeService {
       fromEvent<MediaQueryListEvent>(this.systemThemeMediaQuery, 'change')
         .pipe(takeUntilDestroyed())
         .subscribe((event) => {
-          if (this.themePreference === BuiltInTheme.SYSTEM) {
+          if ((this.themePreference ?? this.storedPreference()) === BuiltInTheme.SYSTEM) {
             this._theme.next(event.matches ? BuiltInTheme.DARK : BuiltInTheme.LIGHT);
           }
         });
@@ -209,6 +207,14 @@ export class ThemeService {
     this.themePreference = value;
     this._theme.next(this.resolveTheme(value));
     this.saveHandler(value);
+  }
+
+  /**
+   * @return the persisted theme preference, falling back to the system theme when none is stored
+   */
+  private storedPreference(): string {
+    const storedPreference = localStorage.getItem(THEME_STORAGE_KEY, themeSchema);
+    return typeof storedPreference === 'string' ? storedPreference : BuiltInTheme.SYSTEM;
   }
 
   private resolveTheme(theme: string | null): string | null {

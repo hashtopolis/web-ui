@@ -73,7 +73,11 @@ describe('ThemeService', () => {
     expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([null, BuiltInTheme.DARK, null]);
   });
 
-  it('follows operating system changes only while the system theme is selected', () => {
+  /**
+   * Replaces `window.matchMedia` with a stub whose `change` listeners the test can fire, and returns
+   * them together with a function restoring the original.
+   */
+  const mockMatchMedia = () => {
     const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
     const listeners: Array<(event: MediaQueryListEvent) => void> = [];
     Object.defineProperty(window, 'matchMedia', {
@@ -84,6 +88,18 @@ describe('ThemeService', () => {
         removeEventListener: vi.fn()
       }))
     });
+    const restore = () => {
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    };
+    return { listeners, restore };
+  };
+
+  it('follows operating system changes only while the system theme is selected', () => {
+    const { listeners, restore } = mockMatchMedia();
 
     try {
       createService(BuiltInTheme.SYSTEM);
@@ -100,11 +116,40 @@ describe('ThemeService', () => {
       expect(service.theme).toBe(BuiltInTheme.LIGHT);
       expect(saveTheme).toHaveBeenLastCalledWith(BuiltInTheme.LIGHT);
     } finally {
-      if (originalMatchMedia) {
-        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
-      } else {
-        Reflect.deleteProperty(window, 'matchMedia');
-      }
+      restore();
+    }
+  });
+
+  it('follows operating system changes when no preference is set or stored', () => {
+    const { listeners, restore } = mockMatchMedia();
+
+    try {
+      createService(null);
+      const darkModes: boolean[] = [];
+      service.isDarkMode$.subscribe((isDark) => darkModes.push(isDark));
+
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBe(BuiltInTheme.DARK);
+      expect(document.body.classList.contains('dark-theme')).toBe(true);
+      expect(darkModes).toStrictEqual([false, true]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('ignores operating system changes when no preference is set but a fixed theme is stored', () => {
+    const { listeners, restore } = mockMatchMedia();
+    localStorage.setItem(THEME_STORAGE_KEY, BuiltInTheme.LIGHT);
+
+    try {
+      createService(null);
+
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBeNull();
+    } finally {
+      restore();
     }
   });
 
