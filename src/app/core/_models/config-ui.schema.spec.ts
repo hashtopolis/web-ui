@@ -209,7 +209,7 @@ describe('uiConfigSchema', () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(['full', 'fixed']).toContain(result.data.layout);
-      expect(['light', 'dark']).toContain(result.data.theme);
+      expect(['system', 'light', 'dark']).toContain(result.data.theme);
       expect(typeof result.data.dateFmt).toBe('string');
       expect(['12h', '24h']).toContain(result.data.timeFmt);
       expect(typeof result.data.refreshPage).toBe('boolean');

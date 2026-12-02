@@ -67,7 +67,15 @@ export class UiSettingsService {
           filter((event) => event.key === UI_SETTINGS_KEY),
           takeUntilDestroyed()
         )
-        .subscribe(() => this.state.set(this.load()));
+        .subscribe(() => {
+          const previousTheme = this.state().theme;
+          const config = this.load();
+          this.state.set(config);
+          // Most writes from other tabs only touch table settings: re-apply the theme only when it changed.
+          if (config.theme !== previousTheme) {
+            this.themeService.theme = config.theme;
+          }
+        });
     }
   }
 
@@ -147,9 +155,8 @@ export class UiSettingsService {
   }
 
   /**
-   * Updates the settings of a specific table. The pagination cursors (`start`, `before`) are always
-   * replaced; every other field only when it is part of the patch. When the visible columns change
-   * and the sorted column is no longer among them, the sort order is dropped.
+   * Updates the settings of a specific table. Column-only edits preserve the current page while its sort remains valid.
+   * Hiding the sorted column resets the saved sort and pagination together.
    *
    * @param key - The key for the table settings.
    * @param patch - The table settings to update.
@@ -161,7 +168,11 @@ export class UiSettingsService {
       return;
     }
 
-    const next: TableConfig = { ...existing, start: patch.start, before: patch.before };
+    const next: TableConfig = { ...existing };
+    if (Object.keys(patch).some((key) => key !== 'columns')) {
+      next.start = patch.start;
+      next.before = patch.before;
+    }
     if (patch.page !== undefined) {
       next.page = patch.page;
     }
@@ -174,6 +185,9 @@ export class UiSettingsService {
         const order = Array.isArray(next.order) ? next.order[0] : next.order;
         if (!patch.columns.map(Number).includes(order?.id ?? -1)) {
           next.order = undefined;
+          next.start = undefined;
+          next.before = undefined;
+          next.index = 0;
         }
       }
     }

@@ -12,8 +12,6 @@ export interface ResponseWrapper<TMeta = Meta> extends TJsonApiBody {
   jsonapi?: JsonApi;
   links: Links;
   meta: TMeta;
-  /** Client-side metadata: HTTP Date header, in milliseconds since the Unix epoch, when requested. */
-  responseDate?: number | undefined;
 }
 
 /**
@@ -49,6 +47,7 @@ export interface Links {
  * @prop total_elements Total amount of elements that can be paginated through.
  */
 export interface Meta {
+  serverTime?: number;
   count?: number;
   total_count?: number;
   page: {

@@ -1,4 +1,4 @@
-import { lastValueFrom, of, take, toArray } from 'rxjs';
+import { Subject, lastValueFrom, of, take, toArray } from 'rxjs';
 
 import { TestBed } from '@angular/core/testing';
 
@@ -48,14 +48,36 @@ describe('ThemeService', () => {
     }
   };
 
-  it('loads the initial theme and applies it to the document', () => {
+  it('loads the initial theme and applies it to the document without saving it again', () => {
     createService(BuiltInTheme.DARK);
 
     expect(loadTheme).toHaveBeenCalledExactlyOnceWith();
     expect(service.theme).toBe(BuiltInTheme.DARK);
     expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
     expect(document.body.classList.contains('dark-theme')).toBe(true);
-    expect(saveTheme).toHaveBeenCalledExactlyOnceWith(BuiltInTheme.DARK);
+    expect(saveTheme).not.toHaveBeenCalled();
+  });
+
+  it('applies themes loaded from other tabs without writing them back', () => {
+    const loaded = new Subject<string | null>();
+    loadTheme.mockReturnValue(loaded);
+    TestBed.configureTestingModule({
+      providers: [
+        ThemeService,
+        { provide: THEME_LOADER, useValue: loadTheme },
+        { provide: THEME_SAVER, useValue: saveTheme }
+      ]
+    });
+    service = TestBed.inject(ThemeService);
+    styleLinks.push(...Array.from(document.head.querySelectorAll('link')).filter((link) => !existingLinks.has(link)));
+
+    loaded.next(BuiltInTheme.DARK);
+    expect(service.theme).toBe(BuiltInTheme.DARK);
+
+    loaded.next(null);
+    expect(service.theme).toBeNull();
+
+    expect(saveTheme).not.toHaveBeenCalled();
   });
 
   it('updates and clears the active theme', () => {
@@ -70,7 +92,111 @@ describe('ThemeService', () => {
     expect(service.theme).toBeNull();
     expect(document.body.hasAttribute('data-theme')).toBe(false);
     expect(document.body.classList.contains('dark-theme')).toBe(false);
-    expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([null, BuiltInTheme.DARK, null]);
+    expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([BuiltInTheme.DARK, null]);
+  });
+
+  /**
+   * Replaces `window.matchMedia` with a stub whose `change` listeners the test can fire, and returns
+   * them together with a function restoring the original.
+   */
+  const mockMatchMedia = () => {
+    const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    const listeners: Array<(event: MediaQueryListEvent) => void> = [];
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockImplementation(() => ({
+        matches: false,
+        addEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => listeners.push(listener),
+        removeEventListener: vi.fn()
+      }))
+    });
+    const restore = () => {
+      if (originalMatchMedia) {
+        Object.defineProperty(window, 'matchMedia', originalMatchMedia);
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    };
+    return { listeners, restore };
+  };
+
+  it('follows operating system changes only while the system theme is selected', () => {
+    const { listeners, restore } = mockMatchMedia();
+
+    try {
+      createService(BuiltInTheme.SYSTEM);
+
+      expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      expect(service.preference).toBe(BuiltInTheme.SYSTEM);
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+      expect(service.theme).toBe(BuiltInTheme.DARK);
+      expect(service.preference).toBe(BuiltInTheme.SYSTEM);
+      expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
+      expect(saveTheme).not.toHaveBeenCalled();
+
+      service.theme = BuiltInTheme.LIGHT;
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBe(BuiltInTheme.LIGHT);
+      expect(service.preference).toBe(BuiltInTheme.LIGHT);
+      expect(saveTheme).toHaveBeenLastCalledWith(BuiltInTheme.LIGHT);
+    } finally {
+      restore();
+    }
+  });
+
+  it('follows operating system changes when no preference is set or stored', () => {
+    const { listeners, restore } = mockMatchMedia();
+
+    try {
+      createService(null);
+      const darkModes: boolean[] = [];
+      service.isDarkMode$.subscribe((isDark) => darkModes.push(isDark));
+
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBe(BuiltInTheme.DARK);
+      expect(document.body.classList.contains('dark-theme')).toBe(true);
+      expect(darkModes).toStrictEqual([false, true]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('ignores operating system changes when no preference is set but a fixed theme is stored', () => {
+    const { listeners, restore } = mockMatchMedia();
+    localStorage.setItem(THEME_STORAGE_KEY, BuiltInTheme.LIGHT);
+
+    try {
+      createService(null);
+
+      listeners[0]({ matches: true } as MediaQueryListEvent);
+
+      expect(service.theme).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it('falls back to the system theme as soon as a saved dark theme is cleared', () => {
+    const { restore } = mockMatchMedia();
+    localStorage.setItem(THEME_STORAGE_KEY, BuiltInTheme.DARK);
+    saveTheme.mockImplementation((theme: string | null) =>
+      theme ? localStorage.setItem(THEME_STORAGE_KEY, theme) : localStorage.removeItem(THEME_STORAGE_KEY)
+    );
+
+    try {
+      createService(BuiltInTheme.DARK);
+      const darkModes: boolean[] = [];
+      service.isDarkMode$.subscribe((isDark) => darkModes.push(isDark));
+
+      service.theme = null;
+
+      expect(darkModes).toStrictEqual([true, false]);
+      expect(service.current).toBe(BuiltInTheme.LIGHT);
+    } finally {
+      restore();
+    }
   });
 
   it('uses custom theme stylesheets and removes them when switching away', () => {

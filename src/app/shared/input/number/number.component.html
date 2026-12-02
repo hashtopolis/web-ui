@@ -28,12 +28,13 @@
       <input
         #inputField
         matInput
-        type="number"
+        [type]="integerOnly ? 'text' : 'number'"
+        [attr.inputmode]="integerOnly ? 'numeric' : null"
         [min]="min"
         [max]="max"
         [placeholder]="placeholder"
         [id]="inputId"
-        [value]="value"
+        [value]="displayValue"
         (input)="onValueChange($event)"
         (blur)="onTouched()"
         [required]="isRequired"

@@ -89,10 +89,43 @@ describe('UiSettingsService', () => {
       expect(service.getTableSettings('usersTable')).toStrictEqual(customColumns);
     });
 
+    it('keeps the saved agent page when enabling Connectivity and clears its cursor on return to page one', () => {
+      const service = setup();
+      service.updateTableSettings('agentStatusTable', { start: 'second-page', index: 1 });
+      service.updateTableSettings('agentStatusTable', { columns: [0, 10] });
+      expect(service.getTableConfig('agentStatusTable')).toMatchObject({ start: 'second-page', index: 1 });
+      service.updateTableSettings('agentStatusTable', { start: undefined, before: undefined, index: 0 });
+      expect(service.getTableConfig('agentStatusTable')?.start).toBeUndefined();
+    });
+
+    it('persists Connectivity when enabled from a legacy agent-status column array', () => {
+      const stored = cloneDefault();
+      const legacyColumns = [0, 2, 6];
+      stored.tableSettings['agentStatusTable'] = legacyColumns;
+      const service = setup(stored);
+      expect(service.getTableSettings('agentStatusTable')).toStrictEqual(legacyColumns);
+      service.updateTableSettings('agentStatusTable', { columns: [...legacyColumns, 10] });
+      expect((storage.read().tableSettings['agentStatusTable'] as TableConfig).columns).toStrictEqual([
+        ...legacyColumns,
+        10
+      ]);
+      window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+      expect(service.getTableSettings('agentStatusTable')).toStrictEqual([...legacyColumns, 10]);
+    });
+
     it('applies the stored theme on creation', () => {
       setup({ ...cloneDefault(), theme: BuiltInTheme.DARK });
 
       expect(themeService.theme).toBe(BuiltInTheme.DARK);
+    });
+
+    it('uses the system preference when no theme is stored', () => {
+      const stored = cloneDefault();
+      delete (stored as Partial<UIConfig>).theme;
+      const service = setup(stored);
+
+      expect(service.theme()).toBe(BuiltInTheme.SYSTEM);
+      expect(themeService.theme).toBe(BuiltInTheme.SYSTEM);
     });
   });
 
@@ -156,22 +189,6 @@ describe('UiSettingsService', () => {
       );
     });
 
-    it('preserves the migrated column version when a user hides Connectivity and reloads settings', () => {
-      const stored = cloneDefault();
-      const agentTable = stored.tableSettings['agentStatusTable'] as TableConfig;
-      const connectivity = (uiConfigDefault.tableSettings['agentStatusTable'] as TableConfig).addedColumns![0]!;
-      const oldColumns = agentTable.columns.filter((column) => column !== connectivity);
-      delete agentTable.columnsVersion;
-      agentTable.columns = oldColumns;
-      const service = setup(stored);
-      expect(service.getTableSettings('agentStatusTable')).toContain(connectivity);
-
-      service.updateTableSettings('agentStatusTable', { columns: oldColumns });
-      expect((storage.read().tableSettings['agentStatusTable'] as TableConfig).columnsVersion).toBe(1);
-      window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
-      expect(service.getTableSettings('agentStatusTable')).toStrictEqual(oldColumns);
-    });
-
     it('drops the sort order when its column is hidden', () => {
       const service = setup();
       service.updateTableSettings('tasksTable', {
@@ -212,5 +229,18 @@ describe('UiSettingsService', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
 
     expect(service.getSetting('refreshInterval')).toBe(42);
+  });
+
+  it('re-applies the theme from another browser tab only when it changed', () => {
+    setup();
+    themeService.theme = 'untouched';
+
+    storage.write({ ...cloneDefault(), refreshInterval: 42 });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe('untouched');
+
+    storage.write({ ...cloneDefault(), theme: BuiltInTheme.DARK });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe(BuiltInTheme.DARK);
   });
 });

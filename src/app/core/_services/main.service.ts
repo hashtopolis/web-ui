@@ -58,7 +58,7 @@ export class GlobalService {
   getAll(
     serviceConfig: ServiceConfig,
     routerParams?: RequestParams,
-    httpOptions?: { headers?: HttpHeaders; includeResponseDate?: boolean }
+    httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
     let queryParams = new HttpParams();
     let fixedMaxResults = false;
@@ -79,20 +79,7 @@ export class GlobalService {
       options.headers = httpOptions.headers;
     }
 
-    const url = this.cs.getEndpoint() + serviceConfig.URL;
-    const response$ = httpOptions?.includeResponseDate
-      ? this.http.get<ResponseWrapper>(url, { ...options, observe: 'response' }).pipe(
-          map((response) => {
-            if (!response.body) {
-              throw new Error('Empty API response');
-            }
-            const date = Date.parse(response.headers.get('Date') ?? '');
-            return { ...response.body, responseDate: Number.isFinite(date) ? date : undefined };
-          })
-        )
-      : this.http.get<ResponseWrapper>(url, options);
-
-    return response$.pipe(
+    return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL, options).pipe(
       switchMap((response: ResponseWrapper) => {
         // TODO: ResponseWrapper has no 'total' field — should be response.meta?.page?.total_elements.
         // This means the pagination branch below has likely never executed.

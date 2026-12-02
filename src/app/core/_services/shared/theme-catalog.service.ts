@@ -25,6 +25,7 @@ interface RuntimeThemeManifestEntry {
 }
 
 const BUILT_IN_THEME_ICONS: Record<string, string> = {
+  system: 'brightness_6',
   light: 'light_mode',
   dark: 'dark_mode'
 };

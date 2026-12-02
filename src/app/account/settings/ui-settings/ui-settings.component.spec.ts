@@ -9,9 +9,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { UIConfig, uiConfigDefault } from '@models/config-ui.model';
+import { UiSettings } from '@models/config-ui.schema';
 
 import { ReloadService } from '@services/reload.service';
 import { AlertService } from '@services/shared/alert.service';
+import { UIConfigService } from '@services/shared/storage.service';
 import { RuntimeThemeOption, ThemeCatalogService } from '@services/shared/theme-catalog.service';
 import { LocalStorageService } from '@services/storage/local-storage.service';
 
@@ -30,6 +32,7 @@ describe('UiSettingsComponent', () => {
   let mockThemeCatalogService: MockedObject<ThemeCatalogService>;
 
   const mockThemes: RuntimeThemeOption[] = [
+    { value: 'system', description: 'System', icon: 'brightness_6', source: 'builtin', isDark: false },
     { value: 'light', description: 'Light Mode', icon: 'light_mode', source: 'builtin', isDark: false },
     { value: 'dark', description: 'Dark Mode', icon: 'dark_mode', source: 'builtin', isDark: true }
   ];
@@ -74,6 +77,7 @@ describe('UiSettingsComponent', () => {
       providers: [
         { provide: ReloadService, useValue: mockReloadService },
         { provide: LocalStorageService, useValue: mockLocalStorageService },
+        { provide: UIConfigService, useValue: { getUISettings: vi.fn().mockReturnValue({ statustimer: 5 }) } },
         { provide: ThemeCatalogService, useValue: mockThemeCatalogService }
       ],
       schemas: [NO_ERRORS_SCHEMA]
@@ -86,6 +90,38 @@ describe('UiSettingsComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('warns for thresholds that do not allow for reporting and request latency, not just refreshes', () => {
+    const warning = () => fixture.nativeElement.querySelector('[data-testid="connectivity-threshold-warning"]');
+    const { refreshInterval, agentOnlineThreshold } = component.form.controls;
+    refreshInterval.setValue(10);
+    agentOnlineThreshold.setValue(11);
+    fixture.detectChanges();
+    expect(warning().textContent).toContain('above 20 seconds');
+    agentOnlineThreshold.setValue(21);
+    fixture.detectChanges();
+    expect(warning()).toBeNull();
+    vi.mocked(TestBed.inject(UIConfigService).getUISettings).mockReturnValue({ statustimer: 30 } as UiSettings);
+    fixture.detectChanges();
+    expect(warning().textContent).toContain('above 45 seconds');
+    for (const invalid of [0, -1, 1.5, 86401, NaN]) {
+      agentOnlineThreshold.setValue(invalid);
+      fixture.detectChanges();
+      expect(warning()).toBeNull();
+    }
+    vi.mocked(TestBed.inject(UIConfigService).getUISettings).mockReturnValue(null);
+    agentOnlineThreshold.setValue(11);
+    fixture.detectChanges();
+    expect(warning().textContent).toContain('above 20 seconds');
+  });
+
+  it('does not overwrite a threshold changed in another tab when saving an unrelated setting', () => {
+    component.util.updateSettings({ agentOnlineThreshold: 60 });
+    component.form.controls.layout.setValue('full');
+    component.onSubmit();
+    expect(component.util.getSetting('agentOnlineThreshold')).toBe(60);
+    expect(component.util.getSetting('layout')).toBe('full');
   });
 
   it('should initialize form with default values', () => {
@@ -159,7 +195,7 @@ describe('UiSettingsComponent', () => {
     const button = fixture.nativeElement.querySelector('[data-testid="button-submit"]').querySelector('button');
     button.click();
 
-    expect(component.util.updateSettings).toHaveBeenCalledWith(component.form.value);
+    expect(component.util.updateSettings).toHaveBeenCalledWith({});
     expect(mockLocalStorageService.setItem).not.toHaveBeenCalled();
     expect(alertService.showInfoMessage).toHaveBeenCalledWith('No changes were saved');
     expect(mockReloadService.reloadPage).toHaveBeenCalled();

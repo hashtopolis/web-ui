@@ -71,9 +71,6 @@ export interface TableSettings {
  */
 export interface TableConfig {
   columns: number[];
-  columnsVersion?: number | undefined;
-  /** Columns introduced by the current default version, for migration of saved layouts. */
-  addedColumns?: number[];
   start?: number | string | undefined;
   order?: Sorting | Sorting[] | undefined;
   page: number;
@@ -136,7 +133,7 @@ export interface Sorting {
 
 const _uiConfigDefault = {
   layout: Layout.FIXED,
-  theme: BuiltInTheme.LIGHT,
+  theme: BuiltInTheme.SYSTEM,
   dateFmt: browserDateFormat(),
   timeFmt: browserTimeFormat(),
   tableSettings: {
@@ -254,8 +251,6 @@ const _uiConfigDefault = {
       search: ''
     },
     agentStatusTable: {
-      columnsVersion: 1,
-      addedColumns: [AgentsStatusTableCol.CONNECTIVITY],
       page: DEFAULT_PAGE_SIZE,
       columns: [
         AgentsStatusTableCol.ID,

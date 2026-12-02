@@ -355,8 +355,7 @@ export abstract class BaseDataSource<
   ): void {
     // Capture the cursors that were actually used to load this page before overwriting with the
     // next/prev page cursors returned by the API. Auto-refresh uses these to reload the same page.
-    this._refreshPageAfter = this.pageAfter;
-    this._refreshPageBefore = this.pageBefore;
+    this.rememberRequestedPage();
 
     this.pageSize = pageSize;
     this.totalItems = totalItems ?? this.totalItems;
@@ -435,6 +434,23 @@ export abstract class BaseDataSource<
     this.reload();
   }
 
+  protected rememberRequestedPage(): void {
+    this._refreshPageAfter = this.pageAfter;
+    this._refreshPageBefore = this.pageBefore;
+  }
+
+  /** Repeat the current read using its request cursors, including after a write. */
+  reloadCurrentPage(): void {
+    this.pageAfter = this._refreshPageAfter;
+    this.pageBefore = this._refreshPageBefore;
+    this.forceReload();
+  }
+
+  /** Allow tables that require fresh observations to defer a timer tick during an in-flight read. */
+  protected canAutoRefresh(): boolean {
+    return true;
+  }
+
   /**
    * Enable or disable auto-refresh and subscribe to refresh events
    * @param flag - true to enable auto-refresh, false to disable
@@ -446,10 +462,8 @@ export abstract class BaseDataSource<
     this.autoRefreshEnabled = flag; // Keep the flag in sync
     this.autoRefreshService.toggleAutoRefresh(flag, { immediate: true });
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.cacheService.invalidate();
-      this.pageAfter = this._refreshPageAfter;
-      this.pageBefore = this._refreshPageBefore;
-      this.reload();
+      if (!this.canAutoRefresh()) return;
+      this.reloadCurrentPage();
     });
   }
 
@@ -475,10 +489,8 @@ export abstract class BaseDataSource<
     this.autoRefreshEnabled = true; // Keep the flag in sync
     this.autoRefreshService.startAutoRefresh({ immediate: false });
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.cacheService.invalidate();
-      this.pageAfter = this._refreshPageAfter;
-      this.pageBefore = this._refreshPageBefore;
-      this.reload();
+      if (!this.canAutoRefresh()) return;
+      this.reloadCurrentPage();
     });
   }
 
