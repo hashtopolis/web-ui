@@ -101,7 +101,7 @@ describe('FilePreviewService', () => {
   const loadPage = (
     overrides: Partial<FilePreviewRequest> & { totalBytes?: number },
     body: string
-  ): FilePreviewPage => {
+  ): Promise<FilePreviewPage> => {
     const bytes = encode(body);
     const { totalBytes = bytes.length, ...request } = overrides;
     const source: PreviewSource = {
@@ -112,12 +112,9 @@ describe('FilePreviewService', () => {
       windowBytes: () => 1024
     };
 
-    let page!: FilePreviewPage;
-    service
-      .loadPage(source, { offset: 0, maxLines: 100, windowBytes: 1024, isLineAligned: true, ...request })
-      .subscribe((result) => (page = result));
-
-    return page;
+    return firstValueFrom(
+      service.loadPage(source, { offset: 0, maxLines: 100, windowBytes: 1024, isLineAligned: true, ...request })
+    );
   };
 
   beforeEach(() => {
@@ -213,10 +210,14 @@ describe('FilePreviewService', () => {
       // Two MiB without a single line feed, as decompressed text with old Mac line endings would be.
       const { source } = await open(gzip('a'.repeat(2_097_152)));
 
-      let page!: FilePreviewPage;
-      service
-        .loadPage(source, { offset: 0, maxLines: 100, windowBytes: source.windowBytes(100), isLineAligned: true })
-        .subscribe((result) => (page = result));
+      const page = await firstValueFrom(
+        service.loadPage(source, {
+          offset: 0,
+          maxLines: 100,
+          windowBytes: source.windowBytes(100),
+          isLineAligned: true
+        })
+      );
 
       expect(page.lines.length).toBe(1);
       expect(page.lines[0].length).toBe(1_048_576);
@@ -227,10 +228,14 @@ describe('FilePreviewService', () => {
       // The record claims more than the first part holds, as for a file larger than the preview reads.
       const { source } = await open(gzip('a'.repeat(1_000)), { size: 4_194_304 });
 
-      let page!: FilePreviewPage;
-      service
-        .loadPage(source, { offset: 0, maxLines: 100, windowBytes: source.windowBytes(100), isLineAligned: true })
-        .subscribe((result) => (page = result));
+      const page = await firstValueFrom(
+        service.loadPage(source, {
+          offset: 0,
+          maxLines: 100,
+          windowBytes: source.windowBytes(100),
+          isLineAligned: true
+        })
+      );
 
       expect(source.reachesEndOfFile).toBe(false);
       expect(page.lines).toStrictEqual(['a'.repeat(1_000)]);
@@ -268,10 +273,9 @@ describe('FilePreviewService', () => {
     it('reads the pages of a compressed file without further requests', async () => {
       const { source } = await open(gzip(numberedLines(1_000)));
 
-      let page!: FilePreviewPage;
-      service
-        .loadPage(source, { offset: 0, maxLines: 2, windowBytes: source.windowBytes(2), isLineAligned: true })
-        .subscribe((result) => (page = result));
+      const page = await firstValueFrom(
+        service.loadPage(source, { offset: 0, maxLines: 2, windowBytes: source.windowBytes(2), isLineAligned: true })
+      );
 
       expect(page.lines).toStrictEqual(['line1', 'line2']);
     });
@@ -327,10 +331,9 @@ describe('FilePreviewService', () => {
     it('does not request a range for an empty file', async () => {
       const source = await firstValueFrom(service.openSource(storedFile({ size: 0 })));
 
-      let page!: FilePreviewPage;
-      service
-        .loadPage(source, { offset: 0, maxLines: 10, windowBytes: 1024, isLineAligned: true })
-        .subscribe((result) => (page = result));
+      const page = await firstValueFrom(
+        service.loadPage(source, { offset: 0, maxLines: 10, windowBytes: 1024, isLineAligned: true })
+      );
 
       httpMock.expectNone(() => true);
       expect(page.lines).toStrictEqual([]);
@@ -339,8 +342,8 @@ describe('FilePreviewService', () => {
   });
 
   describe('cutting a window into lines', () => {
-    it('returns the whole lines of a window and reports where the next page starts', () => {
-      const page = loadPage({ totalBytes: 1000 }, 'alpha\nbravo\ncharl');
+    it('returns the whole lines of a window and reports where the next page starts', async () => {
+      const page = await loadPage({ totalBytes: 1000 }, 'alpha\nbravo\ncharl');
 
       expect(page.lines).toStrictEqual(['alpha', 'bravo']);
       expect(page.startByte).toBe(0);
@@ -349,28 +352,28 @@ describe('FilePreviewService', () => {
       expect(page.hasPartialLine).toBe(false);
     });
 
-    it('keeps a final line that carries no terminator', () => {
-      const page = loadPage({}, 'alpha\nbravo');
+    it('keeps a final line that carries no terminator', async () => {
+      const page = await loadPage({}, 'alpha\nbravo');
 
       expect(page.lines).toStrictEqual(['alpha', 'bravo']);
       expect(page.endByte).toBe(page.totalBytes);
     });
 
-    it('stops at maxLines even when the window holds more', () => {
-      const page = loadPage({ maxLines: 2, totalBytes: 1000 }, 'a\nb\nc\nd\n');
+    it('stops at maxLines even when the window holds more', async () => {
+      const page = await loadPage({ maxLines: 2, totalBytes: 1000 }, 'a\nb\nc\nd\n');
 
       expect(page.lines).toStrictEqual(['a', 'b']);
       expect(page.endByte).toBe(4);
     });
 
-    it('strips CRLF terminators', () => {
-      const page = loadPage({}, 'alpha\r\nbravo\r\n');
+    it('strips CRLF terminators', async () => {
+      const page = await loadPage({}, 'alpha\r\nbravo\r\n');
 
       expect(page.lines).toStrictEqual(['alpha', 'bravo']);
     });
 
-    it('drops the leading fragment when the offset was seeked to rather than paged to', () => {
-      const page = loadPage({ offset: 500, isLineAligned: false, totalBytes: 1000 }, 'avo\ncharlie\ndelt');
+    it('drops the leading fragment when the offset was seeked to rather than paged to', async () => {
+      const page = await loadPage({ offset: 500, isLineAligned: false, totalBytes: 1000 }, 'avo\ncharlie\ndelt');
 
       expect(page.lines).toStrictEqual(['charlie']);
       // "avo\n" is the tail of a line that started before the window.
@@ -378,8 +381,8 @@ describe('FilePreviewService', () => {
       expect(page.endByte).toBe(512);
     });
 
-    it('flags a window that holds no complete line', () => {
-      const page = loadPage({ totalBytes: 100_000 }, 'a-line-longer-than-the-window');
+    it('flags a window that holds no complete line', async () => {
+      const page = await loadPage({ totalBytes: 100_000 }, 'a-line-longer-than-the-window');
 
       expect(page.hasPartialLine).toBe(true);
       expect(page.lines).toStrictEqual(['a-line-longer-than-the-window']);
@@ -387,36 +390,36 @@ describe('FilePreviewService', () => {
       expect(page.endByte).toBe(29);
     });
 
-    it('flags windows holding NUL bytes as binary', () => {
-      const page = loadPage({}, 'PK\u0000\u0000archive\n');
+    it('flags windows holding NUL bytes as binary', async () => {
+      const page = await loadPage({}, 'PK\u0000\u0000archive\n');
 
       expect(page.isBinary).toBe(true);
     });
 
     describe('when filling a page from the end of the window', () => {
-      it('returns the last lines, not the first ones in the window', () => {
-        const page = loadPage({ offset: 0, takeLastLines: true, maxLines: 2 }, 'alpha\nbravo\ncharlie\ndelta\n');
+      it('returns the last lines, not the first ones in the window', async () => {
+        const page = await loadPage({ offset: 0, takeLastLines: true, maxLines: 2 }, 'alpha\nbravo\ncharlie\ndelta\n');
 
         expect(page.lines).toStrictEqual(['charlie', 'delta']);
         expect(page.startByte).toBe(12);
         expect(page.endByte).toBe(page.totalBytes);
       });
 
-      it('keeps a final line that carries no terminator', () => {
-        const page = loadPage({ offset: 0, takeLastLines: true, maxLines: 2 }, 'alpha\nbravo\ncharlie');
+      it('keeps a final line that carries no terminator', async () => {
+        const page = await loadPage({ offset: 0, takeLastLines: true, maxLines: 2 }, 'alpha\nbravo\ncharlie');
 
         expect(page.lines).toStrictEqual(['bravo', 'charlie']);
       });
 
-      it('returns every line when the window holds fewer than a page of them', () => {
-        const page = loadPage({ offset: 0, takeLastLines: true, maxLines: 10 }, 'alpha\nbravo\n');
+      it('returns every line when the window holds fewer than a page of them', async () => {
+        const page = await loadPage({ offset: 0, takeLastLines: true, maxLines: 10 }, 'alpha\nbravo\n');
 
         expect(page.lines).toStrictEqual(['alpha', 'bravo']);
         expect(page.startByte).toBe(0);
       });
 
-      it('drops the leading fragment of a window that starts mid-line', () => {
-        const page = loadPage(
+      it('drops the leading fragment of a window that starts mid-line', async () => {
+        const page = await loadPage(
           { offset: 500, takeLastLines: true, maxLines: 10, totalBytes: 518 },
           'avo\ncharlie\ndelta\n'
         );
