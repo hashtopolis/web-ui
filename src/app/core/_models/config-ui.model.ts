@@ -131,7 +131,7 @@ export interface Sorting {
 
 const _uiConfigDefault = {
   layout: Layout.FIXED,
-  theme: BuiltInTheme.LIGHT,
+  theme: BuiltInTheme.SYSTEM,
   dateFmt: browserDateFormat(),
   timeFmt: browserTimeFormat(),
   tableSettings: {

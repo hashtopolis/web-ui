@@ -2,7 +2,7 @@ import { DateFormat, TimeFormat, browserDateFormat, browserTimeFormat } from '@c
 
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { Layout, Theme } from '@models/config-ui.model';
+import { BuiltInTheme, Layout, Theme } from '@models/config-ui.model';
 
 /**
  * Type definition for the UI Settings Form.
@@ -28,7 +28,7 @@ export class UiSettingsFormGroup extends FormGroup<UiSettingsForm> {
       dateFmt: new FormControl<DateFormat>(browserDateFormat(), { nonNullable: true }),
       timeFmt: new FormControl<TimeFormat>(browserTimeFormat(), { nonNullable: true }),
       layout: new FormControl<Layout>('fixed', { nonNullable: true }),
-      theme: new FormControl<Theme>('light', { nonNullable: true }),
+      theme: new FormControl<Theme>(BuiltInTheme.SYSTEM, { nonNullable: true }),
       refreshPage: new FormControl<boolean>(false, { nonNullable: true }),
       refreshInterval: new FormControl<number>(UiSettingsFormGroup.REFRESH_INTERVAL_MIN, {
         nonNullable: true,

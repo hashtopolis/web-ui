@@ -654,7 +654,7 @@ and never hardcode a skin's values.
 `.<id>-theme { ... }` block; on container start, `sync_custom_themes()` in
 `docker-entrypoint.sh` copies it into assets and generates the manifest. See
 `custom-themes/HOW_TO_CREATE_CUSTOM_THEME.md` for the full variable list and rules
-(reserved ids `light` / `dark`, ids must match `^[a-z0-9-]+$`).
+(reserved ids `system` / `light` / `dark`, ids must match `^[a-z0-9-]+$`).
 
 **Dev note.** `ng serve` does not always pick up edits to `@use`d SCSS partials via
 HMR. If a token change does not show up, touch `src/styles/styles.scss` to force a
