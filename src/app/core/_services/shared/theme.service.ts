@@ -96,7 +96,9 @@ export class ThemeService {
         });
     }
 
-    loadHandler().subscribe((theme) => (this.theme = theme));
+    // Loaded themes are only applied, not saved again: they already come from storage, and writing
+    // them back from every tab that receives a `storage` event would race the tab that changed them.
+    loadHandler().subscribe((theme) => this.applyPreference(theme));
 
     this.renderer = rendererFactory.createRenderer(null, null);
 
@@ -204,9 +206,18 @@ export class ThemeService {
    *  the new theme
    */
   set theme(value: string | null) {
+    this.applyPreference(value);
+    this.saveHandler(value);
+  }
+
+  /**
+   * Activates a theme preference without persisting it.
+   *
+   * @param value the theme preference, `system` following the operating system
+   */
+  private applyPreference(value: string | null): void {
     this.themePreference = value;
     this._theme.next(this.resolveTheme(value));
-    this.saveHandler(value);
   }
 
   /**

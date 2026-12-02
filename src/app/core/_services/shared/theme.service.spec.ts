@@ -1,4 +1,4 @@
-import { lastValueFrom, of, take, toArray } from 'rxjs';
+import { Subject, lastValueFrom, of, take, toArray } from 'rxjs';
 
 import { TestBed } from '@angular/core/testing';
 
@@ -48,14 +48,36 @@ describe('ThemeService', () => {
     }
   };
 
-  it('loads the initial theme and applies it to the document', () => {
+  it('loads the initial theme and applies it to the document without saving it again', () => {
     createService(BuiltInTheme.DARK);
 
     expect(loadTheme).toHaveBeenCalledExactlyOnceWith();
     expect(service.theme).toBe(BuiltInTheme.DARK);
     expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
     expect(document.body.classList.contains('dark-theme')).toBe(true);
-    expect(saveTheme).toHaveBeenCalledExactlyOnceWith(BuiltInTheme.DARK);
+    expect(saveTheme).not.toHaveBeenCalled();
+  });
+
+  it('applies themes loaded from other tabs without writing them back', () => {
+    const loaded = new Subject<string | null>();
+    loadTheme.mockReturnValue(loaded);
+    TestBed.configureTestingModule({
+      providers: [
+        ThemeService,
+        { provide: THEME_LOADER, useValue: loadTheme },
+        { provide: THEME_SAVER, useValue: saveTheme }
+      ]
+    });
+    service = TestBed.inject(ThemeService);
+    styleLinks.push(...Array.from(document.head.querySelectorAll('link')).filter((link) => !existingLinks.has(link)));
+
+    loaded.next(BuiltInTheme.DARK);
+    expect(service.theme).toBe(BuiltInTheme.DARK);
+
+    loaded.next(null);
+    expect(service.theme).toBeNull();
+
+    expect(saveTheme).not.toHaveBeenCalled();
   });
 
   it('updates and clears the active theme', () => {
@@ -70,7 +92,7 @@ describe('ThemeService', () => {
     expect(service.theme).toBeNull();
     expect(document.body.hasAttribute('data-theme')).toBe(false);
     expect(document.body.classList.contains('dark-theme')).toBe(false);
-    expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([null, BuiltInTheme.DARK, null]);
+    expect(saveTheme.mock.calls.map(([theme]) => theme)).toStrictEqual([BuiltInTheme.DARK, null]);
   });
 
   /**
@@ -108,7 +130,7 @@ describe('ThemeService', () => {
       listeners[0]({ matches: true } as MediaQueryListEvent);
       expect(service.theme).toBe(BuiltInTheme.DARK);
       expect(document.body.getAttribute('data-theme')).toBe(BuiltInTheme.DARK);
-      expect(saveTheme).toHaveBeenCalledExactlyOnceWith(BuiltInTheme.SYSTEM);
+      expect(saveTheme).not.toHaveBeenCalled();
 
       service.theme = BuiltInTheme.LIGHT;
       listeners[0]({ matches: true } as MediaQueryListEvent);
