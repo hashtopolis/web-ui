@@ -206,4 +206,17 @@ describe('UiSettingsService', () => {
 
     expect(service.getSetting('refreshInterval')).toBe(42);
   });
+
+  it('re-applies the theme from another browser tab only when it changed', () => {
+    setup();
+    themeService.theme = 'untouched';
+
+    storage.write({ ...cloneDefault(), refreshInterval: 42 });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe('untouched');
+
+    storage.write({ ...cloneDefault(), theme: BuiltInTheme.DARK });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe(BuiltInTheme.DARK);
+  });
 });

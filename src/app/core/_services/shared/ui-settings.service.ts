@@ -68,9 +68,13 @@ export class UiSettingsService {
           takeUntilDestroyed()
         )
         .subscribe(() => {
+          const previousTheme = this.state().theme;
           const config = this.load();
           this.state.set(config);
-          this.themeService.theme = config.theme;
+          // Most writes from other tabs only touch table settings: re-apply the theme only when it changed.
+          if (config.theme !== previousTheme) {
+            this.themeService.theme = config.theme;
+          }
         });
     }
   }
