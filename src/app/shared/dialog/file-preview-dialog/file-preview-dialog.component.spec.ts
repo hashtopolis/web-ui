@@ -7,6 +7,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { JFile } from '@models/file.model';
 
+import { detectCompression } from '@services/files/file-preview-formats';
+
 import { FilePreviewDialogComponent } from '@src/app/shared/dialog/file-preview-dialog/file-preview-dialog.component';
 import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
 
@@ -236,6 +238,22 @@ describe('FilePreviewDialogComponent', () => {
       expect(headerRequests.length).toBe(1);
       expect(visibleRows().length).toBe(25);
       expect(visibleRows()[0]).toBe('1 line1');
+    });
+
+    it('stops decompressing it when the dialog closes meanwhile', async () => {
+      const decodeSpy = vi.spyOn(detectCompression(GZIP_BYTES)!, 'decode');
+      await openDialog(fileRecord({ filename: 'wordlist.txt.gz', size: GZIP_BYTES.byteLength }), GZIP_BYTES, {
+        waitForFirstPage: false
+      });
+
+      // Serving the header and then the start of the file sets the decoder off, and the dialog closes
+      // before it can finish.
+      serveRanges();
+      fixture.destroy();
+
+      expect(decodeSpy).toHaveBeenCalledTimes(1);
+      const [, options] = decodeSpy.mock.lastCall!;
+      expect(options.signal?.aborted).toBe(true);
     });
   });
 
