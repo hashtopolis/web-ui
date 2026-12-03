@@ -1,4 +1,41 @@
 <div class="builder-table-wrapper">
+  <div class="builder-filter">
+    <mat-form-field subscriptSizing="dynamic" class="no-label-form-field">
+      <mat-select [(ngModel)]="selectedFilterColumn" (selectionChange)="filter()" aria-label="Filter by column">
+        @for (column of filterColumns; track column.field) {
+          <mat-option [value]="column">{{ column.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <div [formGroup]="filterQueryFormGroup" class="builder-filter-input">
+      <mat-form-field
+        subscriptSizing="dynamic"
+        class="filter-text-input no-label-form-field"
+        [class.filter-error]="filterError"
+      >
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          formControlName="textFilter"
+          (keyup.enter)="filter()"
+          placeholder="Filter"
+          aria-label="Filter pretasks"
+          [attr.aria-invalid]="filterError ? 'true' : 'false'"
+          [attr.aria-describedby]="filterError ? 'pretask-filter-error' : null"
+        />
+        <button matIconButton matSuffix type="button" aria-label="Clear filter" (click)="clearSearchBox()">
+          <mat-icon>clear</mat-icon>
+        </button>
+      </mat-form-field>
+      @if (filterError) {
+        <div id="pretask-filter-error" class="text-destructive text-xs mt-0.5 pl-3" role="alert">
+          {{ filterError }}
+        </div>
+      }
+    </div>
+  </div>
+
   <div class="builder-table-scroll">
     <table class="builder-table">
       <thead>
