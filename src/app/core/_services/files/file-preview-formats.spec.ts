@@ -165,10 +165,6 @@ describe.each(FORMATS)('$name decoder', (format) => {
     decoder = detectCompression(new Uint8Array([...format.header, 0x00, 0x00]))!;
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('decodes a whole file to its end', async () => {
     const result = await decoder.decode(format.compress('numbered-1000'), WHOLE_FILE);
 
