@@ -7,6 +7,7 @@ import js from '@eslint/js';
 import { FlatCompat } from '@eslint/eslintrc';
 import angular from 'angular-eslint';
 import vitest from '@vitest/eslint-plugin';
+import noRawClassValues from './scripts/eslint/no-raw-class-values.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -162,7 +163,8 @@ export default defineConfig([
 
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
 
-    rules: {}
+    plugins: { local: { rules: { 'no-raw-class-values': noRawClassValues } } },
+    rules: { 'local/no-raw-class-values': 'error' }
   },
   // === Disable prefer-inject for services ===
   {

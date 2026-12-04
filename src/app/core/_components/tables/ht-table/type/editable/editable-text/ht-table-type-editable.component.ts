@@ -40,7 +40,14 @@ export class HTTableTypeEditableComponent implements OnInit {
     }
   }
 
-  onSelect(event: MouseEvent): void {
+  onActivationKey(event: Event): void {
+    if (!this.editMode) {
+      event.preventDefault();
+      this.onSelect(event);
+    }
+  }
+
+  onSelect(event: Event): void {
     event.stopPropagation();
 
     this.editMode = true;
