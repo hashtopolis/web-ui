@@ -1,14 +1,22 @@
-import type { Mock } from 'vitest';
+import { of } from 'rxjs';
+import type { Mock, MockedObject } from 'vitest';
 
 import { SelectionModel } from '@angular/cdk/collections';
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
+
+import { UiSettingsService } from '@services/shared/ui-settings.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 
 import { BaseDataSource } from '@datasources/base.datasource';
 
+import { CoreComponentsModule } from '@src/app/core/_components/core-components.module';
+import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
 interface TestModel extends BaseModel {
   name: string;
 }
@@ -339,6 +347,93 @@ describe('HTTableComponent', () => {
       component.copyCellValue(copy, row, clickOn(button, 0, 0));
 
       expect(focusMonitor.focusVia).toHaveBeenCalledExactlyOnceWith(button, 'keyboard');
+    });
+  });
+
+  describe('HTTableComponent template', () => {
+    let uiSettings: MockedObject<UiSettingsService>;
+    let dataSource: MockedObject<BaseDataSource<TestModel>>;
+
+    beforeEach(async () => {
+      uiSettings = {
+        getTableSettings: vi.fn().mockName('UiSettingsService.getTableSettings').mockReturnValue([1]),
+        getTableConfig: vi.fn().mockName('UiSettingsService.getTableConfig').mockReturnValue(null),
+        updateTableSettings: vi.fn().mockName('UiSettingsService.updateTableSettings')
+      } as MockedObject<UiSettingsService>;
+      dataSource = {
+        loading$: of(false),
+        connect: vi.fn().mockName('BaseDataSource.connect').mockReturnValue(of([])),
+        disconnect: vi.fn().mockName('BaseDataSource.disconnect')
+      } as unknown as MockedObject<BaseDataSource<TestModel>>;
+
+      await TestBed.configureTestingModule({
+        imports: [CoreComponentsModule],
+        providers: [
+          provideHttpClient(),
+          provideRouter([]),
+          provideDisabledMaterialAnimations(),
+          { provide: UiSettingsService, useValue: uiSettings }
+        ]
+      }).compileComponents();
+    });
+
+    it.each([true, false])('renders the header checkbox when sortable is %s', async (isSortable) => {
+      const fixture = TestBed.createComponent(HTTableComponent);
+      const change = vi.fn().mockName('headerCheckbox.change');
+
+      fixture.componentRef.setInput('name', 'accessPermissionGroupsUserTable');
+      fixture.componentRef.setInput('columnLabels', { 1: 'Read' });
+      fixture.componentRef.setInput('tableColumns', [
+        {
+          id: 1,
+          isSortable,
+          headerCheckbox: {
+            state: () => ({ checked: false, indeterminate: false, disabled: false }),
+            change
+          }
+        }
+      ]);
+      fixture.componentRef.setInput('dataSource', dataSource);
+
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+
+      const sort = vi.spyOn(fixture.componentInstance.matSort, 'sort').mockImplementation(() => {});
+      const headerClick = vi.spyOn(fixture.componentInstance, 'onColumnHeaderClick').mockImplementation(() => {});
+
+      const checkbox = fixture.nativeElement.querySelector('input[aria-label="Select all Read"]');
+
+      expect(checkbox).not.toBeNull();
+
+      (checkbox as HTMLInputElement).click();
+
+      expect(change).toHaveBeenCalledExactlyOnceWith(true);
+      expect(sort).not.toHaveBeenCalled();
+      expect(headerClick).not.toHaveBeenCalled();
+
+      const keydown = new KeyboardEvent('keydown', {
+        key: ' ',
+        keyCode: 32,
+        bubbles: true,
+        cancelable: true
+      });
+
+      (checkbox as HTMLInputElement).dispatchEvent(keydown);
+
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(sort).not.toHaveBeenCalled();
+
+      const enterKeydown = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        keyCode: 13,
+        bubbles: true,
+        cancelable: true
+      });
+
+      (checkbox as HTMLInputElement).dispatchEvent(enterKeydown);
+
+      expect(enterKeydown.defaultPrevented).toBe(false);
+      expect(sort).not.toHaveBeenCalled();
     });
   });
 });

@@ -87,6 +87,15 @@ export interface HTTableEditable<T> {
   hidden?: boolean;
 }
 
+export interface HTTableHeaderCheckbox {
+  state(): {
+    checked: boolean;
+    indeterminate: boolean;
+    disabled: boolean;
+  };
+  change(checked: boolean): void;
+}
+
 /** Column type for checkbox toggle events in attack file tables. */
 export const CheckboxColumnType = {
   CMD: 'CMD',
@@ -155,6 +164,7 @@ export interface HTTableColumn {
   icon?(data: BaseModel): HTTableIcon;
   copy?: HTTableCopy;
   parent?: string; //parent is to build relation sort query in format "task.taskName"
+  headerCheckbox?: HTTableHeaderCheckbox;
 }
 
 /** Stringified column enum value used as mat-table column identifier */
