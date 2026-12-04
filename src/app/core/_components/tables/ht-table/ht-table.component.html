@@ -230,6 +230,22 @@
 
       @for (tableColumn of tableColumns; track tableColumn.id) {
         <ng-container [matColumnDef]="tableColumn.id + ''" [sticky]="isLeadingSticky(tableColumn)">
+          <ng-template #columnHeader>
+            @if (tableColumn.headerCheckbox; as headerCheckbox) {
+              @let state = headerCheckbox.state();
+              <mat-checkbox
+                [checked]="state.checked"
+                [indeterminate]="state.indeterminate"
+                [disabled]="state.disabled"
+                [aria-label]="'Select all ' + columnLabels[tableColumn.id]"
+                (click)="$event.stopPropagation()"
+                (keydown.space)="$event.stopPropagation()"
+                (keydown.enter)="$event.stopPropagation()"
+                (change)="headerCheckbox.change($event.checked)"
+              />
+            }
+            {{ columnLabels[tableColumn.id] }}
+          </ng-template>
           <!-- if sortable column header -->
           @if (tableColumn.isSortable) {
             <th
@@ -241,7 +257,7 @@
               [class.cell-numeric]="tableColumn.isNumeric"
               [class]="tableColumn.cssClass"
             >
-              {{ columnLabels[tableColumn.id] }}
+              <ng-container [ngTemplateOutlet]="columnHeader"></ng-container>
             </th>
           } @else {
             <th
@@ -251,7 +267,7 @@
               [class]="tableColumn.cssClass"
               mat-header-cell
             >
-              {{ columnLabels[tableColumn.id] }}
+              <ng-container [ngTemplateOutlet]="columnHeader"></ng-container>
             </th>
           }
           <!-- else not sortable -->
