@@ -30,7 +30,12 @@ import { HTTableColumn, HTTableEditable } from '@components/tables/ht-table/ht-t
 import { AccessPermissionGroupsExpandDataSource } from '@datasources/access-permission-groups-expand.datasource';
 
 import { PermissionValues } from '@src/app/core/_constants/userpermissions.config';
-import { CrudVerb, PERMISSION_DENIED_TOOLTIP, PermissionMatrixRow } from '@src/app/shared/utils/permission-matrix';
+import {
+  CrudVerb,
+  PERMISSION_DENIED_TOOLTIP,
+  PermissionMatrixRow,
+  buildPermissionMatrix
+} from '@src/app/shared/utils/permission-matrix';
 
 export const PermissionTableMode = {
   EDIT: 'edit',
@@ -179,7 +184,15 @@ export class AccessPermissionGroupsUserTableComponent
       dataKey: verb,
       isSortable: this.mode === PermissionTableMode.EDIT,
       checkbox: (perm: UserPermissions) => this.cellCheckbox(perm as PermissionMatrixRow, verb, action),
-      export: async (perm: UserPermissions) => (perm[verb] ? 'true' : 'false')
+      export: async (perm: UserPermissions) => (perm[verb] ? 'true' : 'false'),
+      ...(this.mode === PermissionTableMode.FORM
+        ? {
+            headerCheckbox: {
+              state: () => this.getColumnSelectionState(verb),
+              change: (checked: boolean) => this.toggleColumnSelection(verb, checked)
+            }
+          }
+        : {})
     };
   }
 
@@ -253,6 +266,67 @@ export class AccessPermissionGroupsUserTableComponent
       return;
     }
     this.changePermision(editable as HTTableEditable<UserPermissions>, editable.value);
+  }
+
+  private getSelectableKeys(verb: CrudVerb): PermissionValues[] {
+    const granted = this.granted;
+    if (granted === undefined) {
+      return [];
+    }
+    const rows = buildPermissionMatrix(granted);
+    const keys: PermissionValues[] = [];
+    for (const row of rows) {
+      const key = row.keys[verb];
+      if (key && granted[key]) {
+        keys.push(key);
+      }
+    }
+    return keys;
+  }
+
+  private getColumnSelectionState(verb: CrudVerb): {
+    checked: boolean;
+    indeterminate: boolean;
+    disabled: boolean;
+  } {
+    const selectableKeys = this.getSelectableKeys(verb);
+    const selectedPermissions = selectableKeys.filter((selectableKey) => this.selected.has(selectableKey));
+    if (selectableKeys.length === 0) {
+      return { checked: false, indeterminate: false, disabled: true };
+    }
+
+    if (
+      selectableKeys.length > 1 &&
+      selectedPermissions.length > 0 &&
+      selectedPermissions.length < selectableKeys.length
+    ) {
+      return { checked: false, indeterminate: true, disabled: false };
+    }
+
+    if (selectableKeys.length > 0 && selectedPermissions.length === selectableKeys.length) {
+      return { checked: true, indeterminate: false, disabled: false };
+    }
+
+    return { checked: false, indeterminate: false, disabled: false };
+  }
+
+  private toggleColumnSelection(verb: CrudVerb, checked: boolean): void {
+    if (this.mode !== PermissionTableMode.FORM) {
+      return;
+    }
+    const selectableKeys = this.getSelectableKeys(verb);
+    if (selectableKeys.length === 0) {
+      return;
+    }
+    const selected = new Set(this.selected);
+    for (const selectableKey of selectableKeys) {
+      if (checked) {
+        selected.add(selectableKey);
+      } else {
+        selected.delete(selectableKey);
+      }
+    }
+    this.emitSelection(selected);
   }
 
   private handleFormCellToggle(editable: HTTableEditable<PermissionMatrixRow>): void {
