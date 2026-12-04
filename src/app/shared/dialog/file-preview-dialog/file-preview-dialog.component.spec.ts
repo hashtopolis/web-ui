@@ -1,5 +1,6 @@
 import { gzipSync } from 'node:zlib';
 
+import { Clipboard } from '@angular/cdk/clipboard';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -8,6 +9,9 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { JFile } from '@models/file.model';
 
 import { detectCompression } from '@services/files/file-preview-formats';
+import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
+import { AlertService } from '@services/shared/alert.service';
 
 import { FilePreviewDialogComponent } from '@src/app/shared/dialog/file-preview-dialog/file-preview-dialog.component';
 import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
@@ -222,6 +226,32 @@ describe('FilePreviewDialogComponent', () => {
     it('names no compression', () => {
       expect(dialogText()).toContain(' · 30 lines');
       expect(dialogText()).not.toContain('gzip');
+    });
+
+    it('copies just the displayed page', () => {
+      const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
+      const success = vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage').mockImplementation(() => {});
+
+      button('Copy the lines on this page').click();
+
+      expect(copy).toHaveBeenCalledExactlyOnceWith(LINES.slice(0, 10).join('\n'));
+      expect(success).toHaveBeenCalledExactlyOnceWith('Copied 10 lines to the clipboard!');
+    });
+
+    it('delegates full download using the previewed file ID and name', () => {
+      const getFile = vi.spyOn(TestBed.inject(GlobalService), 'getFile').mockImplementation(() => {});
+
+      button('Download the whole file').click();
+
+      expect(getFile).toHaveBeenCalledExactlyOnceWith(SERV.GET_FILES, 1, 'wordlist.txt');
+    });
+
+    it('reports a page request failure and clears loading', async () => {
+      failNextRequest = true;
+
+      await navigate('Next page');
+
+      expect(dialogText()).toContain('Could not read the file (HTTP 500).');
     });
   });
 

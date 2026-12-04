@@ -1,5 +1,5 @@
 import { of, throwError } from 'rxjs';
-import type { Mock } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -198,5 +198,78 @@ describe('CrackerHashtypesTableComponent', () => {
     component.editable = true;
     component['setupContextMenu']();
     expect(component['contextMenuService']).toBeDefined();
+  });
+});
+
+describe('CrackerHashtypesTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<CrackerHashtypesTableComponent>;
+  let component: CrackerHashtypesTableComponent;
+  let loadAllMock: MockInstance<CrackerHashtypesDataSource['loadAll']>;
+  const row = {
+    id: 17,
+    type: 'cracker-hashtypes',
+    description: 'Example hash type',
+    isSalted: true,
+    isSlowHash: false
+  };
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(CrackerHashtypesDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [CrackerHashtypesTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(CrackerHashtypesTableComponent, '');
+    fixture = TestBed.createComponent(CrackerHashtypesTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('crackerBinaryId', 23);
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it.each([
+    ['id', '17'],
+    ['description', 'Example hash type'],
+    ['isSalted', 'Yes'],
+    ['isSlowHash', 'No']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([
+    ['isSalted', 'check_circle'],
+    ['isSlowHash', '']
+  ])('renders the icon for %s', (key, expected) => {
+    expect(column(key).icon!(row).name).toBe(expected);
   });
 });

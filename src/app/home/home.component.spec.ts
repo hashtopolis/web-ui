@@ -547,4 +547,32 @@ describe('HomeComponent — updateHeatmapData$()', () => {
     expect(component.completedTasks).toBe(12);
     expect(component.completedSupertasks).toBe(3);
   });
+
+  it('reloads permitted data on auto-refresh and clears the refresh flash', async () => {
+    vi.useFakeTimers();
+    try {
+      permissionServiceMock.hasPermissionSync.mockImplementation((permission) => permission === Perm.Agent.READ);
+      mockAutoRefreshService.refreshPage = true;
+      fixture = TestBed.createComponent(HomeComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      expect(mockAutoRefreshService.startAutoRefresh).toHaveBeenCalledExactlyOnceWith({ immediate: false });
+      globalServiceMock.getAll.mockClear();
+
+      mockAutoRefreshService.refresh$.next();
+
+      expect(globalServiceMock.getAll).toHaveBeenCalledWith(SERV.AGENTS_COUNT, expect.anything());
+      expect(component.refreshing).toBe(false);
+      expect(component.refreshFlash).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(499);
+      expect(component.refreshFlash).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(component.refreshFlash).toBe(false);
+      fixture.destroy();
+      expect(mockAutoRefreshService.stopAutoRefresh).toHaveBeenCalledExactlyOnceWith();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

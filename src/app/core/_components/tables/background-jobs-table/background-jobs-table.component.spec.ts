@@ -1,6 +1,6 @@
-import { BackgroundJobStatus } from '@constants/background-jobs.config';
+import { BackgroundJobStatus, BackgroundJobType } from '@constants/background-jobs.config';
 import { of, throwError } from 'rxjs';
-import type { Mock, MockedObject } from 'vitest';
+import type { Mock, MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -13,6 +13,7 @@ import { BaseModel } from '@models/base.model';
 import { TableSortDirection, uiConfigDefault } from '@models/config-ui.model';
 
 import { SERV } from '@services/main.config';
+import { UiSettingsService } from '@services/shared/ui-settings.service';
 
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
 import { RowActionMenuAction } from '@components/menus/row-action-menu/row-action-menu.constants';
@@ -26,6 +27,7 @@ import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
 
 import { BackgroundJobsDataSource } from '@datasources/background-jobs.datasource';
 
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
 
 class MockBackgroundJobsDataSource {
@@ -306,5 +308,129 @@ describe('BackgroundJobsTableComponent', () => {
         'hashtopolis-background-jobs'
       );
     });
+  });
+});
+
+describe('BackgroundJobsTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<BackgroundJobsTableComponent>;
+  let component: BackgroundJobsTableComponent;
+  let loadAllMock: MockInstance<BackgroundJobsDataSource['loadAll']>;
+  const row = {
+    id: 17,
+    type: 'background-jobs',
+    jobType: 'file_recount_lines',
+    status: 'queued',
+    userId: 3,
+    user: { name: 'Ada' },
+    createdAt: 1704067200,
+    startedAt: null,
+    finishedAt: null,
+    exitCode: 0,
+    resultMessage: 'Queued',
+    payload: null
+  };
+  const timestamp = '2024-01-01 01:00:00';
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(BackgroundJobsDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [BackgroundJobsTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(BackgroundJobsTableComponent, '');
+    vi.spyOn(TestBed.inject(UiSettingsService), 'getDateTimeFormat').mockReturnValue('yyyy-MM-dd HH:mm:ss');
+    fixture = TestBed.createComponent(BackgroundJobsTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it.each([
+    ['id', '17'],
+    ['userId', 'Ada'],
+    ['createdAt', timestamp],
+    ['startedAt', ''],
+    ['finishedAt', ''],
+    ['exitCode', '0'],
+    ['resultMessage', 'Queued']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([
+    ['userId', 'Ada'],
+    ['createdAt', timestamp],
+    ['startedAt', ''],
+    ['finishedAt', ''],
+    ['exitCode', '0'],
+    ['resultMessage', 'Queued']
+  ])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+
+  it.each([
+    ['jobType', 'Recount file lines'],
+    ['status', 'Pending'],
+    ['payload', 'fileId: 17']
+  ])('exports the displayed value for %s', async (key, expected) => {
+    const job = {
+      ...row,
+      jobType: BackgroundJobType.RECOUNT_FILE,
+      status: BackgroundJobStatus.PENDING,
+      payload: { fileId: 17 }
+    };
+
+    await expect(column(key).export!(job)).resolves.toBe(expected);
+    expect(column(key).render!(job)).toBe(expected);
   });
 });

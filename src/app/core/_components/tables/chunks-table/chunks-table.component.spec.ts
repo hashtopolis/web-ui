@@ -1,5 +1,5 @@
 import { Subject, firstValueFrom, of } from 'rxjs';
-import type { Mock, MockedObject } from 'vitest';
+import type { Mock, MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -19,6 +19,8 @@ import { ChunksTableComponent } from '@components/tables/chunks-table/chunks-tab
 import { ChunksTableCol, ChunksTableColumnLabel } from '@components/tables/chunks-table/chunks-table.constants';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
+
+import { ChunksDataSource } from '@datasources/chunks.datasource';
 
 class MockDataSource {
   loadAll = vi.fn().mockName('loadAll');
@@ -745,5 +747,82 @@ describe('ChunksTableComponent', () => {
 
       expect(mockChunkActionsService.resetChunk).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ChunksTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<ChunksTableComponent>;
+  let component: ChunksTableComponent;
+  let loadAllMock: MockInstance<ChunksDataSource['loadAll']>;
+  const row = { id: 17, type: 'chunks', checkpoint: 1 };
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(ChunksDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [ChunksTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(ChunksTableComponent, '');
+    fixture = TestBed.createComponent(ChunksTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('agentId', 23);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it('links the id column to the associated record', async () => {
+    const links = await firstValueFrom(column('id').routerLink!(row));
+
+    expect(links).toStrictEqual([{ routerLink: ['/tasks', 'chunks', 17, 'view'], label: '17' }]);
   });
 });

@@ -1,9 +1,18 @@
+import { BehaviorSubject, EMPTY, of } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
+import { TestBed } from '@angular/core/testing';
+
 import { BaseModel } from '@models/base.model';
+import { BuiltInTheme } from '@models/config-ui.model';
 
 import { AuthService } from '@services/access/auth.service';
+import { PermissionService } from '@services/permission/permission.service';
 import { ConfigRoleWrapperService } from '@services/roles/config/config-role-wrapper.service';
+import { EasterEggService } from '@services/shared/easter-egg.service';
+import { ThemeCatalogService } from '@services/shared/theme-catalog.service';
+import { ThemeService } from '@services/shared/theme.service';
+import { UiSettingsService } from '@services/shared/ui-settings.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 
@@ -104,5 +113,61 @@ describe('HeaderComponent config menu', () => {
   it('hides Hashtypes with the read role only', () => {
     const labels = configMenu(false, ['read']).map((action) => action.label);
     expect(labels).not.toContain(HeaderMenuLabel.HASHTYPES);
+  });
+});
+
+describe('HeaderComponent startup', () => {
+  it('builds the navigation and account menu for a signed-in user and tracks the selected theme', () => {
+    const auth = new BehaviorSubject({ canonicalUsername: 'Ada' });
+    const theme = new BehaviorSubject<string>(BuiltInTheme.LIGHT);
+    const getPermissions = vi.fn().mockName('PermissionService.getPermissions').mockReturnValue(of({}));
+    const hasPermissionSync = vi.fn().mockName('PermissionService.hasPermissionSync').mockReturnValue(true);
+    const updateSettings = vi.fn().mockName('UiSettingsService.updateSettings');
+
+    TestBed.configureTestingModule({
+      declarations: [HeaderComponent],
+      providers: [
+        { provide: AuthService, useValue: { user: auth } },
+        { provide: PermissionService, useValue: { getPermissions, hasPermissionSync } },
+        { provide: ThemeService, useValue: { theme$: theme, isDark: (value: string) => value === BuiltInTheme.DARK } },
+        { provide: ThemeCatalogService, useValue: { getThemes: () => of([]) } },
+        { provide: UiSettingsService, useValue: { getSetting: () => BuiltInTheme.DARK, updateSettings } },
+        { provide: EasterEggService, useValue: { onKonamiCodeDetected: () => EMPTY } }
+      ]
+    }).overrideTemplate(HeaderComponent, '');
+    const fixture = TestBed.createComponent(HeaderComponent);
+    fixture.detectChanges();
+    const header = fixture.componentInstance;
+
+    expect(header.isAuthenticated).toBe(true);
+    expect(header.getAdminMenu().label).toBe('Ada');
+    expect(
+      header
+        .getAdminMenu()
+        .actions.flat()
+        .map((action) => action.label)
+    ).toStrictEqual(['Account Settings', 'UI Settings', 'Notifications', 'API Keys', 'Logout']);
+    expect(header.mainMenu.map((section) => section.label)).toStrictEqual([
+      HeaderMenuLabel.AGENTS,
+      HeaderMenuLabel.TASKS,
+      HeaderMenuLabel.HASHLISTS,
+      HeaderMenuLabel.FILES,
+      HeaderMenuLabel.BINARIES,
+      HeaderMenuLabel.CONFIG,
+      HeaderMenuLabel.USERS
+    ]);
+    expect(header.isDarkMode).toBe(false);
+
+    theme.next(BuiltInTheme.DARK);
+
+    expect(header.currentTheme).toBe(BuiltInTheme.DARK);
+    expect(header.isDarkMode).toBe(true);
+    expect(header.getCurrentThemeIcon()).toBe('dark_mode');
+
+    header.selectTheme(BuiltInTheme.LIGHT);
+
+    expect(updateSettings).toHaveBeenCalledExactlyOnceWith({ theme: BuiltInTheme.LIGHT });
+    auth.complete();
+    theme.complete();
   });
 });

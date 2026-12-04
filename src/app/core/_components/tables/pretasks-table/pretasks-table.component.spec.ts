@@ -1,5 +1,5 @@
-import { Subject, firstValueFrom, of } from 'rxjs';
-import type { MockedObject } from 'vitest';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +9,9 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
+
+import { RelationshipType, SERV } from '@services/main.config';
+import { AlertService } from '@services/shared/alert.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
@@ -22,10 +25,12 @@ import {
   PretasksTableEditableAction
 } from '@components/tables/pretasks-table/pretasks-table.constants';
 
+import { PreTasksDataSource } from '@datasources/preconfigured-tasks.datasource';
+
 import { JFile } from '@src/app/core/_models/file.model';
 import { JPretask } from '@src/app/core/_models/pretask.model';
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
-import { SERV } from '@src/app/core/_services/main.config';
 import { GlobalService } from '@src/app/core/_services/main.service';
 import { PreconfiguredTasksRoleService } from '@src/app/core/_services/roles/tasks/preconfiguredTasks-role.service';
 import { SupertasksRoleService } from '@src/app/core/_services/roles/tasks/supertasks-role.service';
@@ -753,5 +758,214 @@ describe('PretasksTableComponent', () => {
 
       expect(component.pretaskAdd.emit).toHaveBeenCalledWith([pretask]);
     });
+  });
+});
+
+describe('PretasksTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<PretasksTableComponent>;
+  let component: PretasksTableComponent;
+  let loadAllMock: MockInstance<PreTasksDataSource['loadAll']>;
+  let api: MockedObject<Pick<GlobalService, 'bulkDelete' | 'delete' | 'deleteRelationships' | 'update'>>;
+  let showSuccess: ReturnType<typeof vi.fn>;
+  let reload: ReturnType<typeof vi.fn>;
+  const row = {
+    id: 17,
+    type: 'pretasks',
+    taskName: 'Nightly',
+    attackCmd: '#HL#',
+    priority: 2,
+    supertaskPriority: 7,
+    maxAgents: 5,
+    pretaskFiles: [{ filename: 'sample.txt', size: 12 }, { filename: 'unknown.txt' }],
+    keyspaceSize: 64
+  } as unknown as JPretask;
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(PreTasksDataSource.prototype, 'loadAll').mockResolvedValue(undefined);
+    api = {
+      deleteRelationships: vi.fn().mockName('GlobalService.deleteRelationships').mockReturnValue(of({})),
+      update: vi.fn().mockName('GlobalService.update').mockReturnValue(of({})),
+      bulkDelete: vi.fn().mockName('GlobalService.bulkDelete').mockReturnValue(of({})),
+      delete: vi.fn().mockName('GlobalService.delete').mockReturnValue(of({}))
+    };
+    const success = vi.fn().mockName('AlertService.showSuccessMessage');
+    const info = vi.fn().mockName('AlertService.showInfoMessage');
+    const error = vi.fn().mockName('AlertService.showErrorMessage');
+    TestBed.configureTestingModule({
+      declarations: [PretasksTableComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: GlobalService, useValue: api },
+        {
+          provide: AlertService,
+          useValue: { showSuccessMessage: success, showInfoMessage: info, showErrorMessage: error }
+        }
+      ]
+    }).overrideTemplate(PretasksTableComponent, '');
+    fixture = TestBed.createComponent(PretasksTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.componentRef.setInput('supertTaskId', 23);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+    showSuccess = success;
+    reload = vi.fn().mockName('HTTableComponent.reload');
+    component.table = { reload } as unknown as HTTableComponent<BaseModel>;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it.each([
+    ['id', '17'],
+    ['taskName', 'Nightly'],
+    ['attackCmd', '#HL#'],
+    ['filesTotal', '2'],
+    ['pretaskFiles', '12 B'],
+    ['supertaskPriority', '7'],
+    ['maxAgents', '5']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([['filesTotal', 2]])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+  it('links the taskName column to the associated record', async () => {
+    const links = await firstValueFrom(column('taskName').routerLink!(row));
+
+    expect(links).toStrictEqual([{ routerLink: ['/tasks/preconfigured-tasks', 17, 'edit'] }]);
+  });
+  it('requests navigation for the edit action', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'edit', label: '' } });
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/tasks/preconfigured-tasks', 17, 'edit']);
+  });
+  it('submits a confirmed row deletion', () => {
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'delete', data: [row] }) } as ReturnType<MatDialog['open']>);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'delete' })
+      })
+    );
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith(SERV.PRETASKS, row.id);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+  it('submits a confirmed bulk deletion', () => {
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
+        MatDialog['open']
+      >);
+
+    component.bulkActionClicked({ data: [row], menuItem: { action: 'bulk-delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'bulk-delete' })
+      })
+    );
+    expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.PRETASKS, [row]);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('unassigns the selected pretask relationships and emits the change', () => {
+    fixture.componentRef.setInput('unassignOption', true);
+    const changed = vi.spyOn(component.pretasksChanged, 'emit');
+    const rows = [row, { ...row, id: 29 }];
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action: 'bulk-delete', data: rows })
+    } as ReturnType<MatDialog['open']>);
+
+    component.bulkActionClicked({ data: rows, menuItem: { action: 'bulk-delete', label: '' } });
+
+    expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 23, RelationshipType.PRETASKS, {
+      data: [
+        { id: 17, type: RelationshipType.PRETASKS },
+        { id: 29, type: RelationshipType.PRETASKS }
+      ]
+    });
+    expect(api.bulkDelete).not.toHaveBeenCalled();
+    expect(changed).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it.each([
+    [PretasksTableEditableAction.CHANGE_PRIORITY, '2'],
+    [PretasksTableEditableAction.CHANGE_MAX_AGENTS, '5']
+  ])('skips unchanged values when editing %s', (action, value) => {
+    component.editableSaved({ action, value, data: row });
+
+    expect(api.update).not.toHaveBeenCalled();
+    expect(TestBed.inject(AlertService).showInfoMessage).toHaveBeenCalledExactlyOnceWith('Nothing changed');
+  });
+
+  it.each([
+    [PretasksTableEditableAction.CHANGE_PRIORITY, 'Failed to update prio!'],
+    [PretasksTableEditableAction.CHANGE_MAX_AGENTS, 'Failed to update max agents!']
+  ])('reports a rejected %s update without reloading', (action, message) => {
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    api.update.mockReturnValue(throwError(() => new Error('Rejected')));
+
+    component.editableSaved({ action, value: '12', data: row });
+
+    expect(TestBed.inject(AlertService).showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

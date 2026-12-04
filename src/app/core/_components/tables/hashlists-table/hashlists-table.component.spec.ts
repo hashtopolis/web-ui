@@ -1,5 +1,5 @@
-import { Subject, of } from 'rxjs';
-import type { MockedObject } from 'vitest';
+import { Subject, firstValueFrom, of } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +9,9 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
+
+import { SERV } from '@services/main.config';
+import { AlertService } from '@services/shared/alert.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
@@ -21,7 +24,10 @@ import {
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
 
+import { HashlistsDataSource } from '@datasources/hashlists.datasource';
+
 import { JHashlist } from '@src/app/core/_models/hashlist.model';
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
 import { GlobalService } from '@src/app/core/_services/main.service';
 
@@ -421,5 +427,224 @@ describe('HashlistsTableComponent', () => {
 
       expect(component.mockDataSource.clearFilter).toHaveBeenCalled();
     });
+  });
+});
+
+describe('HashlistsTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<HashlistsTableComponent>;
+  let component: HashlistsTableComponent;
+  let loadAllMock: MockInstance<HashlistsDataSource['loadAll']>;
+  let api: MockedObject<Pick<GlobalService, 'bulkUpdate' | 'bulkDelete' | 'delete' | 'update' | 'chelper'>>;
+  let showSuccess: ReturnType<typeof vi.fn>;
+  let reload: ReturnType<typeof vi.fn>;
+  const row = {
+    id: 17,
+    type: 'hashlists',
+    name: 'Staging',
+    hashCount: 4,
+    cracked: 2,
+    format: 0,
+    hashTypeId: 100,
+    hashTypeDescription: 'Example hash type',
+    isArchived: false
+  } as JHashlist;
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(HashlistsDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    api = {
+      chelper: vi.fn().mockName('GlobalService.chelper').mockReturnValue(of({})),
+      bulkUpdate: vi.fn().mockName('GlobalService.bulkUpdate').mockReturnValue(of({})),
+      bulkDelete: vi.fn().mockName('GlobalService.bulkDelete').mockReturnValue(of({})),
+      delete: vi.fn().mockName('GlobalService.delete').mockReturnValue(of({})),
+      update: vi.fn().mockName('GlobalService.update').mockReturnValue(of({}))
+    };
+    const success = vi.fn().mockName('AlertService.showSuccessMessage');
+    TestBed.configureTestingModule({
+      declarations: [HashlistsTableComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: GlobalService, useValue: api },
+        { provide: AlertService, useValue: { showSuccessMessage: success } }
+      ]
+    }).overrideTemplate(HashlistsTableComponent, '');
+    fixture = TestBed.createComponent(HashlistsTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+    showSuccess = success;
+    reload = vi.fn().mockName('HTTableComponent.reload');
+    component.table = {
+      reload,
+      clearFilterError: vi.fn().mockName('HTTableComponent.clearFilterError')
+    } as unknown as HTTableComponent<BaseModel>;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it.each([
+    ['id', '17'],
+    ['name', 'Staging'],
+    ['hashCount', '4'],
+    ['hashTypeId', 'Example hash type']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([['hashTypeId', '100 - Example hash type']])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+  it('requests navigation for the edit action', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'edit', label: '' } });
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/hashlists', 'hashlist', 17, 'edit']);
+  });
+  it('submits a confirmed row deletion', () => {
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'delete', data: [row] }) } as ReturnType<MatDialog['open']>);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'delete' })
+      })
+    );
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, row.id);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('submits a confirmed bulk deletion', () => {
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
+        MatDialog['open']
+      >);
+
+    component.bulkActionClicked({ data: [row], menuItem: { action: 'bulk-delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'bulk-delete' })
+      })
+    );
+    expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, [row]);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+  it('archives the selected hashlists after confirmation', () => {
+    const rows = [row, { ...row, id: 29 }];
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action: 'bulk-archive', data: rows })
+    } as ReturnType<MatDialog['open']>);
+
+    component.bulkActionClicked({ data: rows, menuItem: { action: 'bulk-archive', label: '' } });
+
+    expect(api.bulkUpdate).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, rows, { isArchived: true });
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['archive', true],
+    ['unarchive', false]
+  ])('changes the archived state on %s', (action, isArchived) => {
+    component.rowActionClicked({ data: row, menuItem: { action, label: '' } });
+
+    expect(api.update).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, row.id, { isArchived });
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('exports cracked hashes from the selected hashlist', () => {
+    component.rowActionClicked({ data: row, menuItem: { action: 'export', label: '' } });
+
+    expect(api.chelper).toHaveBeenCalledExactlyOnceWith(SERV.HELPER, 'exportCrackedHashes', { hashlistId: 17 });
+    expect(showSuccess).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('exported'));
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it('opens the import form for the selected hashlist', () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'import', label: '' } });
+
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/hashlists/hashlist/17/import-cracked-hashes']);
+  });
+
+  it('links the total hashes to the selected hashlist', async () => {
+    const links = await firstValueFrom(column('hashCount').routerLink!(row));
+
+    expect(links).toStrictEqual([{ routerLink: ['/hashlists', 'hashes', 'hashlists', 17], label: '4' }]);
+  });
+
+  it('marks a fully cracked hashlist with a completion icon', () => {
+    const complete = { ...row, cracked: 4 };
+
+    expect(column('cracked').icon!(complete)).toStrictEqual({
+      name: 'check',
+      tooltip: 'Cracked',
+      cls: 'text-ok'
+    });
+    expect(column('cracked').icon!(row)).toStrictEqual({ name: '' });
+  });
+
+  it('switches the data source to archived hashlists', () => {
+    const archived = vi.spyOn(component.dataSource, 'setIsArchived').mockImplementation(() => {});
+
+    component.setIsArchived(true);
+
+    expect(component.isArchived).toBe(true);
+    expect(archived).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

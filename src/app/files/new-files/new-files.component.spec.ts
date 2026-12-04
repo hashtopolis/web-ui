@@ -1,4 +1,4 @@
-import { concat, of } from 'rxjs';
+import { Subject, concat, of, throwError } from 'rxjs';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
@@ -220,6 +220,244 @@ describe('NewFilesComponent', () => {
       expect(alert.showSuccessMessage).toHaveBeenCalledWith('Server files imported successfully!');
       expect(router.navigate).toHaveBeenCalledWith(['/files', expectedRedirect]);
     });
+  });
+
+  it('keeps the upload loading until progress reaches 100', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const progress = new Subject<number>();
+    upload.uploadFile.mockReturnValue(progress);
+    const file = new File(['data'], 'words.txt');
+    const files = {
+      0: file,
+      length: 1,
+      item: () => file,
+      [Symbol.iterator]: function* () {
+        yield file;
+      }
+    } as FileList;
+    component.fileName = file.name;
+
+    component.onuploadFile(files);
+    progress.next(42);
+    expect(component.isCreatingLoading).toBe(true);
+    expect(component.uploadProgress).toBe(42);
+    progress.next(100);
+    expect(component.isCreatingLoading).toBe(false);
+  });
+
+  it('clears loading and displays the backend upload error', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    upload.uploadFile.mockReturnValue(throwError(() => ({ error: { title: 'File already exists' } })));
+    const file = new File(['data'], 'words.txt');
+    component.fileName = file.name;
+
+    component.onuploadFile({
+      0: file,
+      length: 1,
+      item: () => file,
+      [Symbol.iterator]: function* () {
+        yield file;
+      }
+    } as FileList);
+
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(0);
+    expect(alert.showErrorMessage).toHaveBeenCalledWith('Failed to upload file: File already exists');
+  });
+
+  it('imports each selected server file with its own filename', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    component.selectedServerFiles.add('first.txt');
+    component.selectedServerFiles.add('second.txt');
+
+    await component['onSubmitServerImport']();
+
+    expect(gs.create).toHaveBeenNthCalledWith(
+      1,
+      SERV.FILES,
+      expect.objectContaining({ filename: 'first.txt', sourceData: 'first.txt' })
+    );
+    expect(gs.create).toHaveBeenNthCalledWith(
+      2,
+      SERV.FILES,
+      expect.objectContaining({ filename: 'second.txt', sourceData: 'second.txt' })
+    );
+    expect(component.selectedServerFiles.size).toBe(0);
+  });
+
+  it('waits for all server imports before navigating', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const first = new Subject<object>();
+    const second = new Subject<object>();
+    gs.create.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    component.selectedServerFiles.add('first.txt');
+    component.selectedServerFiles.add('second.txt');
+    const pending = component['onSubmitServerImport']();
+    expect(component.isCreatingLoading).toBe(true);
+    expect(component.submitted).toBe(true);
+    first.next({});
+    first.complete();
+    await Promise.resolve();
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(component.isCreatingLoading).toBe(true);
+    second.next({});
+    second.complete();
+    await pending;
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.submitted).toBe(false);
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/files', 'wordlist']);
+  });
+
+  it('retains the selection and stops loading when a server import fails', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    gs.create.mockReturnValue(throwError(() => new Error('failed')));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    component.selectedServerFiles.add('words.txt');
+
+    await component['onSubmitServerImport']();
+
+    expect(component.selectedServerFiles.has('words.txt')).toBe(true);
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.submitted).toBe(false);
+    expect(alert.showErrorMessage).toHaveBeenCalledWith('Could not import selected files.');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['network unavailable', 'Failed to upload file: network unavailable'],
+    [{ error: { message: 'Rejected' } }, 'Failed to upload file: Rejected'],
+    [new Error('Disconnected'), 'Failed to upload file: Disconnected'],
+    [null, 'Failed to upload file.']
+  ])('reports an upload failure: %s', (failure, message) => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    upload.uploadFile.mockReturnValue(throwError(() => failure));
+    const file = new File(['data'], 'words.txt');
+    component.fileName = file.name;
+    const files = {
+      0: file,
+      length: 1,
+      item: () => file,
+      [Symbol.iterator]: function* () {
+        yield file;
+      }
+    } as FileList;
+    component.onuploadFile(files);
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(message);
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(0);
+  });
+
+  it('refuses an empty file list without starting an upload', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    component.onuploadFile({ length: 0, item: () => null, [Symbol.iterator]: function* () {} } as FileList);
+    expect(upload.uploadFile).not.toHaveBeenCalled();
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith('Please select a file to upload.');
+  });
+
+  it('shows a server file loading error and preserves the existing list', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    gs.chelper.mockReturnValue(throwError(() => new Error('failed')));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await component.loadServerFiles();
+    expect(component.serverFiles).toStrictEqual([]);
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      'Could not load files from server import directory.'
+    );
+  });
+
+  it('prevents empty, duplicate, and invalid server submissions', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    await component['onSubmitServerImport']();
+    component.selectedServerFiles.add('words.txt');
+    component.submitted = true;
+    await component['onSubmitServerImport']();
+    component.submitted = false;
+    component.form.controls.accessGroupId.setErrors({ invalid: true });
+    expect(component.form.invalid).toBe(true);
+    await component['onSubmitServerImport']();
+    expect(gs.create).not.toHaveBeenCalled();
+    expect(component.selectedServerFiles.has('words.txt')).toBe(true);
+  });
+
+  it('selects and clears all server files', () => {
+    setup('wordlist-new');
+    component.serverFiles = [{ file: 'one.txt' }, { file: 'two.txt' }] as typeof component.serverFiles;
+    component.toggleSelectAll({ checked: true } as never);
+    expect([...component.selectedServerFiles]).toStrictEqual(['one.txt', 'two.txt']);
+    component.toggleSelectAll({ checked: false } as never);
+    expect(component.selectedServerFiles.size).toBe(0);
+  });
+
+  it('switches URL validation and submits the entered URL', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    component.onChangeType('url', 'tab2');
+    expect(component.form.invalid).toBe(true);
+    await component.onSubmit();
+    expect(component.form.controls.filename.touched).toBe(true);
+    expect(component.form.controls.url.touched).toBe(true);
+    expect(gs.create).not.toHaveBeenCalled();
+    component.form.patchValue({ filename: 'words.txt', url: 'https://example.com/words.txt' });
+    await component.onSubmit();
+    expect(gs.create).toHaveBeenCalledExactlyOnceWith(
+      SERV.FILES,
+      expect.objectContaining({ filename: 'words.txt', sourceData: 'https://example.com/words.txt', sourceType: 'url' })
+    );
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/files', 'wordlist']);
+    expect(component.submitted).toBe(false);
+    expect(component.isCreatingLoading).toBe(false);
+  });
+
+  it('clears loading and submission state if file creation fails', async () => {
+    setup('wordlist-new');
+    const gs = TestBed.inject(GlobalService) as unknown as MockGlobalService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    gs.create.mockReturnValue(throwError(() => new Error('failed')));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    component.onChangeType('url', 'tab2');
+    component.form.patchValue({ filename: 'words.txt', url: 'https://example.com/words.txt' });
+    await component.onSubmit();
+    expect(component.submitted).toBe(false);
+    expect(component.isCreatingLoading).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('records a selected local file and toggles individual server files', () => {
+    setup('wordlist-new');
+    const file = new File(['data'], 'words.txt');
+    const files = {
+      0: file,
+      length: 1,
+      item: () => file,
+      [Symbol.iterator]: function* () {
+        yield file;
+      }
+    } as FileList;
+    component.onFilesSelected(files);
+    expect(component.selectedFiles).toBe(files);
+    expect(component.fileName).toBe('words.txt');
+    const serverFile = { file: 'server.txt' } as (typeof component.serverFiles)[number];
+    component['toggleServerFile']({ checked: true } as never, serverFile);
+    expect(component.selectedServerFiles.has('server.txt')).toBe(true);
+    component['toggleServerFile']({ checked: false } as never, serverFile);
+    expect(component.selectedServerFiles.has('server.txt')).toBe(false);
   });
 
   describe('Access group scoping', () => {

@@ -1,12 +1,19 @@
-import type { MockedObject } from 'vitest';
+import { ACTION } from '@constants/notifications.config';
+import { firstValueFrom, of } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 
 import { BaseModel } from '@models/base.model';
 import { JNotification } from '@models/notification.model';
+
+import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
+import { AlertService } from '@services/shared/alert.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
@@ -16,6 +23,7 @@ import { NotificationsTableColumnLabel } from '@components/tables/notifications-
 
 import { NotificationsDataSource } from '@datasources/notifications.datasource';
 
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
 
 class MockNotificationsDataSource {
@@ -104,5 +112,198 @@ describe('NotificationsTableComponent', () => {
         'hashtopolis-notifications'
       );
     });
+  });
+});
+
+describe('NotificationsTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<NotificationsTableComponent>;
+  let component: NotificationsTableComponent;
+  let loadAllMock: MockInstance<NotificationsDataSource['loadAll']>;
+  let api: MockedObject<Pick<GlobalService, 'bulkDelete' | 'bulkUpdate' | 'delete'>>;
+  let showSuccess: ReturnType<typeof vi.fn>;
+  let reload: ReturnType<typeof vi.fn>;
+  const row = {
+    id: 17,
+    type: 'notifications',
+    isActive: true,
+    action: 'taskComplete',
+    objectId: 23,
+    notification: 'email',
+    receiver: 'test@example.com'
+  } as JNotification;
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(NotificationsDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    api = {
+      bulkDelete: vi.fn().mockName('GlobalService.bulkDelete').mockReturnValue(of({})),
+      bulkUpdate: vi.fn().mockName('GlobalService.bulkUpdate').mockReturnValue(of({})),
+      delete: vi.fn().mockName('GlobalService.delete').mockReturnValue(of({}))
+    };
+    const success = vi.fn().mockName('AlertService.showSuccessMessage');
+    TestBed.configureTestingModule({
+      declarations: [NotificationsTableComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: GlobalService, useValue: api },
+        { provide: AlertService, useValue: { showSuccessMessage: success } }
+      ]
+    }).overrideTemplate(NotificationsTableComponent, '');
+    fixture = TestBed.createComponent(NotificationsTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+    showSuccess = success;
+    reload = vi.fn().mockName('HTTableComponent.reload');
+    component.table = { reload } as unknown as HTTableComponent<BaseModel>;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it.each([
+    ['id', '17'],
+    ['isActive', 'true'],
+    ['action', 'taskComplete'],
+    ['notification', 'email'],
+    ['receiver', 'test@example.com']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([['isActive', 'Active']])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+  it.each([['isActive', 'check_circle']])('renders the icon for %s', (key, expected) => {
+    expect(column(key).icon!(row).name).toBe(expected);
+  });
+  it('submits a confirmed row deletion', () => {
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'delete', data: [row] }) } as ReturnType<MatDialog['open']>);
+
+    component.rowActionClicked({ data: row, menuItem: { action: 'delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'delete' })
+      })
+    );
+    expect(api.delete).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, row.id);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('submits a confirmed bulk deletion', () => {
+    const reloadRows = vi.spyOn(component.dataSource, 'reload').mockImplementation(() => {});
+    const open = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
+        MatDialog['open']
+      >);
+
+    component.bulkActionClicked({ data: [row], menuItem: { action: 'bulk-delete', label: '' } });
+
+    expect(open).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        data: expect.objectContaining({ rows: [row], action: 'bulk-delete' })
+      })
+    );
+    expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, [row]);
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reloadRows).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['activate', true],
+    ['deactivate', false]
+  ])('updates the selected row on %s', (action, active) => {
+    component.rowActionClicked({ data: row, menuItem: { action, label: '' } });
+
+    expect(api.bulkUpdate).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, [row], { isActive: active });
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['bulk-activate', true],
+    ['bulk-deactivate', false]
+  ])('updates all confirmed rows on %s', (action, active) => {
+    const rows = [row, { ...row, id: 29 }];
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action, data: rows })
+    } as ReturnType<MatDialog['open']>);
+
+    component.bulkActionClicked({ data: rows, menuItem: { action, label: '' } });
+
+    expect(api.bulkUpdate).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, rows, { isActive: active });
+    expect(showSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [ACTION.AGENT_ERROR, 'Agent: 23', ['/agents', 'show-agents', 23, 'edit']],
+    [ACTION.TASK_COMPLETE, 'Task: 23', ['/tasks', 'show-tasks', 23, 'edit']],
+    [ACTION.HASHLIST_ALL_CRACKED, 'Hashlist: 23', ['/hashlists', 'hashlist', 23, 'edit']],
+    [ACTION.USER_CREATED, 'User: 23', ['/users', 23]]
+  ] as const)('links %s to the affected record', async (action, label, route) => {
+    const notification = { ...row, action };
+
+    await expect(firstValueFrom(column('appliedTo').routerLink!(notification))).resolves.toStrictEqual([
+      { label, routerLink: route }
+    ]);
+  });
+
+  it('uses a placeholder when the notification applies to no single record', async () => {
+    const notification = { ...row, objectId: undefined };
+
+    await expect(firstValueFrom(column('appliedTo').routerLink!(notification))).resolves.toStrictEqual([
+      { label: 'N/A', routerLink: null }
+    ]);
   });
 });
