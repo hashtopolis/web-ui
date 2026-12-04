@@ -110,9 +110,12 @@ describe('HTTableTypeEditableComponent', () => {
   });
 
   describe('onSelect', () => {
-    it.each(['Enter', ' '])('opens with %s and permits spaces while editing', (key) => {
+    it.each([
+      { key: 'Enter', type: 'keyup' },
+      { key: ' ', type: 'keydown' }
+    ])('opens with $key and permits spaces while editing', ({ key, type }) => {
       render(column(() => editable()));
-      const activation = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      const activation = new KeyboardEvent(type, { key, bubbles: true, cancelable: true });
 
       container().dispatchEvent(activation);
       fixture.detectChanges();
@@ -122,6 +125,31 @@ describe('HTTableTypeEditableComponent', () => {
       const typing = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
       input()!.dispatchEvent(typing);
       expect(typing.defaultPrevented).toBe(false);
+    });
+
+    it('opens on Enter release without saving and saves on a later Enter', async () => {
+      render(column(() => editable()));
+      vi.useFakeTimers();
+      try {
+        container().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await vi.advanceTimersByTimeAsync(150);
+        expect(component.editMode).toBe(false);
+        expect(savedSpy).not.toHaveBeenCalled();
+
+        container().dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true }));
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(100);
+        expect(component.editMode).toBe(true);
+        expect(document.activeElement).toBe(input());
+        expect(savedSpy).not.toHaveBeenCalled();
+
+        input()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        input()!.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+        expect(savedSpy).toHaveBeenCalledOnce();
+        expect(component.editMode).toBe(false);
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('should enter edit mode and show the input with the current value', async () => {

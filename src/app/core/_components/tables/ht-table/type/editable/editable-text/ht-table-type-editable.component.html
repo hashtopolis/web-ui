@@ -3,7 +3,7 @@
     class="editable-container"
     [class.editable-container--idle]="!editMode"
     (click)="!editMode && onSelect($event)"
-    (keydown.enter)="onActivationKey($event)"
+    (keyup.enter)="onActivationKey($event)"
     (keydown.space)="onActivationKey($event)"
     [attr.role]="!editMode ? 'button' : null"
     [attr.tabindex]="!editMode ? 0 : null"

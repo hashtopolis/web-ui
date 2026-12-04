@@ -1,17 +1,31 @@
 // Match the color and length values covered by the original token check.
 const rawValue = /#[0-9a-f]{3,8}(?![0-9a-f])|\[(?:rgb|hsl|\d+(?:\.\d+)?(?:px|rem|em|vh|vw))/i;
 
-function containsRawLiteral(value, seen = new WeakSet()) {
-  if (!value || typeof value !== 'object' || seen.has(value)) return false;
-  seen.add(value);
-  if (value.type === 'LiteralPrimitive' && typeof value.value === 'string' && rawValue.test(value.value)) return true;
-  if (value.type === 'LiteralMap' && value.keys?.some((key) => rawValue.test(key.key))) return true;
-  return Object.entries(value).some(([key, child]) => {
-    if (['parent', 'loc', 'sourceSpan', 'absoluteSpan', 'span'].includes(key)) return false;
-    return Array.isArray(child)
-      ? child.some((item) => containsRawLiteral(item, seen))
-      : containsRawLiteral(child, seen);
-  });
+function containsRawLiteral(value) {
+  if (!value) return false;
+  switch (value.type) {
+    case 'LiteralPrimitive':
+      return typeof value.value === 'string' && rawValue.test(value.value);
+    case 'LiteralMap':
+      return value.keys.some((key) => rawValue.test(key.key));
+    case 'LiteralArray':
+      return value.expressions.some(containsRawLiteral);
+    case 'Interpolation':
+      return value.strings.some((text) => rawValue.test(text)) || value.expressions.some(containsRawLiteral);
+    case 'Conditional':
+      return containsRawLiteral(value.trueExp) || containsRawLiteral(value.falseExp);
+    case 'Binary':
+      if (value.operation === '&&') return containsRawLiteral(value.right);
+      if (['+', '||', '??'].includes(value.operation)) {
+        return containsRawLiteral(value.left) || containsRawLiteral(value.right);
+      }
+      return false;
+    case 'ParenthesizedExpression':
+    case 'NonNullAssert':
+      return containsRawLiteral(value.expression);
+    default:
+      return false;
+  }
 }
 
 export default {
