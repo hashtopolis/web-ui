@@ -46,7 +46,6 @@
     "hashtype-detector": "^0.0.6",
     "htp-decompress": "^0.1.2",
     "jsona": "1.12.1",
-    "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "opentracing": "^0.14.7",
     "papaparse": "^5.4.1",
