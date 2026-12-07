@@ -758,8 +758,7 @@ export class MetadataService {
       name: 'hideImportMasks',
       label: 'Hide Preconfigured Tasks Created by Mask Importer',
       type: 'checkbox',
-      tooltip: false,
-      fullWidth: true
+      tooltip: false
     }
   ];
 
