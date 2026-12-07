@@ -2,7 +2,7 @@
   "name": "hashtopolis",
   "version": "0.0.0",
   "engines": {
-    "node": "^24.18.0",
+    "node": "^24.22.3",
     "npm": "^11.10.0"
   },
   "scripts": {
@@ -46,7 +46,6 @@
     "hashtype-detector": "^0.0.6",
     "htp-decompress": "^0.1.2",
     "jsona": "1.12.1",
-    "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "opentracing": "^0.14.7",
     "papaparse": "^5.4.1",
@@ -92,5 +91,13 @@
     "prettier": "^3.0.3",
     "typescript": "~6.0.3",
     "vitest": "^5.0.3"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "@parcel/watcher": false,
+    "lmdb": false,
+    "msgpackr-extract": false,
+    "@scarf/scarf": false,
+    "fsevents": false
   }
 }

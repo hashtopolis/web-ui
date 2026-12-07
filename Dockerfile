@@ -1,4 +1,4 @@
-FROM node:24.18-trixie AS hashtopolis-web-ui-base
+FROM node:24-trixie AS hashtopolis-web-ui-base
 EXPOSE 4200
 
 # Enable possible build args for injecting user commands
