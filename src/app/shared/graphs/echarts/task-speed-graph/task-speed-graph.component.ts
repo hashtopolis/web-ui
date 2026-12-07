@@ -25,6 +25,7 @@ import {
   ElementRef,
   Input,
   OnChanges,
+  OnDestroy,
   SimpleChanges,
   ViewChild,
   inject
@@ -83,12 +84,13 @@ use([
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `<div #chart style="height: 310px;"></div>`
 })
-export class TaskSpeedGraphComponent implements AfterViewInit, OnChanges {
+export class TaskSpeedGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() speeds: SpeedStat[] = [];
 
   @ViewChild('chart', { static: true }) chartRef!: ElementRef;
 
   private chart: EChartsType;
+  private resizeObserver?: ResizeObserver;
 
   private uiSettings = inject(UiSettingsService);
   private dateTimeFormat = this.uiSettings.getDateTimeFormat(TimePrecision.SECONDS);
@@ -112,12 +114,23 @@ export class TaskSpeedGraphComponent implements AfterViewInit, OnChanges {
     }
   }
 
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+    this.chart?.dispose();
+  }
+
   /**
    * Renders the line chart from speed data.
    */
   private drawChart(): void {
     if (!this.chart) {
       this.chart = init(this.chartRef.nativeElement);
+
+      // The container's width now follows its card, not the window, so redraw when it changes.
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.chart?.resize());
+        this.resizeObserver.observe(this.chartRef.nativeElement);
+      }
     }
 
     if (!this.speeds || !this.speeds.length) {

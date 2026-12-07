@@ -24,16 +24,13 @@ mat-toolbar.app-header {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: var(--space-xs);
+  box-sizing: border-box;
   width: 100%;
+  max-width: var(--page-max);
   height: 100%;
-  padding: 0 var(--space-xl);
-  background: transparent;
-}
-
-body.fixed-width-layout .app-header__inner {
-  max-width: 1500px;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 var(--page-gutter);
+  background: transparent;
 }
 
 .app-header__brand {

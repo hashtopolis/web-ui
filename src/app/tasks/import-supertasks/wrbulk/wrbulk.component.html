@@ -2,8 +2,8 @@
   <app-table xmlns="http://www.w3.org/1999/html">
     <horizontalnav [menuItems]="menuItems"></horizontalnav>
     <!-- Body -->
-    <div class="grid grid-cols-12">
-      <div class="col-span-12 md:col-span-6">
+    <div class="@container grid grid-cols-12">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <app-page-subtitle [subtitle]="'Wordlist/Rule Bulk'"></app-page-subtitle>
           <form [formGroup]="createForm" (ngSubmit)="onSubmit()">
@@ -40,7 +40,7 @@
           </form>
         </grid-main>
       </div>
-      <div class="col-span-12 md:col-span-6">
+      <div class="col-span-12 @5xl:col-span-6">
         <mat-accordion multi>
           <mat-expansion-panel>
             <mat-expansion-panel-header>

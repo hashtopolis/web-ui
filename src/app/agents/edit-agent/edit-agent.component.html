@@ -1,7 +1,7 @@
 @if (!isLoading) {
   <app-page [title]="pageTitle">
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
+    <div class="tier-split @container grid grid-cols-12 gap-4">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main class="h-full">
           <form [formGroup]="updateForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-3">
             @if (showagent) {
@@ -55,7 +55,7 @@
         </grid-main>
       </div>
 
-      <div class="col-span-12 md:col-span-6">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main class="h-full">
           @if (showagent) {
             <div class="flex flex-col gap-3">

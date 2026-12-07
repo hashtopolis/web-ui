@@ -1,5 +1,5 @@
 <app-page [title]="'Global Permission Group ' + (editedGPG?.name ?? '')">
-  <grid-main>
+  <grid-main [narrow]="true">
     <app-page-subtitle [subtitle]="'Authorization Matrix'"></app-page-subtitle>
     <form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
       <div class="field-stack">

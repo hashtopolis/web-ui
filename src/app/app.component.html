@@ -1,11 +1,5 @@
 <app-header />
-<div
-  [class.xsmall]="screen.isXSmall() | async"
-  [class.small]="screen.isSmall() | async"
-  [class.medium]="screen.isMedium() | async"
-  [class.large]="screen.isLarge() | async"
-  [class.xlarge]="screen.isXLarge() | async"
->
+<div class="app-shell">
   <main>
     <router-outlet />
   </main>
