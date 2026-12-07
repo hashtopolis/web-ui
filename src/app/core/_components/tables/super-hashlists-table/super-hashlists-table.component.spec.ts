@@ -130,7 +130,10 @@ describe('SuperHashlistsTableComponent lifecycle and interactions', () => {
     cracked: 2,
     hashTypeDescription: 'Example hash type',
     isSecret: true,
-    hashlists: [{ id: 18, name: 'Child' }]
+    hashlists: [
+      { id: 18, name: 'Child' },
+      { id: 19, name: 'Other child' }
+    ]
   } as JHashlist;
 
   beforeEach(() => {
@@ -215,7 +218,7 @@ describe('SuperHashlistsTableComponent lifecycle and interactions', () => {
     ['id', '17'],
     ['name', 'Staging'],
     ['hashTypeDescription', 'Example hash type'],
-    ['hashlists', 'Example hash type']
+    ['hashlists', 'Child|Other child']
   ])('exports %s', async (key, expected) => {
     await expect(column(key).export!(row)).resolves.toBe(expected);
   });
@@ -225,7 +228,10 @@ describe('SuperHashlistsTableComponent lifecycle and interactions', () => {
   it('links the hashlists column to the associated record', async () => {
     const links = await firstValueFrom(column('hashlists').routerLink!(row));
 
-    expect(links).toStrictEqual([{ routerLink: ['/hashlists', 'hashlist', 18, 'edit'], label: 'Child' }]);
+    expect(links).toStrictEqual([
+      { routerLink: ['/hashlists', 'hashlist', 18, 'edit'], label: 'Child' },
+      { routerLink: ['/hashlists', 'hashlist', 19, 'edit'], label: 'Other child' }
+    ]);
   });
   it('requests navigation for the edit action', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

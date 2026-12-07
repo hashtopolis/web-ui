@@ -163,8 +163,9 @@ describe('AgentsTableComponent', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 
-  it.each([false, true])('confirms bulk deletion with assignment mode %s', (assignAgents) => {
-    const agents = [{ id: 4, type: 'agent', agentName: 'Worker' }] as JAgent[];
+  it.each([false, true])('uses the correct bulk deletion endpoint with assignment mode %s', (assignAgents) => {
+    const agents = [{ id: 4, type: 'agent', agentName: 'Worker', assignmentId: 37 }] as JAgent[];
+    const success = vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage').mockImplementation(() => {});
     const request = vi.spyOn(TestBed.inject(GlobalService), 'bulkDelete').mockReturnValue(of({}));
     const open = vi
       .spyOn(TestBed.inject(MatDialog), 'open')
@@ -180,7 +181,28 @@ describe('AgentsTableComponent', () => {
         })
       })
     );
-    expect(request).toHaveBeenCalledExactlyOnceWith(SERV.AGENTS, agents);
+    expect(request).toHaveBeenCalledExactlyOnceWith(
+      assignAgents ? SERV.AGENT_ASSIGN : SERV.AGENTS,
+      assignAgents ? [{ id: 37 }] : agents
+    );
+    expect(success).toHaveBeenCalledExactlyOnceWith(
+      assignAgents ? 'Successfully unassigned agents!' : 'Successfully deleted agents!'
+    );
+  });
+
+  it('rejects bulk unassignment when a selected agent has no assignment ID', () => {
+    const agents = [{ id: 4, type: 'agent', agentName: 'Worker' }] as JAgent[];
+    const request = vi.spyOn(TestBed.inject(GlobalService), 'bulkDelete').mockReturnValue(of({}));
+    const error = vi.spyOn(TestBed.inject(AlertService), 'showErrorMessage').mockImplementation(() => {});
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action: BulkActionMenuAction.DELETE, data: agents })
+    } as never);
+    fixture.componentRef.setInput('assignAgents', true);
+
+    component.bulkActionClicked({ data: agents, menuItem: { label: 'Unassign', action: BulkActionMenuAction.DELETE } });
+
+    expect(request).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledExactlyOnceWith('Failed to unassign agents!');
   });
 
   it('does not reload or show success when bulk deletion fails', () => {
@@ -283,7 +305,7 @@ describe('AgentsTableComponent', () => {
   });
 
   it('updates a changed benchmark and reports request failures', () => {
-    const agent = { id: 4, type: 'agent', benchmark: 'old' } as JAgent;
+    const agent = { id: 4, type: 'agent', benchmark: 'old', assignmentId: 37 } as JAgent;
     const request = vi
       .spyOn(TestBed.inject(GlobalService), 'update')
       .mockReturnValueOnce(of({}))
@@ -297,11 +319,22 @@ describe('AgentsTableComponent', () => {
     expect(request).not.toHaveBeenCalled();
     expect(success).toHaveBeenCalledWith('Nothing changed!');
     component.editableSaved({ action: AgentTableEditableAction.CHANGE_BENCHMARK, data: agent, value: 'new' });
-    expect(request).toHaveBeenCalledWith(SERV.AGENT_ASSIGN, 4, { benchmark: 'new' });
+    expect(request).toHaveBeenCalledExactlyOnceWith(SERV.AGENT_ASSIGN, 37, { benchmark: 'new' });
     expect(reload).toHaveBeenCalledOnce();
     component.editableSaved({ action: AgentTableEditableAction.CHANGE_BENCHMARK, data: agent, value: 'other' });
     expect(error).toHaveBeenCalledWith('Failed to update benchmark!');
     expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('rejects benchmark edits without an assignment ID', () => {
+    const agent = { id: 4, type: 'agent', benchmark: 'old' } as JAgent;
+    const request = vi.spyOn(TestBed.inject(GlobalService), 'update').mockReturnValue(of({}));
+    const error = vi.spyOn(TestBed.inject(AlertService), 'showErrorMessage').mockImplementation(() => {});
+
+    component.editableSaved({ action: AgentTableEditableAction.CHANGE_BENCHMARK, data: agent, value: 'new' });
+
+    expect(request).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledExactlyOnceWith('Failed to update benchmark!');
   });
 
   describe('table columns', () => {

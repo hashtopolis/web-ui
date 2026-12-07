@@ -290,7 +290,7 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
     [ACTION.AGENT_ERROR, 'Agent: 23', ['/agents', 'show-agents', 23, 'edit']],
     [ACTION.TASK_COMPLETE, 'Task: 23', ['/tasks', 'show-tasks', 23, 'edit']],
     [ACTION.HASHLIST_ALL_CRACKED, 'Hashlist: 23', ['/hashlists', 'hashlist', 23, 'edit']],
-    [ACTION.USER_CREATED, 'User: 23', ['/users', 23]]
+    [ACTION.USER_CREATED, 'User: 23', ['/users', 23, 'edit']]
   ] as const)('links %s to the affected record', async (action, label, route) => {
     const notification = { ...row, action };
 

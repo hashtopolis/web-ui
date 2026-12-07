@@ -157,6 +157,27 @@ describe('GlobalService relationships', () => {
     await expect(deleteResult).resolves.toStrictEqual({});
   });
 
+  it('serializes agent assignment IDs and resource types for unassignment and benchmark updates', async () => {
+    const deleted = firstValueFrom(service.bulkDelete(SERV.AGENT_ASSIGN, [{ id: 37 }, { id: 42 }]));
+    const deletion = httpMock.expectOne({ method: 'DELETE', url: 'http://localhost:8080/api/v2/ui/agentassignments' });
+    expect(deletion.request.body).toStrictEqual({
+      data: [
+        { id: 37, type: 'agentAssignment' },
+        { id: 42, type: 'agentAssignment' }
+      ]
+    });
+    deletion.flush({});
+    await expect(deleted).resolves.toStrictEqual({});
+
+    const updated = firstValueFrom(service.update(SERV.AGENT_ASSIGN, 37, { benchmark: 'new' }));
+    const update = httpMock.expectOne({ method: 'PATCH', url: 'http://localhost:8080/api/v2/ui/agentassignments/37' });
+    expect(update.request.body).toMatchObject({
+      data: { id: 37, type: 'agentAssignment', attributes: { benchmark: 'new' } }
+    });
+    update.flush({});
+    await expect(updated).resolves.toStrictEqual({});
+  });
+
   it('sends relationship identifiers in a delete request', async () => {
     const body = { data: [{ type: 'hashType', id: 0 }] };
     const result = firstValueFrom(service.deleteRelationships(SERV.CRACKERS, 12, 'hashtypes', body));

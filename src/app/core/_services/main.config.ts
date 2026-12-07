@@ -60,7 +60,7 @@ export class SERV {
   // AGENTS
   public static AGENTS = { URL: '/ui/agents', RESOURCE: 'Agents' };
   public static AGENT_ERRORS = { URL: '/ui/agenterrors', RESOURCE: 'AgentErrors' };
-  public static AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'AgentAssignments' };
+  public static AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'agentAssignment' };
   public static AGENTS_COUNT = { URL: '/ui/agents/count', RESOURCE: 'AgentsCount' };
   public static VOUCHER = { URL: '/ui/vouchers', RESOURCE: 'Vouchers' };
   // CONFIGURATION

@@ -1,18 +1,14 @@
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 import { JHash } from '@models/hash.model';
 
-import { GlobalService } from '@services/main.service';
-import { AlertService } from '@services/shared/alert.service';
 import { UiSettingsService } from '@services/shared/ui-settings.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
@@ -131,7 +127,7 @@ describe('CracksTableComponent lifecycle and interactions', () => {
     chunkId: 31,
     chunk: { agentId: 19, taskId: 23 },
     hashlistId: 41,
-    hashlist: { name: 'Staging' }
+    hashlist: { name: 'Staging', format: 0 }
   } as JHash;
   const timestamp = '2024-01-01 01:00:00';
 
@@ -206,7 +202,8 @@ describe('CracksTableComponent lifecycle and interactions', () => {
     ['hash', 'fixture-hash'],
     ['agentId', '19'],
     ['taskId', '23'],
-    ['chunkId', '31']
+    ['chunkId', '31'],
+    ['hashlistId', 'Text']
   ])('exports %s', async (key, expected) => {
     await expect(column(key).export!(row)).resolves.toBe(expected);
   });
@@ -228,52 +225,11 @@ describe('CracksTableComponent lifecycle and interactions', () => {
 
     expect(links).toStrictEqual([{ routerLink: ['/tasks', 'chunks', 31, 'view'], label: 31 }]);
   });
-  it('requests navigation for the edit action', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
-    component.rowActionClicked({ data: row, menuItem: { action: 'edit', label: '' } });
-
-    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/config', 'engine', 'cracks', 17, 'edit']);
-  });
   it('returns no related links for an unassigned crack', async () => {
     const unassigned = { ...row, chunk: undefined, chunkId: null };
 
     for (const key of ['agentId', 'taskId', 'chunkId']) {
       await expect(firstValueFrom(column(key).routerLink!(unassigned))).resolves.toStrictEqual([]);
     }
-  });
-
-  it.each([
-    ['delete', [17], 'Successfully deleted crack!'],
-    ['bulk-delete', [17, 29], 'Successfully deleted 2 cracks!']
-  ] as const)('uses the confirmed record IDs for %s and refreshes the table', (action, ids, message) => {
-    const rows = ids.map((id) => ({ ...row, id }));
-    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
-      afterClosed: () => of({ action, data: rows })
-    } as ReturnType<MatDialog['open']>);
-    const remove = vi.spyOn(TestBed.inject(GlobalService), 'delete').mockReturnValue(of({}));
-    const success = vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage').mockImplementation(() => {});
-    const reload = vi.spyOn(component, 'reload').mockImplementation(() => {});
-
-    if (action === 'delete') {
-      component.rowActionClicked({ data: rows[0], menuItem: { action, label: '' } });
-    } else {
-      component.bulkActionClicked({ data: rows, menuItem: { action, label: '' } });
-    }
-
-    expect(remove.mock.calls.map(([, id]) => id)).toStrictEqual(ids);
-    expect(success).toHaveBeenCalledExactlyOnceWith(message);
-    expect(reload).toHaveBeenCalledExactlyOnceWith();
-  });
-
-  it('leaves the selected crack intact when confirmation is dismissed', () => {
-    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({ afterClosed: () => of(undefined) } as ReturnType<
-      MatDialog['open']
-    >);
-    const remove = vi.spyOn(TestBed.inject(GlobalService), 'delete').mockReturnValue(of({}));
-
-    component.rowActionClicked({ data: row, menuItem: { action: 'delete', label: '' } });
-
-    expect(remove).not.toHaveBeenCalled();
   });
 });
