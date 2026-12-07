@@ -1148,6 +1148,27 @@ describe('NewTasksComponent', () => {
       expect(component.form.controls.crackerBinaryId.value).toBe(11);
     });
 
+    it('selects the highest version, not the one with the highest id, and sorts the versions', async () => {
+      // version 0.0.1 was added after 6.2.6, so it has the higher id
+      const lowerVersionAddedLast = mockValidResponse(zCrackerBinaryListResponse, {
+        data: [
+          { id: 10, type: 'crackerBinary', attributes: crackerAttributes('6.2.6') },
+          { id: 11, type: 'crackerBinary', attributes: crackerAttributes('0.0.1') }
+        ]
+      });
+
+      await initComponent(fixture);
+      globalServiceSpy.getAll.mockImplementation(
+        buildGetAllCallFake({ [SERV.CRACKERS.URL]: of(lowerVersionAddedLast) })
+      );
+
+      component.form.controls.crackerBinaryTypeId.setValue(1);
+      await fixture.whenStable();
+
+      expect(component.selectCrackerversions.map((o) => o.id)).toStrictEqual([11, 10]);
+      expect(component.form.controls.crackerBinaryId.value).toBe(10);
+    });
+
     it('should set required error when no versions are available', async () => {
       await initComponent(fixture);
 
