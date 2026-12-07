@@ -1,8 +1,8 @@
 :root {
-  --page-max: 2400px;
+  --page-max: 2560px;
   --page-gutter: clamp(16px, 2.5vw, 40px);
   --measure-form: 760px;
-  --measure-split: 1500px;
+  --measure-split: 1920px;
 }
 
 // One frame for header and content: centred, capped at --page-max, with a real side gutter.
