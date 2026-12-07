@@ -2,7 +2,6 @@ name: Angular CI
 
 on:
   pull_request:
-    branches: ['master'] # trigger build on PR to master
   push:
     branches: ['master'] # trigger build push to master
 
@@ -25,20 +24,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Get changed files
-        id: changed-files
-        uses: tj-actions/changed-files@v47.0.6
-        with:
-          json: 'true'
-          escape_json: 'false'
-          safe_output: 'false'
-          quotepath: 'false'
-          fail_on_initial_diff_error: 'true'
+      - name: Run ESLint
+        run: npm run lint
 
-      - name: Check changed files
-        env:
-          CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
-        run: node scripts/check-changed-files.mjs
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test custom lint rules
+        run: npm run test:lint
 
   build:
     name: Run Tests & Build
