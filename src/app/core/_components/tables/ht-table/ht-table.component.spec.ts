@@ -341,4 +341,39 @@ describe('HTTableComponent', () => {
       expect(focusMonitor.focusVia).toHaveBeenCalledExactlyOnceWith(button, 'keyboard');
     });
   });
+
+  describe('table resize', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('should re-measure the sticky columns when the table resizes', () => {
+      let onResize: ResizeObserverCallback = () => {};
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            onResize = callback;
+          }
+
+          observe(): void {}
+
+          disconnect(): void {}
+        }
+      );
+
+      const matTable = { updateStickyColumnStyles: vi.fn().mockName('MatTable.updateStickyColumnStyles') };
+
+      const { component } = makeComponent();
+      component.stickyLeadingColumns = 3;
+      component['tableScroll'] = { nativeElement: document.createElement('div') };
+      component['cd'] = { markForCheck: vi.fn() } as never;
+      component['matTable'] = matTable as never;
+
+      component['setupHorizontalScroll']();
+      onResize([], {} as ResizeObserver);
+
+      expect(matTable.updateStickyColumnStyles).toHaveBeenCalledOnce();
+    });
+  });
 });
