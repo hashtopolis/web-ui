@@ -1,4 +1,3 @@
-version: "3.8"
 services:
   hashtopolis-web-ui:
     container_name: hashtopolis-web-ui
