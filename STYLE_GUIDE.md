@@ -615,9 +615,10 @@ Theme-dependent custom properties live in three coordinated files. To add one:
 ```
 
 **Rule: theme-dependent colors and lengths must be CSS variables, never
-hardcoded.** This is enforced by `lint:tokens` (part of `npm run lint`), which
-fails the build on raw hex / rgb / hsl / px / rem values used in HTML `class`
-attributes. Reference tokens instead.
+hardcoded.** The `local/no-raw-class-values` ESLint rule detects raw hex / rgb /
+hsl colors and arbitrary px / rem / em / vh / vw lengths in static template
+classes and literal class bindings. Dynamic expressions cannot be checked
+statically. Reference tokens instead.
 
 **Tailwind and tokens.** The project uses Tailwind v4 (CSS-first: no
 `tailwind.config.js`; wired through PostCSS in `.postcssrc.json`, entry
@@ -726,8 +727,8 @@ direct write would be overwritten by its next update.
 - **ESLint / Prettier**: `no-console` except `warn` / `error`; `window.location.reload()`
   is banned - use `ReloadService.reloadPage()`
   (`src/app/core/_services/reload.service.ts`); import order is enforced. Extra lint
-  gates: `lint:tokens` ([section 11](#11-theming-and-css-variables)) and
-  `lint:openapi`.
+  gates: `local/no-raw-class-values` ([section 11](#11-theming-and-css-variables))
+  and `lint:openapi`.
 - **Permissions / ACL** are enforced with route guards, not template directives:
   `permission.guard.ts` exposes `CheckRole`, which reads `route.data['roleName']`
   and `route.data['roleServiceClass']` and calls the role service's `hasRole(...)`.

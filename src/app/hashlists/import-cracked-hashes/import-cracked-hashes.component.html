@@ -1,4 +1,7 @@
-<app-page [title]="type === HashListFormat.SUPERHASHLIST ? 'Superhashlist details' : 'Hashlist details'" subtitle="Import Cracks">
+<app-page
+  [title]="type === HashListFormat.SUPERHASHLIST ? 'Superhashlist details' : 'Hashlist details'"
+  subtitle="Import Cracks"
+>
   <div class="flex flex-col gap-3">
     <div class="col-md-7">
       @if (!isLoading) {

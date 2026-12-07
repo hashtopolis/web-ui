@@ -2,10 +2,10 @@ import { Component, Injector, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 
-import { LogComponent } from '@src/app/config/log/log.component';
 import { AutoTitleService } from '@services/shared/autotitle.service';
+
 import { AppModule } from '@src/app/app.module';
-import { BackgroundJobsComponent } from '@src/app/config/background-jobs/background-jobs.component';
+import { LogComponent } from '@src/app/config/log/log.component';
 
 @Component({ selector: 'app-page', template: '<ng-content></ng-content>', standalone: false })
 class StubPageComponent {

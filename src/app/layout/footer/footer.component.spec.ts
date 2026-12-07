@@ -64,12 +64,12 @@ describe('FooterComponent', () => {
     const footer = fixture.nativeElement as HTMLElement;
     const links = Array.from(footer.querySelectorAll('a'));
     expect(footer.textContent).toContain(fixture.componentInstance.footerConfig.copyright);
-    expect(links.map((link) => link.textContent?.trim())).toEqual([
+    expect(links.map((link) => link.textContent?.trim())).toStrictEqual([
       fixture.componentInstance.footerConfig.footer_link_one.name,
       fixture.componentInstance.footerConfig.footer_link_two.name,
       fixture.componentInstance.footerConfig.footer_link_three.name
     ]);
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
       fixture.componentInstance.footerConfig.footer_link_one.link,
       fixture.componentInstance.footerConfig.footer_link_two.link,
       fixture.componentInstance.footerConfig.footer_link_three.link

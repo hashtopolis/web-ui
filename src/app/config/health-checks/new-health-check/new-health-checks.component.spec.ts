@@ -1,6 +1,5 @@
-import { of } from 'rxjs';
-
 import { zCrackerBinaryListResponse, zCrackerBinaryTypeListResponse } from '@generated/api/zod';
+import { of } from 'rxjs';
 
 import { Component, Input, forwardRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -140,12 +139,9 @@ describe('NewHealthChecksComponent', () => {
 
     expect(host.querySelector('app-page')?.getAttribute('title')).toBe('Create Health Check');
     expect(host.querySelector('form')).toBeTruthy();
-    expect(Array.from(host.querySelectorAll('input-select')).map((select) => select.getAttribute('title'))).toEqual([
-      'Attack',
-      'Hashtype',
-      'Binary',
-      'Binary Version'
-    ]);
+    expect(
+      Array.from(host.querySelectorAll('input-select')).map((select) => select.getAttribute('title'))
+    ).toStrictEqual(['Attack', 'Hashtype', 'Binary', 'Binary Version']);
     expect(host.querySelectorAll('button-submit').length).toBe(2);
   });
 
@@ -157,7 +153,7 @@ describe('NewHealthChecksComponent', () => {
 
   it('loads cracker types and maps them to select options', () => {
     expect(getAll).toHaveBeenCalledWith(SERV.CRACKERS_TYPES, { include: ['crackerVersions'] });
-    expect(component.selectCrackertype).toEqual([{ id: 1, name: 'hashcat' }]);
+    expect(component.selectCrackertype).toStrictEqual([{ id: 1, name: 'hashcat' }]);
   });
 
   it('creates a health check, shows success, and navigates back after valid submission', () => {
@@ -174,7 +170,7 @@ describe('NewHealthChecksComponent', () => {
     expect(getAll).toHaveBeenCalledWith(SERV.CRACKERS, {
       filter: [{ field: 'crackerBinaryTypeId', operator: 'eq', value: '1' }]
     });
-    expect(component.selectCrackerversions).toEqual([{ id: 12, name: '7.1.2' }]);
+    expect(component.selectCrackerversions).toStrictEqual([{ id: 12, name: '7.1.2' }]);
     expect(component.form.controls.crackerBinaryId.value).toBe(12);
 
     component.onSubmit();
