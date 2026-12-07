@@ -682,6 +682,7 @@ export class MetadataService {
   ];
 
   servergs: MetadataFormField[] = [
+    { label: 'Hashcat Brain', isTitle: true },
     {
       name: 'hashcatBrainEnable',
       label: 'Enable Hashcat Brain',
@@ -709,6 +710,7 @@ export class MetadataService {
       type: 'password',
       tooltip: false
     },
+    { label: 'Server & Misc.', isTitle: true },
     {
       name: 'hcErrorIgnore',
       label: 'Ignore Error Messages Containing the Following String from Crackers',
