@@ -1,3 +1,25 @@
+.builder-filter {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  > mat-form-field {
+    width: 160px;
+    max-width: 100%;
+  }
+}
+
+.builder-filter-input {
+  width: 240px;
+  max-width: 100%;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
 .builder-table-scroll {
   max-height: 560px;
   overflow: auto;
