@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@services/access/auth.service';
 import { SERV, ServiceConfig } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
+import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 import { ConfigService } from '@services/shared/config.service';
 
 describe('GlobalService downloads', () => {
@@ -195,7 +196,7 @@ describe('GlobalService relationships', () => {
         12,
         {
           filter: [{ field: 'name', parent: 'user', operator: 'icontains', value: 'alice' }],
-          include: ['user', 'task'],
+          include: ['user', 'tasks'],
           aggregate: [{ field: 'task', values: ['searched', 'dispatched'] }],
           sort: ['-id'],
           include_total: true
@@ -205,7 +206,7 @@ describe('GlobalService relationships', () => {
     );
     const req = httpMock.expectOne((request) => request.url === 'http://localhost:8080/api/v2/ui/agents/12');
     expect(req.request.params.get('filter[user.name__icontains]')).toBe('alice');
-    expect(req.request.params.get('include')).toBe('user,task');
+    expect(req.request.params.get('include')).toBe('user,tasks');
     expect(req.request.params.get('aggregate[task]')).toBe('searched,dispatched');
     expect(req.request.params.get('sort')).toBe('-id');
     expect(req.request.params.get('include_total')).toBe('true');
@@ -374,7 +375,14 @@ describe('GlobalService operation types', () => {
       // @ts-expect-error getFile only accepts GET, and chelper posts by default
       () => gs.chelper(SERV.HELPER, 'getFile', {}),
       // @ts-expect-error a /ui collection is not a helper
-      () => gs.ghelper(SERV.HELPER, 'hashtypes')
+      () => gs.ghelper(SERV.HELPER, 'hashtypes'),
+      () => gs.get(SERV.API_TOKENS, 1, new RequestParamBuilder().addInclude('user').create()),
+      () => gs.getAll(SERV.HASHLISTS, { include: ['hashType', 'tasks'] }),
+      () => gs.getAll(config, { include: ['anything'] }),
+      // @ts-expect-error api tokens have a user, not users
+      () => gs.get(SERV.API_TOKENS, 1, new RequestParamBuilder().addInclude('users').create()),
+      // @ts-expect-error one comma-joined string is not an include name
+      () => gs.get(SERV.HASHLISTS, 1, { include: ['tasks,hashlists'] })
     ];
 
     expect(calls).toBeTypeOf('function');

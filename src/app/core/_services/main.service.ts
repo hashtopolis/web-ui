@@ -6,6 +6,7 @@ import { Injectable } from '@angular/core';
 
 import type {
   Allow,
+  AllowIncludes,
   HelperEndpoint,
   HelperFor,
   RelatedName,
@@ -14,7 +15,7 @@ import type {
 } from '@services/api.types';
 import { EndpointConfig, ServiceConfig } from '@services/main.config';
 
-import type { RequestParams } from '@src/app/core/_models/request-params.model';
+import type { IncludesOfParams, RequestParams } from '@src/app/core/_models/request-params.model';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
 import { AuthService } from '@src/app/core/_services/access/auth.service';
 import { JsonAPISerializer } from '@src/app/core/_services/api/serializer-service';
@@ -59,9 +60,9 @@ export class GlobalService {
    * @param httpOptions   Optional HTTP options (e.g., custom headers)
    * @returns An observable that emits the API response.
    */
-  getAll<const U extends string>(
+  getAll<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'getAll'>,
-    routerParams?: RequestParams,
+    routerParams?: P & AllowIncludes<U, IncludesOfParams<P>, 'getAll'>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
     let queryParams = new HttpParams();
@@ -136,16 +137,16 @@ export class GlobalService {
    * Overloads keep backwards compatibility and allow passing custom headers.
    */
   // Overload 1 (compat)
-  get<const U extends string>(
+  get<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
     id: number,
-    routerParams?: RequestParams
+    routerParams?: P & AllowIncludes<U, IncludesOfParams<P>, 'get'>
   ): Observable<ResponseWrapper>;
   // Overload 2 (with headers)
-  get<const U extends string>(
+  get<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
     id: number,
-    routerParams: RequestParams | undefined,
+    routerParams: (P & AllowIncludes<U, IncludesOfParams<P>, 'get'>) | undefined,
     httpOptions: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper>;
   // Implementation

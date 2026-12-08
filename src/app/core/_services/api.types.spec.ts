@@ -1,6 +1,7 @@
 import type {
   HelperEndpoint,
   HelperFor,
+  IncludeOf,
   MethodsOf,
   RelatedOf,
   RelatedTypeOf,
@@ -92,6 +93,15 @@ describe('api types', () => {
     expectTypeOf<'getCracksOfTask' extends HelperFor<'Get'> ? true : false>().toEqualTypeOf<true>();
     expectTypeOf<'abortChunk' extends HelperFor<'Get'> ? true : false>().toEqualTypeOf<false>();
     expectTypeOf<'importFile' extends HelperFor<'Get'> & HelperFor<'Post'> ? true : false>().toEqualTypeOf<true>();
+    expect(true).toBe(true);
+  });
+
+  it('lists the includes an operation accepts', () => {
+    expectTypeOf<IncludeOf<'/ui/hashlists'>>().toEqualTypeOf<
+      'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'
+    >();
+    expectTypeOf<IncludeOf<'/ui/apiTokens', 'get'>>().toEqualTypeOf<'user'>();
+    expectTypeOf<IncludeOf<'/ui/hashtypez'>>().toBeNever();
     expect(true).toBe(true);
   });
 });

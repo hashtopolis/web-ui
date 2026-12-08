@@ -143,3 +143,34 @@ export type HelperFor<M extends HttpVerb> = keyof Schemas extends infer Name
 
 /** Every helper below /api/v2/helper/ */
 export type HelperEndpoint = HelperFor<HttpVerb>;
+
+/** The include names a query schema lists, never when the operation takes no include */
+type IncludeListOf<Name extends string> =
+  Has<Name> extends true
+    ? Name extends keyof Schemas
+      ? NonNullable<z.infer<Schemas[Name]> extends { include?: infer List } ? List : never> extends Array<infer Include>
+        ? Include
+        : never
+      : never
+    : never;
+
+/** Relationships a GET on a /ui URL accepts in ?include=, for the collection ('getAll') or one resource ('get') */
+export type IncludeOf<U extends string, M extends 'getAll' | 'get' = 'getAll'> = IncludeListOf<
+  M extends 'get' ? `zGet${OperationName<U>}ByIdQuery` : `zGet${OperationName<U>}Query`
+>;
+
+/**
+ * Accepts the includes of a request when its URL is not a literal /ui URL or its includes are not literal (plain
+ * `RequestParams`). Otherwise every include has to be one the spec lists for the operation.
+ */
+export type AllowIncludes<U extends string, Includes, M extends 'getAll' | 'get'> = string extends U
+  ? unknown
+  : U extends `/ui/${string}`
+    ? [Includes] extends [never]
+      ? unknown
+      : string extends Includes
+        ? unknown
+        : [Exclude<Includes, IncludeOf<U, M>>] extends [never]
+          ? unknown
+          : { error: `${U} cannot include ${Exclude<Includes, IncludeOf<U, M>> & string}` }
+    : unknown;
