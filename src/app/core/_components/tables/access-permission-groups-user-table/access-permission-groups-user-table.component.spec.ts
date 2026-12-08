@@ -21,8 +21,11 @@ import {
   AccessPermissionGroupsUserTableComponent,
   PermissionTableMode
 } from '@components/tables/access-permission-groups-user-table/access-permission-groups-user-table.component';
-import { APGUTableEditableAction } from '@components/tables/access-permission-groups-user-table/access-permission-groups-user-table.constants';
-import { AccessPermissionGroupsUserTableColumnLabel } from '@components/tables/access-permission-groups-user-table/access-permission-groups-user-table.constants';
+import {
+  APGUTableEditableAction,
+  AccessPermissionGroupsUserTableCol,
+  AccessPermissionGroupsUserTableColumnLabel
+} from '@components/tables/access-permission-groups-user-table/access-permission-groups-user-table.constants';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 
 import { AccessPermissionGroupsExpandDataSource } from '@datasources/access-permission-groups-expand.datasource';
@@ -75,19 +78,21 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
 
     fixture = TestBed.createComponent(TestAccessPermissionGroupsUserTableComponent);
     component = fixture.componentInstance;
-    fixture.detectChanges();
-    component.table = mockHTTable as HTTableComponent<BaseModel>;
   });
 
   it('should create', () => {
+    fixture.detectChanges();
+
     expect(component).toBeTruthy();
   });
 
   it('only emits permitted changes in form mode and ignores changes in view mode', () => {
-    component.mode = PermissionTableMode.FORM;
-    component.granted = { permAgentRead: true, permAgentCreate: false };
+    const granted = { permAgentRead: true, permAgentCreate: false };
+    fixture.componentRef.setInput('mode', PermissionTableMode.FORM);
+    fixture.componentRef.setInput('granted', granted);
+    fixture.detectChanges();
     component.dataSource.loadFromMap = vi.fn();
-    const row = buildPermissionMatrix(component.granted)[0];
+    const row = buildPermissionMatrix(granted)[0];
     const emit = vi.spyOn(component.selectionChange, 'emit');
 
     component.onCheckboxChange({ data: row, action: APGUTableEditableAction.CHANGE_CREATE_PERMISSION, value: 'true' });
@@ -100,6 +105,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   it('reports a failed edit without reporting success or reloading', () => {
+    fixture.detectChanges();
     const gs = TestBed.inject(GlobalService);
     const alert = TestBed.inject(AlertService);
     vi.spyOn(gs, 'update').mockReturnValue(throwError(() => new Error('failed')));
@@ -119,6 +125,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   it('renders edit mode from the saved permission and hides missing permissions', () => {
+    fixture.detectChanges();
     const row = buildPermissionMatrix({ permAgentRead: true })[0];
     const columns = component.getColumns();
     expect(columns[2].checkbox!(row)).toStrictEqual({
@@ -135,7 +142,6 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   it('renders granted and denied form cells, and renders selected view cells disabled', () => {
-    component.dataSource.loadFromMap = vi.fn().mockName('loadFromMap');
     fixture.componentRef.setInput('mode', PermissionTableMode.FORM);
     fixture.componentRef.setInput('granted', { permAgentRead: true, permAgentCreate: false });
     fixture.componentRef.setInput('selection', ['permAgentRead']);
@@ -157,21 +163,20 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   it('removes a permission from the form selection and refreshes the matrix', () => {
-    const loadFromMap = vi.fn().mockName('loadFromMap');
-    component.dataSource.loadFromMap = loadFromMap;
     fixture.componentRef.setInput('mode', PermissionTableMode.FORM);
     fixture.componentRef.setInput('granted', { permAgentRead: true, permAgentCreate: true });
     fixture.componentRef.setInput('selection', ['permAgentRead', 'permAgentCreate']);
     fixture.detectChanges();
+    const loadFromMap = vi.spyOn(component.dataSource, 'loadFromMap');
     const row = buildPermissionMatrix(component.granted!)[0];
     const emit = vi.spyOn(component.selectionChange, 'emit');
-    loadFromMap.mockClear();
     component.onCheckboxChange({ data: row, action: APGUTableEditableAction.CHANGE_READ_PERMISSION, value: 'false' });
     expect(emit).toHaveBeenCalledExactlyOnceWith(['permAgentCreate']);
     expect(loadFromMap).toHaveBeenCalledExactlyOnceWith(component.granted);
   });
 
   it('saves an edit and reloads after a successful response', () => {
+    fixture.detectChanges();
     const request = vi.spyOn(TestBed.inject(GlobalService), 'update').mockReturnValue(of({}));
     const reload = vi.spyOn(component, 'reload').mockImplementation(() => {});
     const success = vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage').mockImplementation(() => {});
@@ -186,6 +191,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   it('ignores unknown actions and permissions without a backend key', () => {
+    fixture.detectChanges();
     const request = vi.spyOn(TestBed.inject(GlobalService), 'update');
     const row = buildPermissionMatrix({ permAgentRead: true })[0];
     component.onCheckboxChange({ data: row, action: 'unknown', value: 'true' });
@@ -195,6 +201,8 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
 
   describe('table columns', () => {
     it('should expose columns for access permission groups user', () => {
+      fixture.detectChanges();
+
       expect(component.tableColumns.length).toBeGreaterThanOrEqual(1);
     });
   });
@@ -204,7 +212,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
       fixture.componentRef.setInput('mode', 'form');
       fixture.detectChanges();
 
-      const columns = component.getColumns();
+      const columns = component.tableColumns;
 
       expect(columns.filter((column) => column.headerCheckbox).map((column) => column.dataKey)).toStrictEqual([
         'create',
@@ -218,7 +226,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
       fixture.componentRef.setInput('mode', mode);
       fixture.detectChanges();
 
-      expect(component.getColumns().some((column) => column.headerCheckbox !== undefined)).toBe(false);
+      expect(component.tableColumns.some((column) => column.headerCheckbox !== undefined)).toBe(false);
     });
 
     it('updates the selection and header state through the read column callbacks', () => {
@@ -233,7 +241,9 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
       fixture.detectChanges();
       const selectionChange = vi.fn().mockName('selectionChange');
       component.selectionChange.subscribe(selectionChange);
-      const headerCheckbox = component.getColumns().find((column) => column.dataKey === 'read')?.headerCheckbox;
+      const headerCheckbox = component.tableColumns.find(
+        (column) => column.id === AccessPermissionGroupsUserTableCol.READ
+      )?.headerCheckbox;
 
       expect(headerCheckbox).toBeDefined();
       expect(headerCheckbox!.state()).toStrictEqual({ checked: false, indeterminate: true, disabled: false });
@@ -344,6 +354,11 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
   });
 
   describe('exportActionClicked', () => {
+    beforeEach(() => {
+      fixture.detectChanges();
+      component.table = mockHTTable;
+    });
+
     it('should delegate to exportService with the correct file name', () => {
       const items: (JUser | UserPermissions)[] = [{ id: 1 }] as (JUser | UserPermissions)[];
       const event = { data: items, menuItem: { action: 'excel', label: '' } } as ActionMenuEvent<
@@ -423,7 +438,9 @@ describe('AccessPermissionGroupsUserTableComponent integration', () => {
       const row = Array.from(root.querySelectorAll<HTMLTableRowElement>('tr.mat-mdc-row')).find((element) =>
         element.textContent?.includes(name)
       );
-      return row?.querySelector<HTMLInputElement>('.mat-column-2 input[type="checkbox"]');
+      return row?.querySelector<HTMLInputElement>(
+        `.mat-column-${AccessPermissionGroupsUserTableCol.READ} input[type="checkbox"]`
+      );
     };
 
     expect(header).not.toBeNull();
@@ -454,5 +471,16 @@ describe('AccessPermissionGroupsUserTableComponent integration', () => {
     expect(header!.checked).toBe(false);
     expect(rowCheckbox('Task')?.checked).toBe(false);
     expect(rowCheckbox('User')?.checked).toBe(false);
+
+    fixture.componentRef.setInput('selection', ['permUserRead']);
+    await fixture.whenStable();
+
+    expect(header!.indeterminate).toBe(true);
+
+    fixture.componentRef.setInput('granted', { permUserRead: false });
+    await fixture.whenStable();
+
+    expect(header!.indeterminate).toBe(false);
+    expect(header!.disabled).toBe(true);
   });
 });

@@ -5,6 +5,7 @@ import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SelectionModel } from '@angular/cdk/collections';
 import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -818,7 +819,8 @@ describe('HTTableComponent', () => {
       dataSource = {
         loading$: of(false),
         connect: vi.fn().mockName('BaseDataSource.connect').mockReturnValue(of([])),
-        disconnect: vi.fn().mockName('BaseDataSource.disconnect')
+        disconnect: vi.fn().mockName('BaseDataSource.disconnect'),
+        setPaginationConfig: vi.fn().mockName('BaseDataSource.setPaginationConfig')
       } as unknown as MockedObject<BaseDataSource<TestModel>>;
 
       await TestBed.configureTestingModule({
@@ -843,7 +845,7 @@ describe('HTTableComponent', () => {
           id: 1,
           isSortable,
           headerCheckbox: {
-            state: () => ({ checked: false, indeterminate: false, disabled: false }),
+            state: signal({ checked: false, indeterminate: false, disabled: false }),
             change
           }
         }
@@ -853,42 +855,38 @@ describe('HTTableComponent', () => {
       fixture.autoDetectChanges();
       await fixture.whenStable();
 
-      const sort = vi.spyOn(fixture.componentInstance.matSort, 'sort').mockImplementation(() => {});
+      const sort = vi.spyOn(fixture.componentInstance.matSort, 'sort');
       const headerClick = vi.spyOn(fixture.componentInstance, 'onColumnHeaderClick').mockImplementation(() => {});
 
-      const checkbox = fixture.nativeElement.querySelector('input[aria-label="Select all Read"]');
+      const root: HTMLElement = fixture.nativeElement;
+      const checkbox = root.querySelector<HTMLInputElement>('input[aria-label="Select all Read"]')!;
+      const sortButton = root.querySelector<HTMLButtonElement>('button[aria-label="Sort by Read"]');
 
-      expect(checkbox).not.toBeNull();
+      expect(checkbox.tabIndex).toBe(0);
+      expect(checkbox.closest('button, [role="button"]')).toBeNull();
+      expect(sortButton !== null).toBe(isSortable);
 
-      (checkbox as HTMLInputElement).click();
+      checkbox.click();
 
       expect(change).toHaveBeenCalledExactlyOnceWith(true);
       expect(sort).not.toHaveBeenCalled();
       expect(headerClick).not.toHaveBeenCalled();
 
-      const keydown = new KeyboardEvent('keydown', {
-        key: ' ',
-        keyCode: 32,
-        bubbles: true,
-        cancelable: true
-      });
-
-      (checkbox as HTMLInputElement).dispatchEvent(keydown);
-
-      expect(keydown.defaultPrevented).toBe(false);
+      const space = new KeyboardEvent('keydown', { key: ' ', keyCode: 32, bubbles: true, cancelable: true });
+      expect(checkbox.dispatchEvent(space)).toBe(true);
       expect(sort).not.toHaveBeenCalled();
 
-      const enterKeydown = new KeyboardEvent('keydown', {
-        key: 'Enter',
-        keyCode: 13,
-        bubbles: true,
-        cancelable: true
-      });
+      if (sortButton) {
+        expect(sortButton.tabIndex).toBe(0);
+        sortButton.click();
+        await fixture.whenStable();
 
-      (checkbox as HTMLInputElement).dispatchEvent(enterKeydown);
-
-      expect(enterKeydown.defaultPrevented).toBe(false);
-      expect(sort).not.toHaveBeenCalled();
+        expect(sort).toHaveBeenCalledTimes(1);
+        expect(headerClick).toHaveBeenCalledTimes(1);
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(sortButton.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+        expect(sortButton.hasAttribute('aria-sort')).toBe(false);
+      }
     });
   });
 });

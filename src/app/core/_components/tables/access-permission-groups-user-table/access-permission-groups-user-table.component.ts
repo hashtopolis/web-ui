@@ -9,7 +9,9 @@ import {
   OnChanges,
   OnInit,
   Output,
-  SimpleChanges
+  SimpleChanges,
+  computed,
+  signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
@@ -25,7 +27,11 @@ import {
   AccessPermissionGroupsUserTableColumnLabel
 } from '@components/tables/access-permission-groups-user-table/access-permission-groups-user-table.constants';
 import { BaseTableComponent } from '@components/tables/base-table/base-table.component';
-import { HTTableColumn, HTTableEditable } from '@components/tables/ht-table/ht-table.models';
+import {
+  HTTableColumn,
+  HTTableEditable,
+  HTTableHeaderCheckboxState
+} from '@components/tables/ht-table/ht-table.models';
 
 import { AccessPermissionGroupsExpandDataSource } from '@datasources/access-permission-groups-expand.datasource';
 
@@ -109,7 +115,23 @@ export class AccessPermissionGroupsUserTableComponent
   permissions = 1;
 
   /** Form mode — fast lookup for `selection.includes(key)` during render. */
-  private selected: Set<PermissionValues> = new Set();
+  private readonly selected = signal<ReadonlySet<PermissionValues>>(new Set());
+  private readonly grantedForHeaders = signal<Permission | undefined>(undefined);
+  private readonly selectableKeys = computed(() => {
+    const keys: Record<CrudVerb, PermissionValues[]> = { create: [], read: [], update: [], delete: [] };
+    const granted = this.grantedForHeaders();
+    if (granted) {
+      for (const row of buildPermissionMatrix(granted)) {
+        for (const verb of Object.values(CrudVerb)) {
+          const key = row.keys[verb];
+          if (key && row[verb]) {
+            keys[verb].push(key);
+          }
+        }
+      }
+    }
+    return keys;
+  });
 
   ngOnInit(): void {
     this.setColumnLabels(AccessPermissionGroupsUserTableColumnLabel);
@@ -123,9 +145,6 @@ export class AccessPermissionGroupsUserTableComponent
         this.dataSource.setAccessPermGroupExpand(this.expand);
         this.dataSource.setPermissions(this.permissions);
       }
-    } else {
-      // Form / view modes — seed the selection set synchronously.
-      this.selected = new Set(this.selection);
     }
   }
 
@@ -138,16 +157,19 @@ export class AccessPermissionGroupsUserTableComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (this.mode === PermissionTableMode.EDIT || !this.dataSource) {
+    if (this.mode === PermissionTableMode.EDIT) {
       return;
     }
     if (changes['selection']) {
-      this.selected = new Set(this.selection);
+      this.selected.set(new Set(this.selection));
     }
-    if ((changes['selection'] || changes['granted']) && this.granted) {
+    if (changes['granted'] && this.mode === PermissionTableMode.FORM) {
+      this.grantedForHeaders.set(this.granted);
+    }
+    if (this.dataSource && (changes['selection'] || changes['granted'])) {
       // Push fresh rows so ht-table's OnPush cells re-instantiate with the
       // latest derived `value`/`disabled`/`tooltip` from their checkbox callbacks.
-      this.dataSource.loadFromMap(this.granted);
+      this.dataSource.loadFromMap(this.granted ?? {});
     }
   }
 
@@ -188,7 +210,7 @@ export class AccessPermissionGroupsUserTableComponent
       ...(this.mode === PermissionTableMode.FORM
         ? {
             headerCheckbox: {
-              state: () => this.getColumnSelectionState(verb),
+              state: computed(() => this.getColumnSelectionState(verb)),
               change: (checked: boolean) => this.toggleColumnSelection(verb, checked)
             }
           }
@@ -221,7 +243,7 @@ export class AccessPermissionGroupsUserTableComponent
       // always disabled. No tooltip — the page-level explanation handles intent.
       return {
         data: row,
-        value: this.selected.has(key) + '',
+        value: this.selected().has(key) + '',
         action,
         disabled: true
       };
@@ -229,7 +251,7 @@ export class AccessPermissionGroupsUserTableComponent
 
     // Form mode
     const userHolds = Boolean(this.granted?.[key]);
-    const checked = this.selected.has(key);
+    const checked = this.selected().has(key);
     return {
       data: row,
       value: checked + '',
@@ -268,57 +290,26 @@ export class AccessPermissionGroupsUserTableComponent
     this.changePermision(editable as HTTableEditable<UserPermissions>, editable.value);
   }
 
-  private getSelectableKeys(verb: CrudVerb): PermissionValues[] {
-    const granted = this.granted;
-    if (granted === undefined) {
-      return [];
-    }
-    const rows = buildPermissionMatrix(granted);
-    const keys: PermissionValues[] = [];
-    for (const row of rows) {
-      const key = row.keys[verb];
-      if (key && granted[key]) {
-        keys.push(key);
-      }
-    }
-    return keys;
-  }
-
-  private getColumnSelectionState(verb: CrudVerb): {
-    checked: boolean;
-    indeterminate: boolean;
-    disabled: boolean;
-  } {
-    const selectableKeys = this.getSelectableKeys(verb);
-    const selectedPermissions = selectableKeys.filter((selectableKey) => this.selected.has(selectableKey));
-    if (selectableKeys.length === 0) {
-      return { checked: false, indeterminate: false, disabled: true };
-    }
-
-    if (
-      selectableKeys.length > 1 &&
-      selectedPermissions.length > 0 &&
-      selectedPermissions.length < selectableKeys.length
-    ) {
-      return { checked: false, indeterminate: true, disabled: false };
-    }
-
-    if (selectableKeys.length > 0 && selectedPermissions.length === selectableKeys.length) {
-      return { checked: true, indeterminate: false, disabled: false };
-    }
-
-    return { checked: false, indeterminate: false, disabled: false };
+  private getColumnSelectionState(verb: CrudVerb): HTTableHeaderCheckboxState {
+    const keys = this.selectableKeys()[verb];
+    const selected = this.selected();
+    const selectedCount = keys.reduce((count, key) => count + Number(selected.has(key)), 0);
+    return {
+      checked: keys.length > 0 && selectedCount === keys.length,
+      indeterminate: selectedCount > 0 && selectedCount < keys.length,
+      disabled: keys.length === 0
+    };
   }
 
   private toggleColumnSelection(verb: CrudVerb, checked: boolean): void {
     if (this.mode !== PermissionTableMode.FORM) {
       return;
     }
-    const selectableKeys = this.getSelectableKeys(verb);
+    const selectableKeys = this.selectableKeys()[verb];
     if (selectableKeys.length === 0) {
       return;
     }
-    const selected = new Set(this.selected);
+    const selected = new Set(this.selected());
     for (const selectableKey of selectableKeys) {
       if (checked) {
         selected.add(selectableKey);
@@ -338,7 +329,7 @@ export class AccessPermissionGroupsUserTableComponent
       return;
     }
     const checked = editable.value === 'true';
-    const updated = new Set(this.selected);
+    const updated = new Set(this.selected());
     if (checked) {
       updated.add(key);
     } else {
@@ -348,7 +339,7 @@ export class AccessPermissionGroupsUserTableComponent
   }
 
   private emitSelection(updated: Set<PermissionValues>): void {
-    this.selected = updated;
+    this.selected.set(updated);
     const next = Array.from(updated);
     // Push fresh rows so cells re-render with the updated selection.
     if (this.granted) {
