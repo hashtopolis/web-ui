@@ -17,6 +17,7 @@ import { AutoTitleService } from '@services/shared/autotitle.service';
 import { ConfigService } from '@services/shared/config.service';
 
 import { EditPreconfiguredTasksComponent } from '@src/app/tasks/edit-preconfigured-tasks/edit-preconfigured-tasks.component';
+import { provideGlobalServiceWith } from '@src/app/testing/global-service';
 import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
 import { wait } from '@src/app/testing/wait';
 
@@ -73,7 +74,7 @@ describe('EditPreconfiguredTasksComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: GlobalService, useValue: gs },
+        provideGlobalServiceWith(gs),
         { provide: Router, useValue: router },
         { provide: AlertService, useValue: alert },
         { provide: AutoTitleService, useValue: { set: vi.fn().mockName('AutoTitleService.set') } },

@@ -1,6 +1,5 @@
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -17,6 +16,9 @@ import {
 import { SafeUrl } from '@angular/platform-browser';
 
 import { BaseModel } from '@models/base.model';
+
+import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
 
 import { HTTableColumn, HTTableRouterLink } from '@components/tables/ht-table/ht-table.models';
 
@@ -41,7 +43,7 @@ export class HTTableTypeLinkComponent implements OnDestroy {
   private previewLoadErrors = new Set<number>();
   private objectUrls: string[] = [];
   private overlayRef?: OverlayRef | undefined;
-  private http = inject(HttpClient);
+  private gs = inject(GlobalService);
   private cdr = inject(ChangeDetectorRef);
   private overlay = inject(Overlay);
   private vcr = inject(ViewContainerRef);
@@ -99,7 +101,7 @@ export class HTTableTypeLinkComponent implements OnDestroy {
 
   prefetchVisualGraph(link: HTTableRouterLink): void {
     const graph = link.visualGraph;
-    if (!graph?.enabled || !graph.taskId || !graph.imageUrl) {
+    if (!graph?.enabled || !graph.taskId) {
       return;
     }
 
@@ -110,7 +112,7 @@ export class HTTableTypeLinkComponent implements OnDestroy {
     this.pendingPreviewLoads.add(graph.taskId);
     this.previewLoadErrors.delete(graph.taskId);
 
-    this.http.get(graph.imageUrl, { responseType: 'blob' }).subscribe({
+    this.gs.ghelperBlob(SERV.HELPER, 'getTaskProgressImage', { task: graph.taskId }).subscribe({
       next: (blob) => {
         this.pendingPreviewLoads.delete(graph.taskId);
         const isImageBlob = !!blob?.type && blob.type.startsWith('image/');
