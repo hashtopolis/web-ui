@@ -75,11 +75,15 @@ declare const TYPED_PARAMS_BRAND: unique symbol;
  *
  * `Inc` is the union of requested include keys; `Agg` is the union of requested aggregate field names (across
  * all entities — the deserializer intersects it with the target entity's aggregate set, so cross-entity names
- * are filtered out). The brand is a phantom (never present at runtime), so a `TypedRequestParams` is
- * structurally a plain `RequestParams` and is accepted anywhere one is.
+ * are filtered out). The brand is a phantom (never present at runtime), so a `TypedRequestParams` is accepted
+ * anywhere a plain `RequestParams` is.
+ *
+ * The brand is required, so only the builder's `create()` produces a `TypedRequestParams`. A plain params object
+ * does not match it; otherwise its include and aggregate names would be inferred as `string`, and the deserializer
+ * would type every relationship and aggregate as present.
  */
 export type TypedRequestParams<Inc extends string = never, Agg extends string = never> = RequestParams & {
-  readonly [TYPED_PARAMS_BRAND]?: { inc: Inc; agg: Agg };
+  readonly [TYPED_PARAMS_BRAND]: { inc: Inc; agg: Agg };
 };
 
 /** The literal include names of an inline include list, string when the list is not literal */
