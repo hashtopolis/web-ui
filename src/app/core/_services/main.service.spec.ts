@@ -162,8 +162,8 @@ describe('GlobalService relationships', () => {
     const deletion = httpMock.expectOne({ method: 'DELETE', url: 'http://localhost:8080/api/v2/ui/agentassignments' });
     expect(deletion.request.body).toStrictEqual({
       data: [
-        { id: 37, type: 'agentAssignment' },
-        { id: 42, type: 'agentAssignment' }
+        { id: 37, type: SERV.AGENT_ASSIGN.RESOURCE },
+        { id: 42, type: SERV.AGENT_ASSIGN.RESOURCE }
       ]
     });
     deletion.flush({});
@@ -172,7 +172,7 @@ describe('GlobalService relationships', () => {
     const updated = firstValueFrom(service.update(SERV.AGENT_ASSIGN, 37, { benchmark: 'new' }));
     const update = httpMock.expectOne({ method: 'PATCH', url: 'http://localhost:8080/api/v2/ui/agentassignments/37' });
     expect(update.request.body).toMatchObject({
-      data: { id: 37, type: 'agentAssignment', attributes: { benchmark: 'new' } }
+      data: { id: 37, type: SERV.AGENT_ASSIGN.RESOURCE, attributes: { benchmark: 'new' } }
     });
     update.flush({});
     await expect(updated).resolves.toStrictEqual({});
