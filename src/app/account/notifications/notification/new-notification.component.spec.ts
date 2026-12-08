@@ -210,14 +210,14 @@ describe('NewNotificationComponent', () => {
   // Partial mock service
   const mockService: Pick<GlobalService, 'getAll' | 'create'> = {
     getAll(serviceConfig) {
-      switch (serviceConfig) {
-        case SERV.AGENTS:
+      switch (serviceConfig.URL) {
+        case SERV.AGENTS.URL:
           return of(agentValues);
-        case SERV.TASKS:
+        case SERV.TASKS.URL:
           return of(taskValues);
-        case SERV.HASHLISTS:
+        case SERV.HASHLISTS.URL:
           return of(hashlistValues);
-        case SERV.USERS:
+        case SERV.USERS.URL:
           return of(userValues);
         default:
           return of(mockResponse());

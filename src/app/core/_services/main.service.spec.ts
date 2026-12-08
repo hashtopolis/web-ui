@@ -6,7 +6,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 
 import { AuthService } from '@services/access/auth.service';
-import { SERV } from '@services/main.config';
+import { SERV, ServiceConfig } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { ConfigService } from '@services/shared/config.service';
 
@@ -253,30 +253,30 @@ describe('GlobalService relationships', () => {
     await expect(post).resolves.toStrictEqual({ data: [] });
   });
 
-  it('creates, updates, archives and deletes individual agents', async () => {
-    const created = firstValueFrom(service.create(SERV.AGENTS, { agentName: 'Worker' }));
-    const create = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents');
+  it('creates, updates, archives and deletes individual tasks', async () => {
+    const created = firstValueFrom(service.create(SERV.TASKS, { taskName: 'Worker' }));
+    const create = httpMock.expectOne('http://localhost:8080/api/v2/ui/tasks');
     expect(create.request.method).toBe('POST');
     expect(create.request.body).toMatchObject({
-      data: { type: SERV.AGENTS.RESOURCE, attributes: { agentName: 'Worker' } }
+      data: { type: SERV.TASKS.RESOURCE, attributes: { taskName: 'Worker' } }
     });
     create.flush({ data: [] });
     await expect(created).resolves.toStrictEqual({ data: [] });
-    const updated = firstValueFrom(service.update(SERV.AGENTS, 3, { isActive: false }));
-    const update = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    const updated = firstValueFrom(service.update(SERV.TASKS, 3, { priority: 5 }));
+    const update = httpMock.expectOne('http://localhost:8080/api/v2/ui/tasks/3');
     expect(update.request.method).toBe('PATCH');
     expect(update.request.body).toMatchObject({
-      data: { type: SERV.AGENTS.RESOURCE, id: 3, attributes: { isActive: false } }
+      data: { type: SERV.TASKS.RESOURCE, id: 3, attributes: { priority: 5 } }
     });
     update.flush({});
     await expect(updated).resolves.toStrictEqual({});
-    const archived = firstValueFrom(service.archive(SERV.AGENTS, 3));
-    const archive = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    const archived = firstValueFrom(service.archive(SERV.TASKS, 3));
+    const archive = httpMock.expectOne('http://localhost:8080/api/v2/ui/tasks/3');
     expect(archive.request.body).toStrictEqual({ isArchived: true });
     archive.flush({});
     await expect(archived).resolves.toStrictEqual({});
-    const deleted = firstValueFrom(service.delete(SERV.AGENTS, 3));
-    const deletion = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    const deleted = firstValueFrom(service.delete(SERV.TASKS, 3));
+    const deletion = httpMock.expectOne('http://localhost:8080/api/v2/ui/tasks/3');
     expect(deletion.request.method).toBe('DELETE');
     deletion.flush({});
     await expect(deleted).resolves.toStrictEqual({});
@@ -345,5 +345,28 @@ describe('GlobalService relationships', () => {
     const req = httpMock.expectOne('http://localhost:8080/api/v2/ui/crackers/12/relationships/hashtypes');
     expect(req.request.headers.keys()).toStrictEqual([]);
     req.flush({});
+  });
+});
+
+describe('GlobalService operation types', () => {
+  it('accepts only the operations the spec allows on a literal /ui URL', () => {
+    const calls = (gs: GlobalService, config: ServiceConfig) => [
+      () => gs.create(SERV.HASHTYPES, {}),
+      () => gs.getAll(SERV.AGENTS_COUNT),
+      () => gs.update(config, 1, {}),
+      () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'user', id: 1 }] }),
+      // @ts-expect-error the spec has no POST on /ui/agents
+      () => gs.create(SERV.AGENTS, {}),
+      // @ts-expect-error chunks are read-only
+      () => gs.update(SERV.CHUNKS, 1, {}),
+      // @ts-expect-error a count endpoint has no single resources
+      () => gs.get(SERV.AGENTS_COUNT, 1),
+      // @ts-expect-error supertasks have no hashtypes relationship
+      () => gs.postRelationships(SERV.SUPER_TASKS, 1, 'hashtypes', { data: [] }),
+      // @ts-expect-error relationship identifiers carry the type of the related resource
+      () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'userMembers', id: 1 }] })
+    ];
+
+    expect(calls).toBeTypeOf('function');
   });
 });
