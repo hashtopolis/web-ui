@@ -26,6 +26,7 @@ export type NotificationSettingCreate = {
         | 'deleteAgent';
       notification: string;
       receiver: string;
+      isActive: boolean;
     };
   };
 };
@@ -330,13 +331,6 @@ export type NotificationSettingCountResponse = {
   data: Array<{
     [key: string]: unknown;
   }>;
-};
-
-export type NotificationSettingRelationUser = {
-  data: {
-    type: 'user';
-    id: number;
-  };
 };
 
 export type NotificationSettingRelationUserGetResponse = {
@@ -653,51 +647,6 @@ export type GetNotificationsByIdRelationshipsUserResponses = {
 
 export type GetNotificationsByIdRelationshipsUserResponse =
   GetNotificationsByIdRelationshipsUserResponses[keyof GetNotificationsByIdRelationshipsUserResponses];
-
-export type PatchNotificationsByIdRelationshipsUserData = {
-  body: NotificationSettingRelationUser;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/notifications/{id}/relationships/user';
-};
-
-export type PatchNotificationsByIdRelationshipsUserErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchNotificationsByIdRelationshipsUserError =
-  PatchNotificationsByIdRelationshipsUserErrors[keyof PatchNotificationsByIdRelationshipsUserErrors];
-
-export type PatchNotificationsByIdRelationshipsUserResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchNotificationsByIdRelationshipsUserResponse =
-  PatchNotificationsByIdRelationshipsUserResponses[keyof PatchNotificationsByIdRelationshipsUserResponses];
 
 export type DeleteNotificationsByIdData = {
   body?: never;
