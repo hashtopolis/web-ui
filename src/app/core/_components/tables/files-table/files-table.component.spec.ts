@@ -1,15 +1,17 @@
 import { of } from 'rxjs';
-import type { Mock, MockedObject } from 'vitest';
+import type { Mock, MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 
 import { BaseModel } from '@models/base.model';
 import { JFile } from '@models/file.model';
 
 import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { RowActionMenuAction } from '@components/menus/row-action-menu/row-action-menu.constants';
@@ -25,7 +27,9 @@ import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
 
 import { FilesDataSource } from '@datasources/files.datasource';
 
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
+import { FilePreviewDialogComponent } from '@src/app/shared/dialog/file-preview-dialog/file-preview-dialog.component';
 
 class MockFilesDataSource {
   autoRefreshService = { refreshPage: false };
@@ -296,6 +300,100 @@ describe('FilesTableComponent', () => {
         FilesTableColumnLabel,
         'hashtopolis-files'
       );
+    });
+  });
+});
+
+describe('FilesTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<FilesTableComponent>;
+  let component: FilesTableComponent;
+  let loadAllMock: MockInstance<FilesDataSource['loadAll']>;
+  let api: MockedObject<Pick<GlobalService, 'getFile'>>;
+  const row = {
+    id: 17,
+    type: 'files',
+    filename: 'sample.txt',
+    size: 12,
+    isSecret: false,
+    fileType: 0,
+    accessGroupId: 1,
+    lineCount: 1,
+    checksum: null
+  } as JFile;
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(FilesDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    api = {
+      getFile: vi.fn().mockName('GlobalService.getFile')
+    };
+    TestBed.configureTestingModule({
+      declarations: [FilesTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: GlobalService, useValue: api }]
+    }).overrideTemplate(FilesTableComponent, '');
+    fixture = TestBed.createComponent(FilesTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it('delegates the selected file download', () => {
+    component.rowActionClicked({ data: row, menuItem: { action: 'download', label: '' } });
+
+    expect(api.getFile).toHaveBeenCalledExactlyOnceWith(SERV.GET_FILES, 17, 'sample.txt');
+  });
+  it('opens preview for the selected file', () => {
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({} as ReturnType<MatDialog['open']>);
+
+    component.rowActionClicked({ data: row, menuItem: { action: FilesRowAction.PREVIEW, label: '' } });
+
+    expect(open).toHaveBeenCalledExactlyOnceWith(FilePreviewDialogComponent, {
+      data: { file: row },
+      width: '900px',
+      maxWidth: '95vw'
     });
   });
 });

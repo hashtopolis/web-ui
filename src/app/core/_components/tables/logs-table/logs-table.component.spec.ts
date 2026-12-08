@@ -1,4 +1,4 @@
-import type { MockedObject } from 'vitest';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +8,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BaseModel } from '@models/base.model';
 import { JLog } from '@models/log.model';
 
+import { UiSettingsService } from '@services/shared/ui-settings.service';
+
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
@@ -16,6 +18,7 @@ import { LogsTableCol, LogsTableColumnLabel } from '@components/tables/logs-tabl
 
 import { LogsDataSource } from '@datasources/logs.datasource';
 
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
 
 class MockLogsDataSource {
@@ -110,5 +113,103 @@ describe('LogsTableComponent', () => {
         'hashtopolis-logs'
       );
     });
+  });
+});
+
+describe('LogsTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<LogsTableComponent>;
+  let component: LogsTableComponent;
+  let loadAllMock: MockInstance<LogsDataSource['loadAll']>;
+  const row = {
+    id: 17,
+    type: 'logs',
+    level: 'eRROR',
+    issuer: 'API',
+    issuerId: '9',
+    message: 'Request failed',
+    time: 1704067200
+  };
+  const timestamp = '2024-01-01 01:00:00';
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(LogsDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [LogsTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(LogsTableComponent, '');
+    vi.spyOn(TestBed.inject(UiSettingsService), 'getDateTimeFormat').mockReturnValue('yyyy-MM-dd HH:mm:ss');
+    fixture = TestBed.createComponent(LogsTableComponent);
+    component = fixture.componentInstance;
+
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('clears the backend filter for whitespace', () => {
+    const clearFilter = vi.spyOn(component.dataSource, 'clearFilter').mockImplementation(() => {});
+
+    component.handleBackendSqlFilter('  ');
+
+    expect(clearFilter).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('forwards a nonblank search to the backend filter', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'id' };
+    loadAllMock.mockClear();
+
+    component.handleBackendSqlFilter('17');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: '17',
+      field: 'id',
+      operator: FilterType.ICONTAINS,
+      parent: undefined
+    });
+  });
+  it.each([
+    ['id', '17'],
+    ['time', timestamp],
+    ['level', 'Error'],
+    ['issuerId', 'API-ID-9'],
+    ['message', 'Request failed']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([
+    ['time', timestamp],
+    ['level', 'Error'],
+    ['issuerId', 'API-ID-9']
+  ])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
   });
 });

@@ -1,8 +1,9 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, NgControl } from '@angular/forms';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatAutocomplete, MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatOption } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -289,5 +290,21 @@ describe('InputMultiSelectComponent chip removal interaction', () => {
 
     expect(component.selectedItems).toStrictEqual([]);
     expect(fixture.nativeElement.querySelectorAll('mat-chip-row').length).toBe(0);
+  });
+
+  it('emits the selected ID when an autocomplete option is chosen', () => {
+    const change = vi.fn().mockName('onChange');
+    const touch = vi.fn().mockName('onTouched');
+    component.writeValue([]);
+    component.registerOnChange(change);
+    component.registerOnTouched(touch);
+    const option = { value: ITEMS[1] } as MatOption<SelectOption<number>>;
+
+    component.selected(new MatAutocompleteSelectedEvent({} as MatAutocomplete, option));
+
+    expect(component.selectedItems).toStrictEqual([ITEMS[1]]);
+    expect(component.filteredItems).not.toContainEqual(ITEMS[1]);
+    expect(change).toHaveBeenCalledExactlyOnceWith([2]);
+    expect(touch).toHaveBeenCalledExactlyOnceWith();
   });
 });

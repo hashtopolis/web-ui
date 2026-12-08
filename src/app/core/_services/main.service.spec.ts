@@ -1,3 +1,4 @@
+import { firstValueFrom } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { HttpHeaders, provideHttpClient } from '@angular/common/http';
@@ -105,6 +106,206 @@ describe('GlobalService relationships', () => {
   });
 
   afterEach(() => httpMock.verify());
+
+  it('forwards pagination, includes, sorting, and headers', async () => {
+    const result = firstValueFrom(
+      service.getAll(
+        SERV.AGENTS,
+        { page: { size: 25, after: 50 }, include: ['user'], sort: ['-id'] },
+        { headers: new HttpHeaders({ 'X-Test': '1' }) }
+      )
+    );
+    const req = httpMock.expectOne((request) => request.url === 'http://localhost:8080/api/v2/ui/agents');
+    expect(req.request.params.get('page[size]')).toBe('25');
+    expect(req.request.params.get('page[after]')).toBe('50');
+    expect(req.request.params.get('include')).toBe('user');
+    expect(req.request.params.get('sort')).toBe('-id');
+    expect(req.request.headers.get('X-Test')).toBe('1');
+    req.flush({ data: [] });
+    await expect(result).resolves.toStrictEqual({ data: [] });
+  });
+
+  it('propagates collection request failures', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const result = firstValueFrom(service.getAll(SERV.AGENTS));
+    httpMock
+      .expectOne((request) => request.url.endsWith('/ui/agents'))
+      .flush({}, { status: 503, statusText: 'Unavailable' });
+    await expect(result).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('sends each selected agent in bulk update and delete requests', async () => {
+    const agents = [{ id: 2 }, { id: 5 }];
+    const updateResult = firstValueFrom(service.bulkUpdate(SERV.AGENTS, agents, { isActive: false }));
+    const update = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents');
+    expect(update.request.method).toBe('PATCH');
+    expect(update.request.body).toStrictEqual({
+      data: agents.map(({ id }) => ({
+        id,
+        type: SERV.AGENTS.RESOURCE,
+        attributes: { isActive: false }
+      }))
+    });
+    update.flush({});
+    await expect(updateResult).resolves.toStrictEqual({});
+
+    const deleteResult = firstValueFrom(service.bulkDelete(SERV.AGENTS, agents));
+    const deletion = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents');
+    expect(deletion.request.method).toBe('DELETE');
+    expect(deletion.request.body).toStrictEqual({ data: agents.map(({ id }) => ({ id, type: SERV.AGENTS.RESOURCE })) });
+    deletion.flush({});
+    await expect(deleteResult).resolves.toStrictEqual({});
+  });
+
+  it('serializes agent assignment IDs and resource types for unassignment and benchmark updates', async () => {
+    const deleted = firstValueFrom(service.bulkDelete(SERV.AGENT_ASSIGN, [{ id: 37 }, { id: 42 }]));
+    const deletion = httpMock.expectOne({ method: 'DELETE', url: 'http://localhost:8080/api/v2/ui/agentassignments' });
+    expect(deletion.request.body).toStrictEqual({
+      data: [
+        { id: 37, type: SERV.AGENT_ASSIGN.RESOURCE },
+        { id: 42, type: SERV.AGENT_ASSIGN.RESOURCE }
+      ]
+    });
+    deletion.flush({});
+    await expect(deleted).resolves.toStrictEqual({});
+
+    const updated = firstValueFrom(service.update(SERV.AGENT_ASSIGN, 37, { benchmark: 'new' }));
+    const update = httpMock.expectOne({ method: 'PATCH', url: 'http://localhost:8080/api/v2/ui/agentassignments/37' });
+    expect(update.request.body).toMatchObject({
+      data: { id: 37, type: SERV.AGENT_ASSIGN.RESOURCE, attributes: { benchmark: 'new' } }
+    });
+    update.flush({});
+    await expect(updated).resolves.toStrictEqual({});
+  });
+
+  it('sends relationship identifiers in a delete request', async () => {
+    const body = { data: [{ type: 'hashType', id: 0 }] };
+    const result = firstValueFrom(service.deleteRelationships(SERV.CRACKERS, 12, 'hashtypes', body));
+    const req = httpMock.expectOne('http://localhost:8080/api/v2/ui/crackers/12/relationships/hashtypes');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toStrictEqual(body);
+    req.flush({});
+    await expect(result).resolves.toStrictEqual({});
+  });
+
+  it('sends filters, aggregate fields, includes and sorting with a single-item request', async () => {
+    const result = firstValueFrom(
+      service.get(
+        SERV.AGENTS,
+        12,
+        {
+          filter: [{ field: 'name', parent: 'user', operator: 'icontains', value: 'alice' }],
+          include: ['user', 'task'],
+          aggregate: [{ field: 'task', values: ['searched', 'dispatched'] }],
+          sort: ['-id'],
+          include_total: true
+        },
+        { headers: new HttpHeaders({ 'X-Test': 'yes' }) }
+      )
+    );
+    const req = httpMock.expectOne((request) => request.url === 'http://localhost:8080/api/v2/ui/agents/12');
+    expect(req.request.params.get('filter[user.name__icontains]')).toBe('alice');
+    expect(req.request.params.get('include')).toBe('user,task');
+    expect(req.request.params.get('aggregate[task]')).toBe('searched,dispatched');
+    expect(req.request.params.get('sort')).toBe('-id');
+    expect(req.request.params.get('include_total')).toBe('true');
+    expect(req.request.headers.get('X-Test')).toBe('yes');
+    req.flush({ data: { id: 12 } });
+    await expect(result).resolves.toStrictEqual({ data: { id: 12 } });
+  });
+
+  it('propagates bulk and relationship failures to the caller', async () => {
+    const update = firstValueFrom(service.bulkUpdate(SERV.AGENTS, [{ id: 2 }], { isActive: true }));
+    httpMock.expectOne('http://localhost:8080/api/v2/ui/agents').flush({}, { status: 403, statusText: 'Forbidden' });
+    await expect(update).rejects.toMatchObject({ status: 403 });
+    const relationship = firstValueFrom(service.deleteRelationships(SERV.CRACKERS, 12, 'hashtypes', { data: [] }));
+    httpMock
+      .expectOne('http://localhost:8080/api/v2/ui/crackers/12/relationships/hashtypes')
+      .flush({}, { status: 500, statusText: 'Error' });
+    await expect(relationship).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('fetches related resources rather than relationship identifiers', async () => {
+    const result = firstValueFrom(service.getRelationships(SERV.CRACKERS, 12, 'hashtypes'));
+    const req = httpMock.expectOne('http://localhost:8080/api/v2/ui/crackers/12/hashtypes');
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: [{ id: 1 }] });
+    await expect(result).resolves.toStrictEqual({ data: [{ id: 1 }] });
+  });
+
+  it('encodes helper GET parameters and forwards helper POST payload and headers', async () => {
+    const get = firstValueFrom(service.ghelper(SERV.HELPER, 'getAccessGroups', { user: 3, name: 'A B' }));
+    const getRequest = httpMock.expectOne((request) => request.url.endsWith('/helper/getAccessGroups'));
+    expect(getRequest.request.params.get('user')).toBe('3');
+    expect(getRequest.request.params.get('name')).toBe('A B');
+    getRequest.flush({ data: [] });
+    await expect(get).resolves.toStrictEqual({ data: [] });
+    const post = firstValueFrom(
+      service.chelper(SERV.HELPER, 'importFile', { file: 'a.txt' }, 'POST', {
+        headers: new HttpHeaders({ 'X-Test': 'yes' })
+      })
+    );
+    const postRequest = httpMock.expectOne('http://localhost:8080/api/v2/helper/importFile');
+    expect(postRequest.request.method).toBe('POST');
+    expect(postRequest.request.body).toStrictEqual({ file: 'a.txt' });
+    expect(postRequest.request.headers.get('X-Test')).toBe('yes');
+    postRequest.flush({ data: [] });
+    await expect(post).resolves.toStrictEqual({ data: [] });
+  });
+
+  it('creates, updates, archives and deletes individual agents', async () => {
+    const created = firstValueFrom(service.create(SERV.AGENTS, { agentName: 'Worker' }));
+    const create = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents');
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toMatchObject({
+      data: { type: SERV.AGENTS.RESOURCE, attributes: { agentName: 'Worker' } }
+    });
+    create.flush({ data: [] });
+    await expect(created).resolves.toStrictEqual({ data: [] });
+    const updated = firstValueFrom(service.update(SERV.AGENTS, 3, { isActive: false }));
+    const update = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    expect(update.request.method).toBe('PATCH');
+    expect(update.request.body).toMatchObject({
+      data: { type: SERV.AGENTS.RESOURCE, id: 3, attributes: { isActive: false } }
+    });
+    update.flush({});
+    await expect(updated).resolves.toStrictEqual({});
+    const archived = firstValueFrom(service.archive(SERV.AGENTS, 3));
+    const archive = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    expect(archive.request.body).toStrictEqual({ isArchived: true });
+    archive.flush({});
+    await expect(archived).resolves.toStrictEqual({});
+    const deleted = firstValueFrom(service.delete(SERV.AGENTS, 3));
+    const deletion = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
+    expect(deletion.request.method).toBe('DELETE');
+    deletion.flush({});
+    await expect(deleted).resolves.toStrictEqual({});
+  });
+
+  it('sends helper GET query and serialized helper PATCH', async () => {
+    const get = firstValueFrom(
+      service.chelper(SERV.HELPER, 'importFile', { limit: 3, file: 'a b', absent: null }, 'GET', {
+        headers: new HttpHeaders({ 'X-Test': 'yes' })
+      })
+    );
+    const getRequest = httpMock.expectOne(
+      (request) => request.url === 'http://localhost:8080/api/v2/helper/importFile'
+    );
+    expect(getRequest.request.params.get('limit')).toBe('3');
+    expect(getRequest.request.params.get('file')).toBe('a b');
+    expect(getRequest.request.params.has('absent')).toBe(false);
+    expect(getRequest.request.headers.get('X-Test')).toBe('yes');
+    getRequest.flush({ data: [] });
+    await expect(get).resolves.toStrictEqual({ data: [] });
+    const patch = firstValueFrom(service.uhelper(SERV.AGENTS, 3, 'importFile', { agentName: 'Worker' }));
+    const patchRequest = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/importFile');
+    expect(patchRequest.request.method).toBe('PATCH');
+    expect(patchRequest.request.body).toMatchObject({
+      data: { type: SERV.AGENTS.RESOURCE, id: 3, attributes: { agentName: 'Worker' } }
+    });
+    patchRequest.flush({});
+    await expect(patch).resolves.toStrictEqual({});
+  });
 
   it('getRelationshipLink requests the ids of a to-many relationship', () => {
     service.getRelationshipLink(SERV.CRACKERS, 12, 'hashtypes').subscribe();

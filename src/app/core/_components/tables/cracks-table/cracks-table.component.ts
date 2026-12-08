@@ -1,21 +1,14 @@
-import { Observable, catchError, forkJoin, of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { DynamicModel } from '@models/base.model';
 import { JHash } from '@models/hash.model';
 
-import { SERV } from '@services/main.config';
-
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
-import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
-import { RowActionMenuAction } from '@components/menus/row-action-menu/row-action-menu.constants';
 import { BaseTableComponent } from '@components/tables/base-table/base-table.component';
 import { CracksTableCol, CracksTableColumnLabel } from '@components/tables/cracks-table/cracks-table.constants';
 import { HTTableColumn, HTTableRouterLink } from '@components/tables/ht-table/ht-table.models';
-import { TableDialogComponent } from '@components/tables/table-dialog/table-dialog.component';
-import { DialogData } from '@components/tables/table-dialog/table-dialog.model';
 
 import { CracksDataSource } from '@datasources/cracks.datasource';
 
@@ -128,29 +121,6 @@ export class CracksTableComponent extends BaseTableComponent implements OnInit, 
     ];
   }
 
-  openDialog(data: DialogData<JHash>) {
-    const dialogRef = this.dialog.open(TableDialogComponent, {
-      data: data,
-      width: '450px'
-    });
-
-    dialogRef
-      .afterClosed()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((result) => {
-        if (result && result.action) {
-          switch (result.action) {
-            case RowActionMenuAction.DELETE:
-              this.rowActionDelete(result.data);
-              break;
-            case BulkActionMenuAction.DELETE:
-              this.bulkActionDelete(result.data);
-              break;
-          }
-        }
-      });
-  }
-
   /**
    * Render an edit link to a defined object from a given chunk contained in a hash
    * @param hash - the hash model to render the link for
@@ -215,84 +185,5 @@ export class CracksTableComponent extends BaseTableComponent implements OnInit, 
     const visibleColumnIds = this.table.displayedColumns.map(Number);
     const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.includes(col.id));
     this.exportService.handleExportAction<JHash>(event, visibleColumns, CracksTableColumnLabel, 'hashtopolis-cracks');
-  }
-
-  rowActionClicked(event: ActionMenuEvent<JHash>): void {
-    switch (event.menuItem.action) {
-      case RowActionMenuAction.DELETE:
-        this.openDialog({
-          rows: [event.data],
-          title: `Deleting crack ${event.data.id} ...`,
-          icon: 'warning',
-          body: `Are you sure you want to delete it? Note that this action cannot be undone.`,
-          warn: true,
-          action: event.menuItem.action
-        });
-        break;
-      case RowActionMenuAction.EDIT:
-        this.rowActionEdit(event.data);
-        break;
-    }
-  }
-
-  bulkActionClicked(event: ActionMenuEvent<JHash[]>): void {
-    switch (event.menuItem.action) {
-      case BulkActionMenuAction.DELETE:
-        this.openDialog({
-          rows: event.data,
-          title: `Deleting ${event.data.length} cracks ...`,
-          icon: 'warning',
-          body: `Are you sure you want to delete the above cracks? Note that this action cannot be undone.`,
-          warn: true,
-          listAttribute: 'name',
-          action: event.menuItem.action
-        });
-        break;
-    }
-  }
-
-  /**
-   * @todo Implement error handling.
-   */
-  private bulkActionDelete(cracks: JHash[]): void {
-    const requests = cracks.map((crack: JHash) => {
-      return this.gs.delete(SERV.CRACKERS_TYPES, crack.id);
-    });
-
-    forkJoin(requests)
-      .pipe(
-        catchError((error) => {
-          console.error('Error during deletion:', error);
-          return [];
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe((results) => {
-        this.alertService.showSuccessMessage(`Successfully deleted ${results.length} cracks!`);
-        this.reload();
-      });
-  }
-
-  /**
-   * @todo Implement error handling.
-   */
-  private rowActionDelete(cracks: JHash[]): void {
-    this.gs
-      .delete(SERV.CRACKERS_TYPES, cracks[0].id)
-      .pipe(
-        catchError((error) => {
-          console.error('Error during deletion:', error);
-          return [];
-        }),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => {
-        this.alertService.showSuccessMessage('Successfully deleted crack!');
-        this.reload();
-      });
-  }
-
-  private rowActionEdit(crack: JHash): void {
-    this.router.navigate(['/config', 'engine', 'cracks', crack.id, 'edit']);
   }
 }

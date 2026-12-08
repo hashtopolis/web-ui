@@ -313,7 +313,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
       case ACTION.USER_LOGIN_FAILED:
         links.push({
           label: `User: ${notification.objectId}`,
-          routerLink: ['/users', notification.objectId]
+          routerLink: ['/users', notification.objectId, 'edit']
         });
         break;
     }

@@ -1,4 +1,5 @@
-import type { MockedObject } from 'vitest';
+import { firstValueFrom } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -105,5 +106,61 @@ describe('AccessPermissionGroupsUsersTableComponent', () => {
         'hashtopolis-access-permission-groups-users'
       );
     });
+  });
+});
+
+describe('AccessPermissionGroupsUsersTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<AccessPermissionGroupsUsersTableComponent>;
+  let component: AccessPermissionGroupsUsersTableComponent;
+  let loadAllMock: MockInstance<AccessPermissionGroupsExpandDataSource['loadAll']>;
+  const row = { id: 17, type: 'access-permission-groups-users', name: 'Ada', isValid: true, lastLoginDate: 0 };
+
+  beforeEach(() => {
+    const loadAll = vi
+      .spyOn(AccessPermissionGroupsExpandDataSource.prototype, 'loadAll')
+      .mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [AccessPermissionGroupsUsersTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(AccessPermissionGroupsUsersTableComponent, '');
+    fixture = TestBed.createComponent(AccessPermissionGroupsUsersTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('accesspermgroupId', 23);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['id', '17'],
+    ['name', 'Ada'],
+    ['isValid', 'Valid'],
+    ['lastLoginDate', 'Never']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([
+    ['isValid', 'Valid'],
+    ['lastLoginDate', 'Never']
+  ])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+  it.each([['isValid', 'check_circle']])('renders the icon for %s', (key, expected) => {
+    expect(column(key).icon!(row).name).toBe(expected);
+  });
+  it('links the id column to the associated record', async () => {
+    const links = await firstValueFrom(column('id').routerLink!(row));
+
+    expect(links).toStrictEqual([{ routerLink: ['/users', 17, 'edit'], label: 'Ada' }]);
   });
 });

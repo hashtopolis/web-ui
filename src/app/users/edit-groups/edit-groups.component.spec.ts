@@ -1,4 +1,9 @@
-import { zAccessGroupListResponse, zAccessGroupResponse, zUserListResponse } from '@generated/api/zod';
+import {
+  zAccessGroupListResponse,
+  zAccessGroupResponse,
+  zAgentListResponse,
+  zUserListResponse
+} from '@generated/api/zod';
 import { of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
@@ -6,7 +11,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { JAgent } from '@models/agent.model';
+import { FilterType } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
+import { JUser } from '@models/user.model';
 
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { RelationshipType, SERV } from '@services/main.config';
@@ -297,5 +305,69 @@ describe('EditGroupsComponent', () => {
         }
       );
     });
+  });
+
+  it('excludes current members from the selectable user and agent options', async () => {
+    await wait();
+    component.accessGroup.userMembers = [{ id: 17 } as JUser];
+    component.accessGroup.agentMembers = [{ id: 21 } as JAgent];
+    mockGlobalService.getAll.mockClear();
+    mockGlobalService.getAll
+      .mockReturnValueOnce(
+        of(
+          mockValidResponse(zUserListResponse, {
+            data: [{ id: 29, type: 'user', attributes: { name: 'Ada' } }]
+          })
+        )
+      )
+      .mockReturnValueOnce(
+        of(
+          mockValidResponse(zAgentListResponse, {
+            data: [
+              {
+                id: 32,
+                type: 'agent',
+                attributes: {
+                  agentName: 'Worker',
+                  uid: 'worker-32',
+                  os: 0,
+                  devices: 'GPU',
+                  cmdPars: '',
+                  ignoreErrors: 0,
+                  isActive: true,
+                  isTrusted: true,
+                  token: 'test-token',
+                  lastAct: 'idle',
+                  lastTime: 1704067200,
+                  lastIp: '192.0.2.1',
+                  userId: null,
+                  cpuOnly: false,
+                  clientSignature: 'generic'
+                }
+              }
+            ]
+          })
+        )
+      );
+
+    await component.loadSelectUsers();
+    await component.loadSelectAgents();
+
+    expect(mockGlobalService.getAll).toHaveBeenNthCalledWith(
+      1,
+      SERV.USERS,
+      expect.objectContaining({
+        filter: [{ field: 'id', operator: FilterType.NOTIN, value: [17] }]
+      })
+    );
+    expect(mockGlobalService.getAll).toHaveBeenNthCalledWith(
+      2,
+      SERV.AGENTS,
+      expect.objectContaining({
+        filter: [{ field: 'id', operator: FilterType.NOTIN, value: [21] }]
+      })
+    );
+    expect(component.selectUsers).toStrictEqual([{ id: 29, name: 'Ada' }]);
+    expect(component.selectAgents).toStrictEqual([{ id: 32, name: 'Worker' }]);
   });
 });
