@@ -4,8 +4,15 @@ import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-import type { Allow, RelatedName, RelationshipDataOf, RelationshipName } from '@services/api.types';
-import { EndpointConfig, HelperEndpoint, ServiceConfig } from '@services/main.config';
+import type {
+  Allow,
+  HelperEndpoint,
+  HelperFor,
+  RelatedName,
+  RelationshipDataOf,
+  RelationshipName
+} from '@services/api.types';
+import { EndpointConfig, ServiceConfig } from '@services/main.config';
 
 import type { RequestParams } from '@src/app/core/_models/request-params.model';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
@@ -373,11 +380,11 @@ export class GlobalService {
   /**
    * Helper get function
    * @param serviceConfig the serviceconfig of the API endpoint
-   * @param option        Method used, i.e. getUserPermission
+   * @param option        A helper that accepts GET, i.e. getUserPermission
    */
   ghelper(
     serviceConfig: ServiceConfig,
-    option: HelperEndpoint,
+    option: HelperFor<'Get'>,
     params?: Record<string, string | number>
   ): Observable<ResponseWrapper> {
     let httpParams = new HttpParams();
@@ -394,11 +401,25 @@ export class GlobalService {
   /**
    * Helper Create function
    * @param serviceConfig the service config of the API endpoint
-   * @param option - method used. ie. /abort /reset /importFile
+   * @param option - a helper that accepts the method, ie. abortChunk, importFile
    * @param arr - fields to be updated (optional)
    * @param method - HTTP method: 'POST' (default) or 'GET'
    * @returns Observable<T>
    **/
+  chelper<T = ResponseWrapper>(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Post'>,
+    arr?: Record<string, unknown>,
+    method?: typeof HttpMethod.POST,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<T>;
+  chelper<T = ResponseWrapper>(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    arr: Record<string, unknown> | undefined,
+    method: typeof HttpMethod.GET,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<T>;
   chelper<T = ResponseWrapper>(
     serviceConfig: ServiceConfig,
     option: HelperEndpoint,
@@ -431,14 +452,14 @@ export class GlobalService {
   /**
    * Helper Update function
    * @param serviceConfig the serviceconfig of the API endpoint
-   * @param option - method used. ie. /abort /reset /importFile
+   * @param option - a helper that accepts PATCH, ie. currentUser
    * @param arr - fields to be updated
    * @returns Object
    **/
   uhelper(
     serviceConfig: ServiceConfig,
     id: number,
-    option: HelperEndpoint,
+    option: HelperFor<'Patch'>,
     arr: Record<string, unknown>
   ): Observable<object> {
     const item = { type: serviceConfig.RESOURCE, id: id, ...arr };

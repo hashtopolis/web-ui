@@ -1,5 +1,5 @@
 import { HashListFormat } from '@constants/hashlist.config';
-import { zGetCracksOfTaskHelperResponse, zHashListResponse, zHashlistResponse } from '@generated/api/zod';
+import { zGetHelperGetCracksOfTaskResponse, zHashListResponse, zHashlistResponse } from '@generated/api/zod';
 import { of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
@@ -121,7 +121,7 @@ describe('HashesDataSource', () => {
 
     vi.spyOn(JsonAPISerializer.prototype, 'deserialize').mockImplementation((_body: unknown, schema?: unknown) => {
       if (schema === zHashlistResponse) return resolvedHashlist;
-      if (schema === zHashListResponse || schema === zGetCracksOfTaskHelperResponse) return MOCK_HASHES;
+      if (schema === zHashListResponse || schema === zGetHelperGetCracksOfTaskResponse) return MOCK_HASHES;
       return [];
     });
 

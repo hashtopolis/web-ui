@@ -37,44 +37,6 @@ export function service(URL: string, RESOURCE?: string): EndpointConfig | Servic
   return RESOURCE === undefined ? { URL } : { URL, RESOURCE };
 }
 
-export const HELPER_ENDPOINTS = [
-  // GET helpers (ghelper)
-  'currentUser',
-  'getUserPermission',
-  'getBestTasksAgent',
-  'getCracksOfTask',
-  'getCracksPerDay',
-  'getCompletedCount',
-  'getAccessGroups',
-  'getGlobalConfig',
-  // POST helpers (chelper)
-  'assignAgent',
-  'unassignAgent',
-  'searchHashes',
-  'changeOwnPassword',
-  'importFile',
-  'importCrackedHashes',
-  'exportLeftHashes',
-  'exportCrackedHashes',
-  'exportWordlist',
-  'setUserPassword',
-  'createSupertask',
-  'createSuperHashlist',
-  'maskSupertaskBuilder',
-  'bulkSupertaskBuilder',
-  'purgeTask',
-  'abortChunk',
-  'resetChunk',
-  'rebuildChunkCache',
-  'rescanGlobalFiles',
-  'recountFileLines',
-  'recomputeFileChecksum',
-  'rescanCrackerBinary',
-  'resetUserPassword'
-] as const;
-
-export type HelperEndpoint = (typeof HELPER_ENDPOINTS)[number];
-
 export class SERV {
   // HELPER
   public static HELPER = { URL: '/helper', RESOURCE: 'Helper' };

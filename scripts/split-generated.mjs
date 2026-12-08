@@ -201,8 +201,8 @@ function classifyName(name, isZod) {
   if (opMatch) {
     const remainder = opMatch[2];
 
-    // PostToken* -> login
-    if (remainder.startsWith('Token')) return 'login';
+    // PostAuthToken*, PostAuthRefresh* -> login
+    if (remainder.startsWith('Auth')) return 'login';
 
     // Match against URL segments (longest first)
     for (const [segment, file] of OPERATION_SEGMENTS) {
