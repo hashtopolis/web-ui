@@ -105,6 +105,7 @@
                   (debounceInput)="emitFilterValue()"
                   (keyup.enter)="emitFilterValue()"
                   placeholder="Filter"
+                  aria-label="Filter table rows"
                   [attr.aria-invalid]="filterError ? 'true' : 'false'"
                   [attr.aria-describedby]="filterError ? 'filter-error-message' : null"
                 />
