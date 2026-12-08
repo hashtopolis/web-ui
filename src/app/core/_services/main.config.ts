@@ -22,6 +22,8 @@ export const HELPER_ENDPOINTS = [
   'getCompletedCount',
   'getAccessGroups',
   'getGlobalConfig',
+  'getNotificationActions',
+  'getNotificationChannels',
   // POST helpers (chelper)
   'assignAgent',
   'unassignAgent',

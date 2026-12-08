@@ -15,8 +15,8 @@ export interface Filter {
   standalone: false
 })
 export class NotificationsComponent {
-  private titleService = inject(AutoTitleService);
-  private roleService = inject(NotificationsRoleService);
+  private readonly titleService = inject(AutoTitleService);
+  private readonly roleService = inject(NotificationsRoleService);
 
   protected showCreateButton: boolean = true;
 

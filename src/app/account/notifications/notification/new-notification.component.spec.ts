@@ -238,7 +238,7 @@ describe('NewNotificationComponent', () => {
   });
 
   let mockService: MockedObject<GlobalService>;
-  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
+  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
 
   beforeEach(async () => {
     mockService = {
@@ -272,15 +272,23 @@ describe('NewNotificationComponent', () => {
       ]
     ];
     mockOptions = {
-      actions$: of([
-        ...actionGroups.flatMap(([objectType, actions]) =>
-          actions.map((action) => ({ action, objectType, allowed: true, requiredPermission: [] }))
+      getActions: vi
+        .fn()
+        .mockName('NotificationOptionsService.getActions')
+        .mockReturnValue(
+          of([
+            ...actionGroups.flatMap(([objectType, actions]) =>
+              actions.map((action) => ({ action, objectType, allowed: true, requiredPermission: [] }))
+            ),
+            { action: 'futureAction', objectType: 'Agent', allowed: true, requiredPermission: [] },
+            { action: 'restrictedAction', objectType: 'Task', allowed: false, requiredPermission: [] }
+          ])
         ),
-        { action: 'futureAction', objectType: 'Agent', allowed: true, requiredPermission: [] },
-        { action: 'restrictedAction', objectType: 'Task', allowed: false, requiredPermission: [] }
-      ]),
-      channels$: of([...Object.values(NOTIF), 'Custom channel'])
-    } as MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
+      getChannels: vi
+        .fn()
+        .mockName('NotificationOptionsService.getChannels')
+        .mockReturnValue(of([...Object.values(NOTIF), 'Custom channel']))
+    } as MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
 
     await TestBed.configureTestingModule({
       declarations: [NewNotificationComponent],
@@ -320,7 +328,7 @@ describe('NewNotificationComponent', () => {
   });
 
   it('disables submission while notification options are loading', () => {
-    Object.defineProperty(mockOptions, 'actions$', { value: NEVER, configurable: true });
+    mockOptions.getActions.mockReturnValue(NEVER);
     const loadingFixture = TestBed.createComponent(NewNotificationComponent);
     loadingFixture.detectChanges();
     expect(loadingFixture.componentInstance.optionsLoading).toBe(true);
@@ -328,10 +336,7 @@ describe('NewNotificationComponent', () => {
   });
 
   it('disables submission when notification options fail to load', () => {
-    Object.defineProperty(mockOptions, 'actions$', {
-      value: throwError(() => new Error('unavailable')),
-      configurable: true
-    });
+    mockOptions.getActions.mockReturnValue(throwError(() => new Error('unavailable')));
     const failedFixture = TestBed.createComponent(NewNotificationComponent);
     failedFixture.detectChanges();
     expect(failedFixture.componentInstance.optionsFailed).toBe(true);

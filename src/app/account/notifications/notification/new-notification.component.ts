@@ -1,6 +1,5 @@
-import { forkJoin } from 'rxjs';
-
 import { zAgentListResponse, zHashlistListResponse, zTaskListResponse, zUserListResponse } from '@generated/api/zod';
+import { forkJoin } from 'rxjs';
 
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -37,12 +36,12 @@ export interface NewNotificationForm {
   standalone: false
 })
 export class NewNotificationComponent implements OnInit {
-  private titleService = inject(AutoTitleService);
-  private alert = inject(AlertService);
-  private gs = inject(GlobalService);
-  private router = inject(Router);
-  private options = inject(NotificationOptionsService);
-  private destroyRef = inject(DestroyRef);
+  private readonly titleService = inject(AutoTitleService);
+  private readonly alert = inject(AlertService);
+  private readonly gs = inject(GlobalService);
+  private readonly router = inject(Router);
+  private readonly options = inject(NotificationOptionsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   static readonly SUBMITLABEL = 'Save Notification';
   static readonly SUBTITLE = 'Create Notification';
@@ -79,7 +78,7 @@ export class NewNotificationComponent implements OnInit {
    */
   ngOnInit(): void {
     this.createForm();
-    forkJoin({ actions: this.options.actions$, channels: this.options.channels$ })
+    forkJoin({ actions: this.options.getActions(), channels: this.options.getChannels() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ actions, channels }) => {

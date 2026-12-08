@@ -7,6 +7,7 @@ import { JNotification } from '@models/notification.model';
 
 import { NotificationsContextMenuService } from '@services/context-menu/notifications-menu.service';
 import { SERV } from '@services/main.config';
+import { NotificationOptionsService } from '@services/notifications/notification-options.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
@@ -22,7 +23,6 @@ import { DialogData } from '@components/tables/table-dialog/table-dialog.model';
 
 import { NotificationsDataSource } from '@datasources/notifications.datasource';
 
-import { NotificationOptionsService } from '@services/notifications/notification-options.service';
 import { FilterType } from '@src/app/core/_models/request-params.model';
 
 @Component({
@@ -33,7 +33,7 @@ import { FilterType } from '@src/app/core/_models/request-params.model';
 })
 export class NotificationsTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
   private readonly notificationOptions = inject(NotificationOptionsService);
-  private readonly actions$ = this.notificationOptions.actions$;
+  private readonly actions$ = this.notificationOptions.getActions();
   tableColumns: HTTableColumn[] = [];
   dataSource: NotificationsDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -61,7 +61,6 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
         operator: FilterType.ICONTAINS,
         parent: selectedColumn.parent
       });
-      return;
     } else {
       this.dataSource.loadAll(); // Reload all data if input is empty
     }
@@ -133,7 +132,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
-        if (result && result.action) {
+        if (result?.action) {
           switch (result.action) {
             case BulkActionMenuAction.ACTIVATE:
               this.bulkActionActivate(result.data, true);
@@ -155,8 +154,8 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
   // --- Action functions ---
 
   exportActionClicked(event: ActionMenuEvent<JNotification[]>): void {
-    const visibleColumnIds = this.table.displayedColumns.map(Number);
-    const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.includes(col.id));
+    const visibleColumnIds = new Set(this.table.displayedColumns.map(Number));
+    const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.has(col.id));
     this.exportService.handleExportAction<JNotification>(
       event,
       visibleColumns,

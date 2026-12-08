@@ -1,36 +1,35 @@
+import { GetNotificationActionsHelperApiResponse } from '@generated/api/types';
 import {
-  GetNotificationActionsHelperApiResponse,
-  GetNotificationChannelsHelperApiResponse
-} from '@generated/api/types';
+  zGetNotificationActionsHelperApiResponse,
+  zGetNotificationChannelsHelperApiResponse
+} from '@generated/api/zod';
 import { Observable, map, shareReplay } from 'rxjs';
 
-import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
-import { ConfigService } from '@services/shared/config.service';
+import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
 
 export type NotificationAction = GetNotificationActionsHelperApiResponse['meta']['actions'][number];
 
 @Injectable({ providedIn: 'root' })
 export class NotificationOptionsService {
-  private readonly http = inject(HttpClient);
-  private readonly config = inject(ConfigService);
+  private readonly gs = inject(GlobalService);
 
-  get actions$(): Observable<NotificationAction[]> {
-    return this.http
-      .get<GetNotificationActionsHelperApiResponse>(this.config.getEndpoint() + '/helper/getNotificationActions')
-      .pipe(
-        map((response) => response.meta.actions),
-        shareReplay({ bufferSize: 1, refCount: true })
-      );
+  /** Each call creates a fresh request shared by subscribers to that observable. */
+  getActions(): Observable<NotificationAction[]> {
+    return this.gs.ghelper(SERV.HELPER, 'getNotificationActions').pipe(
+      map((response) => zGetNotificationActionsHelperApiResponse.parse(response).meta.actions),
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
   }
 
-  get channels$(): Observable<string[]> {
-    return this.http
-      .get<GetNotificationChannelsHelperApiResponse>(this.config.getEndpoint() + '/helper/getNotificationChannels')
-      .pipe(
-        map((response) => response.meta.channels.map((channel) => channel.name)),
-        shareReplay({ bufferSize: 1, refCount: true })
-      );
+  getChannels(): Observable<string[]> {
+    return this.gs.ghelper(SERV.HELPER, 'getNotificationChannels').pipe(
+      map((response) =>
+        zGetNotificationChannelsHelperApiResponse.parse(response).meta.channels.map((channel) => channel.name)
+      ),
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
   }
 }

@@ -46,7 +46,7 @@ describe('NotificationsTableComponent', () => {
   let fixture: ComponentFixture<TestNotificationsTableComponent>;
   let mockExportService: MockedObject<ExportService>;
   let mockHTTable: MockedObject<HTTableComponent<BaseModel>>;
-  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
+  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
 
   beforeEach(async () => {
     mockExportService = {
@@ -57,9 +57,12 @@ describe('NotificationsTableComponent', () => {
     } as MockedObject<HTTableComponent<BaseModel>>;
 
     mockOptions = {
-      actions$: of([{ action: 'newAgent', objectType: 'Agent', allowed: true, requiredPermission: [] }]),
-      channels$: of([])
-    } as MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
+      getActions: vi
+        .fn()
+        .mockName('NotificationOptionsService.getActions')
+        .mockReturnValue(of([{ action: 'newAgent', objectType: 'Agent', allowed: true, requiredPermission: [] }])),
+      getChannels: vi.fn().mockName('NotificationOptionsService.getChannels').mockReturnValue(of([]))
+    } as MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
 
     await TestBed.configureTestingModule({
       declarations: [TestNotificationsTableComponent],
@@ -175,13 +178,14 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
         {
           provide: NotificationOptionsService,
           useValue: {
-            actions$: of([
-              { action: 'agentError', objectType: 'Agent', allowed: true, requiredPermission: [] },
-              { action: 'taskComplete', objectType: 'Task', allowed: true, requiredPermission: [] },
-              { action: 'hashlistAllCracked', objectType: 'Hashlist', allowed: true, requiredPermission: [] },
-              { action: 'userDeleted', objectType: 'User', allowed: true, requiredPermission: [] }
-            ]),
-            channels$: of([])
+            getActions: () =>
+              of([
+                { action: 'agentError', objectType: 'Agent', allowed: true, requiredPermission: [] },
+                { action: 'taskComplete', objectType: 'Task', allowed: true, requiredPermission: [] },
+                { action: 'hashlistAllCracked', objectType: 'Hashlist', allowed: true, requiredPermission: [] },
+                { action: 'userDeleted', objectType: 'User', allowed: true, requiredPermission: [] }
+              ]),
+            getChannels: () => of([])
           }
         }
       ]
