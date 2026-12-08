@@ -10,7 +10,7 @@ import { HashTypeId } from '@models/id.types';
 import { FilterType, RequestParams } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 
@@ -151,7 +151,7 @@ describe('AddCrackerHashtypesDialogComponent', () => {
 
       await component.onAdd();
 
-      expect(gs.postRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, RelationshipType.HASHTYPES, {
+      expect(gs.postRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, 'hashtypes', {
         data: [
           { type: 'hashType', id: 0 },
           { type: 'hashType', id: 100 }
@@ -253,7 +253,7 @@ describe('AddCrackerHashtypesDialogComponent', () => {
       const [serviceConfig, id, relType, body, options] = gs.postRelationships.mock.calls[0];
       expect(serviceConfig).toStrictEqual(SERV.CRACKERS);
       expect(id).toBe(12);
-      expect(relType).toBe(RelationshipType.HASHTYPES);
+      expect(relType).toBe('hashtypes');
       expect(body).toStrictEqual(linkBody(100));
       expect(skipsErrorDialog(options)).toBe(true);
       expect(gs.create).not.toHaveBeenCalled();

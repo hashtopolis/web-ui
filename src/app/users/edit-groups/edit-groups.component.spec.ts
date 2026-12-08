@@ -17,7 +17,7 @@ import { ResponseWrapper } from '@models/response.model';
 import { JUser } from '@models/user.model';
 
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AccessGroupRoleService } from '@services/roles/user/accessgroup-role.service';
 import { AlertService } from '@services/shared/alert.service';
@@ -280,7 +280,7 @@ describe('EditGroupsComponent', () => {
       expect(mockGlobalService.postRelationships).toHaveBeenCalledWith(
         SERV.ACCESS_GROUPS,
         component.editedAccessGroupIndex,
-        RelationshipType.USERMEMBERS,
+        'userMembers',
         {
           data: [
             { type: 'user', id: 10 },
@@ -299,7 +299,7 @@ describe('EditGroupsComponent', () => {
       expect(mockGlobalService.postRelationships).toHaveBeenCalledWith(
         SERV.ACCESS_GROUPS,
         component.editedAccessGroupIndex,
-        RelationshipType.AGENTMEMBER,
+        'agentMembers',
         {
           data: [{ type: 'agent', id: 5 }]
         }

@@ -8,7 +8,7 @@ import { Injectable, inject } from '@angular/core';
 import { DEFAULT_CRACKER_BINARY_TYPE_NAME, JCrackerBinaryType } from '@models/cracker-binary.model';
 import { CrackerBinaryId, CrackerBinaryTypeId, HashTypeId } from '@models/id.types';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 
 /** Ids of the cracker versions supporting a hashtype, null when no hashtype is known and nothing is filtered */
@@ -81,7 +81,7 @@ export class CrackerHashtypeSupportService {
    */
   getSupportedCrackerBinaryIds(hashTypeId: HashTypeId): Observable<ReadonlySet<CrackerBinaryId>> {
     const headers = new HttpHeaders(HTTP_SKIP_CACHE_HEADER_CONFIG);
-    return this.gs.getRelationshipLink(SERV.HASHTYPES, hashTypeId, RelationshipType.CRACKERBINARIES, { headers }).pipe(
+    return this.gs.getRelationshipLink(SERV.HASHTYPES, hashTypeId, 'crackerBinaries', { headers }).pipe(
       map(
         (response) =>
           new Set(zGetHashtypesByIdRelationshipsCrackerBinariesResponse.parse(response).data.map((binary) => binary.id))

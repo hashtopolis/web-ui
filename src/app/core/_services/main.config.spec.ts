@@ -1,12 +1,11 @@
-import { HELPER_ENDPOINTS, RelationshipType, SERV, ValidationPatterns, service } from '@services/main.config';
+import { HELPER_ENDPOINTS, SERV, ValidationPatterns, service } from '@services/main.config';
 
 describe('service configuration', () => {
-  it('defines API resources, helpers and relationships', () => {
+  it('defines API resources and helpers', () => {
     expect(SERV.FILES).toStrictEqual({ URL: '/ui/files', RESOURCE: 'file' });
     expect(SERV.HELPER).toStrictEqual({ URL: '/helper', RESOURCE: 'Helper' });
     expect(HELPER_ENDPOINTS).toContain('importFile');
     expect(new Set(HELPER_ENDPOINTS).size).toBe(HELPER_ENDPOINTS.length);
-    expect(RelationshipType.ACCESSGROUPS).toBe('accessGroups');
   });
   it('gives a /ui collection the JSON:API type of its resources', () => {
     const hashtypes = service('/ui/hashtypes', 'hashType');

@@ -3,7 +3,7 @@ import { firstValueFrom, of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { FieldType, MetadataService } from '@services/metadata.service';
 import { TooltipService } from '@services/shared/tooltip.service';
@@ -104,7 +104,7 @@ describe('Global permission group creation metadata', () => {
     expect(TestBed.inject(GlobalService).getRelationships).toHaveBeenCalledExactlyOnceWith(
       SERV.USERS,
       17,
-      RelationshipType.ACCESSGROUPS
+      'accessGroups'
     );
   });
 });

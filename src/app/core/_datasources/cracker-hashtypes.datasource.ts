@@ -9,7 +9,8 @@ import { CrackerBinaryId } from '@models/id.types';
 import { Filter } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
 
-import { RelationshipType, SERV, ServiceConfig } from '@services/main.config';
+import type { RelatedOf } from '@services/api.types';
+import { SERV, ServiceConfig } from '@services/main.config';
 import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 
 import { BaseDataSource } from '@datasources/base.datasource';
@@ -74,8 +75,10 @@ export class CrackerHashtypesDataSource extends BaseDataSource<JHashtype> {
 
   /** Related resource route of the hashtypes of the cracker version */
   private relatedHashtypes(): ServiceConfig {
+    const related: RelatedOf<typeof SERV.CRACKERS.URL> = 'hashtypes';
+
     return {
-      URL: `${SERV.CRACKERS.URL}/${this._crackerBinaryId}/${RelationshipType.HASHTYPES}`,
+      URL: `${SERV.CRACKERS.URL}/${this._crackerBinaryId}/${related}`,
       RESOURCE: SERV.HASHTYPES.RESOURCE
     };
   }

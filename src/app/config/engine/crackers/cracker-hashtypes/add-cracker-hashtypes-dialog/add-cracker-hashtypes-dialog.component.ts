@@ -17,7 +17,7 @@ import { FilterType } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
 
 import { JsonAPISerializer } from '@services/api/serializer-service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 import { AlertService } from '@services/shared/alert.service';
@@ -135,8 +135,8 @@ export class AddCrackerHashtypesDialogComponent implements OnInit {
     this.isAdding = true;
     try {
       await firstValueFrom(
-        this.gs.postRelationships(SERV.CRACKERS, this.data.crackerBinaryId, RelationshipType.HASHTYPES, {
-          data: ids.map((id) => ({ type: 'hashType', id }))
+        this.gs.postRelationships(SERV.CRACKERS, this.data.crackerBinaryId, 'hashtypes', {
+          data: ids.map((id) => ({ type: 'hashType' as const, id }))
         })
       );
       this.alert.showSuccessMessage(`Added ${ids.length} hashtype${ids.length > 1 ? 's' : ''}`);
@@ -226,7 +226,7 @@ export class AddCrackerHashtypesDialogComponent implements OnInit {
       this.gs.postRelationships(
         SERV.CRACKERS,
         this.data.crackerBinaryId,
-        RelationshipType.HASHTYPES,
+        'hashtypes',
         { data: [{ type: 'hashType', id: mode }] },
         this.skipErrorDialog
       )
