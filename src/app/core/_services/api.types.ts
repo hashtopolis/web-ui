@@ -3,7 +3,8 @@
  *
  * The generated zod module only holds values, so `typeof Z` lists every schema the spec defines. Their names follow
  * the server's operationIds: the HTTP method, then the path below /api/v2/ui/ in PascalCase, then the part of the
- * operation, e.g. GET /api/v2/ui/hashtypes/{id} is zGetHashtypesByIdResponse. Nothing here exists at runtime.
+ * operation, e.g. GET /api/v2/ui/hashtypes/{id} is zGetHashtypesByIdResponse. Helper operations keep their segment,
+ * e.g. POST /api/v2/helper/abortChunk is zPostHelperAbortChunkBody. Nothing here exists at runtime.
  */
 import type * as Z from '@generated/api/zod';
 import type { z } from 'zod';
@@ -112,3 +113,33 @@ export type RelationshipDataOf<U extends string, R extends string> = string exte
   : U extends `/ui/${string}`
     ? RelationshipData<RelatedTypeOf<U, R>>
     : RelationshipData;
+
+type HttpVerb = 'Get' | 'Post' | 'Patch' | 'Delete' | 'Head';
+
+/** The operation an operation schema belongs to, e.g. 'AbortChunk' for 'AbortChunkBody' */
+type OperationOf<Rest extends string> = Rest extends `${infer Operation}Response`
+  ? Operation
+  : Rest extends `${infer Operation}Body`
+    ? Operation
+    : Rest extends `${infer Operation}Query`
+      ? Operation
+      : Rest extends `${infer Operation}Path`
+        ? Operation
+        : Rest extends `${infer Operation}Headers`
+          ? Operation
+          : never;
+
+/**
+ * Helpers below /api/v2/helper/ that accept the method, e.g. 'currentUser' for 'Patch'. The upload helper's
+ * /importFile/{id} routes are left out, they are not called through the GlobalService helper methods.
+ */
+export type HelperFor<M extends HttpVerb> = keyof Schemas extends infer Name
+  ? Name extends `z${M}Helper${infer Rest}`
+    ? OperationOf<Rest> extends `${string}ById${string}`
+      ? never
+      : Uncapitalize<OperationOf<Rest>>
+    : never
+  : never;
+
+/** Every helper below /api/v2/helper/ */
+export type HelperEndpoint = HelperFor<HttpVerb>;
