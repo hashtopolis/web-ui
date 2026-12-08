@@ -1,15 +1,40 @@
 /**
  * Services Available
  **/
+import type { ResourceTypeOf, UiUrl } from '@services/api.types';
 
 /**
- * Interface definition for available API services
- * @prop URL      API endpoint URL
- * @prop RESOURCE Resource type according to json:api standard
+ * An API endpoint the GlobalService reads from
+ * @prop URL API endpoint URL below /api/v2
  */
-export interface ServiceConfig {
-  URL: string;
-  RESOURCE: string;
+export interface EndpointConfig<U extends string = string> {
+  URL: U;
+}
+
+/**
+ * A collection of JSON:API resources
+ * @prop URL      API endpoint URL below /api/v2
+ * @prop RESOURCE JSON:API type of the resources, sent with every write request
+ */
+export interface ServiceConfig<U extends string = string, R extends string = string> extends EndpointConfig<U> {
+  RESOURCE: R;
+}
+
+type ConfigOf<U extends string> = [ResourceTypeOf<U>] extends [never]
+  ? EndpointConfig<U>
+  : ServiceConfig<U, ResourceTypeOf<U>>;
+
+/**
+ * Config of a /ui endpoint, checked against the generated OpenAPI code: the URL has to exist in the spec, and a
+ * collection of resources needs the JSON:API type the spec gives its resources, while an endpoint without resources
+ * (such as /ui/agents/count) takes none.
+ */
+export function service<const U extends string>(
+  URL: UiUrl<U>,
+  ...resource: [ResourceTypeOf<U>] extends [never] ? [] : [RESOURCE: ResourceTypeOf<U>]
+): ConfigOf<U>;
+export function service(URL: string, RESOURCE?: string): EndpointConfig | ServiceConfig {
+  return RESOURCE === undefined ? { URL } : { URL, RESOURCE };
 }
 
 export const HELPER_ENDPOINTS = [
@@ -55,47 +80,47 @@ export class SERV {
   public static HELPER = { URL: '/helper', RESOURCE: 'Helper' };
   // ACCESS
   public static AUTH = { URL: '/auth', RESOURCE: 'Auth' };
-  public static ACCESS_GROUPS = { URL: '/ui/accessgroups', RESOURCE: 'AccessGroups' };
-  public static ACCESS_PERMISSIONS_GROUPS = { URL: '/ui/globalpermissiongroups', RESOURCE: 'globalPermissionGroup' };
+  public static ACCESS_GROUPS = service('/ui/accessgroups', 'accessGroup');
+  public static ACCESS_PERMISSIONS_GROUPS = service('/ui/globalpermissiongroups', 'globalPermissionGroup');
   // AGENTS
-  public static AGENTS = { URL: '/ui/agents', RESOURCE: 'Agents' };
-  public static AGENT_ERRORS = { URL: '/ui/agenterrors', RESOURCE: 'AgentErrors' };
-  public static AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'AgentAssignments' };
-  public static AGENTS_COUNT = { URL: '/ui/agents/count', RESOURCE: 'AgentsCount' };
-  public static VOUCHER = { URL: '/ui/vouchers', RESOURCE: 'Vouchers' };
+  public static AGENTS = service('/ui/agents', 'agent');
+  public static AGENT_ERRORS = service('/ui/agenterrors', 'agentError');
+  public static AGENT_ASSIGN = service('/ui/agentassignments', 'agentAssignment');
+  public static AGENTS_COUNT = service('/ui/agents/count');
+  public static VOUCHER = service('/ui/vouchers', 'voucher');
   // CONFIGURATION
-  public static AGENT_BINARY = { URL: '/ui/agentbinaries', RESOURCE: 'AgentBinaries' };
-  public static CONFIGS = { URL: '/ui/configs', RESOURCE: 'Configs' };
-  public static CRACKERS = { URL: '/ui/crackers', RESOURCE: 'Crackers' };
-  public static CRACKERS_TYPES = { URL: '/ui/crackertypes', RESOURCE: 'CrackerTypes' };
-  public static HASHTYPES = { URL: '/ui/hashtypes', RESOURCE: 'hashtype' };
-  public static HEALTH_CHECKS = { URL: '/ui/healthchecks', RESOURCE: 'HealthCheck' };
-  public static HEALTH_CHECKS_AGENTS = { URL: '/ui/healthcheckagents', RESOURCE: 'HealthCheckAgents' };
-  public static LOGS = { URL: '/ui/logentries', RESOURCE: 'LogEntries' };
-  public static BACKGROUND_JOBS = { URL: '/ui/backgroundJobs', RESOURCE: 'backgroundJob' };
-  public static PREPROCESSORS = { URL: '/ui/preprocessors', RESOURCE: 'Preprocessors' };
+  public static AGENT_BINARY = service('/ui/agentbinaries', 'agentBinary');
+  public static CONFIGS = service('/ui/configs', 'config');
+  public static CRACKERS = service('/ui/crackers', 'crackerBinary');
+  public static CRACKERS_TYPES = service('/ui/crackertypes', 'crackerBinaryType');
+  public static HASHTYPES = service('/ui/hashtypes', 'hashType');
+  public static HEALTH_CHECKS = service('/ui/healthchecks', 'healthCheck');
+  public static HEALTH_CHECKS_AGENTS = service('/ui/healthcheckagents', 'healthCheckAgent');
+  public static LOGS = service('/ui/logentries', 'logEntry');
+  public static BACKGROUND_JOBS = service('/ui/backgroundJobs', 'backgroundJob');
+  public static PREPROCESSORS = service('/ui/preprocessors', 'preprocessor');
   // FILES
-  public static FILES = { URL: '/ui/files', RESOURCE: 'Files' };
+  public static FILES = service('/ui/files', 'file');
   public static GET_FILES = { URL: '/helper/getFile', RESOURCE: 'Files' };
   // HASHLISTS
-  public static HASHES = { URL: '/ui/hashes', RESOURCE: 'Hashes' };
-  public static HASHLISTS = { URL: '/ui/hashlists', RESOURCE: 'Hashlists' };
-  public static HASHES_COUNT = { URL: '/ui/hashes/count', RESOURCE: 'HashesCount' };
+  public static HASHES = service('/ui/hashes', 'hash');
+  public static HASHLISTS = service('/ui/hashlists', 'hashlist');
+  public static HASHES_COUNT = service('/ui/hashes/count');
   // TASKS
-  public static CHUNKS = { URL: '/ui/chunks', RESOURCE: 'Chunks' };
-  public static PRETASKS = { URL: '/ui/pretasks', RESOURCE: 'PreTasks' };
-  public static SPEEDS = { URL: '/ui/speeds', RESOURCE: 'Speeds' };
-  public static SUPER_TASKS = { URL: '/ui/supertasks', RESOURCE: 'SuperTasks' };
-  public static SUPER_TASK_PRETASKS = { URL: '/ui/supertaskpretasks', RESOURCE: 'SupertaskPretasks' };
-  public static TASKS = { URL: '/ui/tasks', RESOURCE: 'Tasks' };
-  public static TASKS_WRAPPER = { URL: '/ui/taskwrappers', RESOURCE: 'TaskWrappers' };
-  public static TASKS_WRAPPER_DISPLAYS = { URL: '/ui/taskwrapperdisplays', RESOURCE: 'TaskWrapperDisplays' };
-  public static TASKS_WRAPPER_COUNT = { URL: '/ui/taskwrappers/count', RESOURCE: 'TaskWrappersCount' };
+  public static CHUNKS = service('/ui/chunks', 'chunk');
+  public static PRETASKS = service('/ui/pretasks', 'preTask');
+  public static SPEEDS = service('/ui/speeds', 'speed');
+  public static SUPER_TASKS = service('/ui/supertasks', 'supertask');
+  public static SUPER_TASK_PRETASKS = service('/ui/supertaskpretasks', 'supertaskPretask');
+  public static TASKS = service('/ui/tasks', 'task');
+  public static TASKS_WRAPPER = service('/ui/taskwrappers', 'taskWrapper');
+  public static TASKS_WRAPPER_DISPLAYS = service('/ui/taskwrapperdisplays', 'taskWrapperDisplay');
+  public static TASKS_WRAPPER_COUNT = service('/ui/taskwrappers/count');
   // USERS
-  public static NOTIFICATIONS = { URL: '/ui/notifications', RESOURCE: 'Notifications' };
-  public static USERS = { URL: '/ui/users', RESOURCE: 'Users' };
+  public static NOTIFICATIONS = service('/ui/notifications', 'notificationSetting');
+  public static USERS = service('/ui/users', 'user');
   // API TOKENS
-  public static API_TOKENS = { URL: '/ui/apiTokens', RESOURCE: 'apiToken' };
+  public static API_TOKENS = service('/ui/apiTokens', 'apiToken');
 }
 
 /**

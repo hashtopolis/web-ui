@@ -4,7 +4,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-import { HelperEndpoint, ServiceConfig } from '@services/main.config';
+import { EndpointConfig, HelperEndpoint, ServiceConfig } from '@services/main.config';
 
 import type { RequestParams } from '@src/app/core/_models/request-params.model';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
@@ -56,7 +56,7 @@ export class GlobalService {
    * @returns An observable that emits the API response.
    */
   getAll(
-    serviceConfig: ServiceConfig,
+    serviceConfig: EndpointConfig,
     routerParams?: RequestParams,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
@@ -132,17 +132,17 @@ export class GlobalService {
    * Overloads keep backwards compatibility and allow passing custom headers.
    */
   // Overload 1 (compat)
-  get(serviceConfig: ServiceConfig, id: number, routerParams?: RequestParams): Observable<ResponseWrapper>;
+  get(serviceConfig: EndpointConfig, id: number, routerParams?: RequestParams): Observable<ResponseWrapper>;
   // Overload 2 (with headers)
   get(
-    serviceConfig: ServiceConfig,
+    serviceConfig: EndpointConfig,
     id: number,
     routerParams: RequestParams | undefined,
     httpOptions: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper>;
   // Implementation
   get(
-    serviceConfig: ServiceConfig,
+    serviceConfig: EndpointConfig,
     id: number,
     routerParams?: RequestParams,
     httpOptions?: { headers?: HttpHeaders }
