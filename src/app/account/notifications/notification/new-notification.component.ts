@@ -55,7 +55,6 @@ export class NewNotificationComponent implements OnInit {
   actionFilterIsRequired = false;
   allowedActions: Array<{ id: string; name: string }> = [];
 
-  maxResults: string | number;
   notifications: Array<{ id: string; name: string }> = [];
   actions: NotificationAction[] = [];
   optionsLoading = true;
@@ -180,15 +179,6 @@ export class NewNotificationComponent implements OnInit {
   }
 
   /**
-   * Checks if the form for creating a new notification is valid.
-   *
-   * @returns {boolean} True if the form is valid; otherwise, false.
-   */
-  formIsValid(): boolean {
-    return this.form.valid;
-  }
-
-  /**
    * Submits the form to create a new notification.
    * Sends a request to the server and navigates on success.
    */
@@ -205,7 +195,7 @@ export class NewNotificationComponent implements OnInit {
           next: () => {
             this.alert.showSuccessMessage('New Notification created');
             this.isCreatingLoading = false;
-            this.router.navigate(['/account/notifications']);
+            void this.router.navigate(['/account/notifications']);
           },
           error: (err) => {
             console.error('Error creating new notification', err);

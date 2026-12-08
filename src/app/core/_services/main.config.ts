@@ -54,50 +54,53 @@ export type HelperEndpoint = (typeof HELPER_ENDPOINTS)[number];
 
 export class SERV {
   // HELPER
-  public static HELPER = { URL: '/helper', RESOURCE: 'Helper' };
+  public static readonly HELPER = { URL: '/helper', RESOURCE: 'Helper' };
   // ACCESS
-  public static AUTH = { URL: '/auth', RESOURCE: 'Auth' };
-  public static ACCESS_GROUPS = { URL: '/ui/accessgroups', RESOURCE: 'AccessGroups' };
-  public static ACCESS_PERMISSIONS_GROUPS = { URL: '/ui/globalpermissiongroups', RESOURCE: 'globalPermissionGroup' };
+  public static readonly AUTH = { URL: '/auth', RESOURCE: 'Auth' };
+  public static readonly ACCESS_GROUPS = { URL: '/ui/accessgroups', RESOURCE: 'AccessGroups' };
+  public static readonly ACCESS_PERMISSIONS_GROUPS = {
+    URL: '/ui/globalpermissiongroups',
+    RESOURCE: 'globalPermissionGroup'
+  };
   // AGENTS
-  public static AGENTS = { URL: '/ui/agents', RESOURCE: 'Agents' };
-  public static AGENT_ERRORS = { URL: '/ui/agenterrors', RESOURCE: 'AgentErrors' };
-  public static AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'AgentAssignments' };
-  public static AGENTS_COUNT = { URL: '/ui/agents/count', RESOURCE: 'AgentsCount' };
-  public static VOUCHER = { URL: '/ui/vouchers', RESOURCE: 'Vouchers' };
+  public static readonly AGENTS = { URL: '/ui/agents', RESOURCE: 'Agents' };
+  public static readonly AGENT_ERRORS = { URL: '/ui/agenterrors', RESOURCE: 'AgentErrors' };
+  public static readonly AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'AgentAssignments' };
+  public static readonly AGENTS_COUNT = { URL: '/ui/agents/count', RESOURCE: 'AgentsCount' };
+  public static readonly VOUCHER = { URL: '/ui/vouchers', RESOURCE: 'Vouchers' };
   // CONFIGURATION
-  public static AGENT_BINARY = { URL: '/ui/agentbinaries', RESOURCE: 'AgentBinaries' };
-  public static CONFIGS = { URL: '/ui/configs', RESOURCE: 'Configs' };
-  public static CRACKERS = { URL: '/ui/crackers', RESOURCE: 'Crackers' };
-  public static CRACKERS_TYPES = { URL: '/ui/crackertypes', RESOURCE: 'CrackerTypes' };
-  public static HASHTYPES = { URL: '/ui/hashtypes', RESOURCE: 'hashtype' };
-  public static HEALTH_CHECKS = { URL: '/ui/healthchecks', RESOURCE: 'HealthCheck' };
-  public static HEALTH_CHECKS_AGENTS = { URL: '/ui/healthcheckagents', RESOURCE: 'HealthCheckAgents' };
-  public static LOGS = { URL: '/ui/logentries', RESOURCE: 'LogEntries' };
-  public static BACKGROUND_JOBS = { URL: '/ui/backgroundJobs', RESOURCE: 'backgroundJob' };
-  public static PREPROCESSORS = { URL: '/ui/preprocessors', RESOURCE: 'Preprocessors' };
+  public static readonly AGENT_BINARY = { URL: '/ui/agentbinaries', RESOURCE: 'AgentBinaries' };
+  public static readonly CONFIGS = { URL: '/ui/configs', RESOURCE: 'Configs' };
+  public static readonly CRACKERS = { URL: '/ui/crackers', RESOURCE: 'Crackers' };
+  public static readonly CRACKERS_TYPES = { URL: '/ui/crackertypes', RESOURCE: 'CrackerTypes' };
+  public static readonly HASHTYPES = { URL: '/ui/hashtypes', RESOURCE: 'hashtype' };
+  public static readonly HEALTH_CHECKS = { URL: '/ui/healthchecks', RESOURCE: 'HealthCheck' };
+  public static readonly HEALTH_CHECKS_AGENTS = { URL: '/ui/healthcheckagents', RESOURCE: 'HealthCheckAgents' };
+  public static readonly LOGS = { URL: '/ui/logentries', RESOURCE: 'LogEntries' };
+  public static readonly BACKGROUND_JOBS = { URL: '/ui/backgroundJobs', RESOURCE: 'backgroundJob' };
+  public static readonly PREPROCESSORS = { URL: '/ui/preprocessors', RESOURCE: 'Preprocessors' };
   // FILES
-  public static FILES = { URL: '/ui/files', RESOURCE: 'Files' };
-  public static GET_FILES = { URL: '/helper/getFile', RESOURCE: 'Files' };
+  public static readonly FILES = { URL: '/ui/files', RESOURCE: 'Files' };
+  public static readonly GET_FILES = { URL: '/helper/getFile', RESOURCE: 'Files' };
   // HASHLISTS
-  public static HASHES = { URL: '/ui/hashes', RESOURCE: 'Hashes' };
-  public static HASHLISTS = { URL: '/ui/hashlists', RESOURCE: 'Hashlists' };
-  public static HASHES_COUNT = { URL: '/ui/hashes/count', RESOURCE: 'HashesCount' };
+  public static readonly HASHES = { URL: '/ui/hashes', RESOURCE: 'Hashes' };
+  public static readonly HASHLISTS = { URL: '/ui/hashlists', RESOURCE: 'Hashlists' };
+  public static readonly HASHES_COUNT = { URL: '/ui/hashes/count', RESOURCE: 'HashesCount' };
   // TASKS
-  public static CHUNKS = { URL: '/ui/chunks', RESOURCE: 'Chunks' };
-  public static PRETASKS = { URL: '/ui/pretasks', RESOURCE: 'PreTasks' };
-  public static SPEEDS = { URL: '/ui/speeds', RESOURCE: 'Speeds' };
-  public static SUPER_TASKS = { URL: '/ui/supertasks', RESOURCE: 'SuperTasks' };
-  public static SUPER_TASK_PRETASKS = { URL: '/ui/supertaskpretasks', RESOURCE: 'SupertaskPretasks' };
-  public static TASKS = { URL: '/ui/tasks', RESOURCE: 'Tasks' };
-  public static TASKS_WRAPPER = { URL: '/ui/taskwrappers', RESOURCE: 'TaskWrappers' };
-  public static TASKS_WRAPPER_DISPLAYS = { URL: '/ui/taskwrapperdisplays', RESOURCE: 'TaskWrapperDisplays' };
-  public static TASKS_WRAPPER_COUNT = { URL: '/ui/taskwrappers/count', RESOURCE: 'TaskWrappersCount' };
+  public static readonly CHUNKS = { URL: '/ui/chunks', RESOURCE: 'Chunks' };
+  public static readonly PRETASKS = { URL: '/ui/pretasks', RESOURCE: 'PreTasks' };
+  public static readonly SPEEDS = { URL: '/ui/speeds', RESOURCE: 'Speeds' };
+  public static readonly SUPER_TASKS = { URL: '/ui/supertasks', RESOURCE: 'SuperTasks' };
+  public static readonly SUPER_TASK_PRETASKS = { URL: '/ui/supertaskpretasks', RESOURCE: 'SupertaskPretasks' };
+  public static readonly TASKS = { URL: '/ui/tasks', RESOURCE: 'Tasks' };
+  public static readonly TASKS_WRAPPER = { URL: '/ui/taskwrappers', RESOURCE: 'TaskWrappers' };
+  public static readonly TASKS_WRAPPER_DISPLAYS = { URL: '/ui/taskwrapperdisplays', RESOURCE: 'TaskWrapperDisplays' };
+  public static readonly TASKS_WRAPPER_COUNT = { URL: '/ui/taskwrappers/count', RESOURCE: 'TaskWrappersCount' };
   // USERS
-  public static NOTIFICATIONS = { URL: '/ui/notifications', RESOURCE: 'Notifications' };
-  public static USERS = { URL: '/ui/users', RESOURCE: 'Users' };
+  public static readonly NOTIFICATIONS = { URL: '/ui/notifications', RESOURCE: 'Notifications' };
+  public static readonly USERS = { URL: '/ui/users', RESOURCE: 'Users' };
   // API TOKENS
-  public static API_TOKENS = { URL: '/ui/apiTokens', RESOURCE: 'apiToken' };
+  public static readonly API_TOKENS = { URL: '/ui/apiTokens', RESOURCE: 'apiToken' };
 }
 
 /**
@@ -141,5 +144,5 @@ export type RelationshipType = (typeof RelationshipType)[keyof typeof Relationsh
  * Validation patterns for form validation
  */
 export class ValidationPatterns {
-  public static URL = '^https?://.+$';
+  public static readonly URL = '^https?://.+$';
 }
