@@ -121,6 +121,16 @@ describe('FormComponent', () => {
     expect(global.get).toHaveBeenCalledTimes(2);
   });
 
+  it('loads an item whose id is 0, such as the MD5 hashtype', () => {
+    params.next({ id: '0' });
+    edit();
+
+    const component = create();
+
+    expect(component.editedIndex).toBe(0);
+    expect(global.get).toHaveBeenCalledExactlyOnceWith(config, 0);
+  });
+
   it('uses the response schema and constructs a dynamic title from multiple fields', () => {
     info.titlePrefix = 'Wordlist';
     info.titleField = ['name', 'missing', 'version'];
