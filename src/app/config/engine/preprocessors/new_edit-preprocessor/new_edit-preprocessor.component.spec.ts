@@ -14,6 +14,7 @@ import { PreprocessorRoleService } from '@services/roles/binaries/preprocessor-r
 import { AlertService } from '@services/shared/alert.service';
 
 import { NewEditPreprocessorComponent } from '@src/app/config/engine/preprocessors/new_edit-preprocessor/new_edit-preprocessor.component';
+import { provideGlobalServiceWith } from '@src/app/testing/global-service';
 import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
 
 describe('NewEditPreprocessorComponent', () => {
@@ -45,7 +46,6 @@ describe('NewEditPreprocessorComponent', () => {
     mockGlobalService = {
       getAll: vi.fn().mockName('GlobalService.getAll'),
       create: vi.fn().mockName('GlobalService.create'),
-      get: vi.fn().mockName('GlobalService.get'),
       update: vi.fn().mockName('GlobalService.update')
     } as MockedObject<GlobalService>;
     mockRouter = {
@@ -62,7 +62,7 @@ describe('NewEditPreprocessorComponent', () => {
     await TestBed.configureTestingModule({
       imports: [NewEditPreprocessorComponent],
       providers: [
-        { provide: GlobalService, useValue: mockGlobalService },
+        provideGlobalServiceWith(mockGlobalService),
         { provide: Router, useValue: mockRouter },
         { provide: AlertService, useValue: mockAlertService },
         { provide: PreprocessorRoleService, useValue: mockRoleService },

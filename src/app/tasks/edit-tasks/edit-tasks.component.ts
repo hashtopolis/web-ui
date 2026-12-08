@@ -9,7 +9,7 @@ import {
 } from '@generated/api/zod';
 import { finalize, lastValueFrom } from 'rxjs';
 
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButtonToggleChange } from '@angular/material/button-toggle';
@@ -30,7 +30,6 @@ import { SpeedStat } from '@models/speed-stat.model';
 import { JTask, JTaskWith } from '@models/task.model';
 
 import { JsonAPISerializer } from '@services/api/serializer-service';
-import { setParameter } from '@services/buildparams';
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
@@ -38,7 +37,6 @@ import { RequestParamBuilder } from '@services/params/builder-implementation.ser
 import { TasksRoleService } from '@services/roles/tasks/tasks-role.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
-import { ConfigService } from '@services/shared/config.service';
 
 import { TasksAgentsTableComponent } from '@components/tables/tasks-agents-table/tasks-agents-table.component';
 import { TasksChunksTableComponent } from '@components/tables/tasks-chunks-table/tasks-chunks-table.component';
@@ -126,8 +124,6 @@ export class EditTasksComponent implements OnInit, OnDestroy {
   private serializer = inject(JsonAPISerializer);
   private confirmDialog = inject(ConfirmDialogService);
   protected roleService = inject(TasksRoleService);
-  private cs = inject(ConfigService);
-  private http = inject(HttpClient);
   private sanitizer = inject(DomSanitizer);
 
   constructor() {
@@ -327,12 +323,9 @@ export class EditTasksComponent implements OnInit, OnDestroy {
       })
       .create();
 
-    const base = this.cs.getEndpoint() + SERV.TASKS.URL;
-    const url = `${base}/${this.editedTaskIndex}`;
-
     try {
       const response = await lastValueFrom<ResponseWrapper>(
-        this.http.get<ResponseWrapper>(url, { params: setParameter(params), headers: noCacheHeaders })
+        this.gs.get(SERV.TASKS, this.editedTaskIndex, params, { headers: noCacheHeaders })
       );
       // Cast: task relationship includes aren't schema-typed yet (see JTaskIncludes TODO in task.model.ts),
       // so the deserializer resolves them to worse types (null/never) than JTask's hand-typed relationships,
@@ -345,7 +338,7 @@ export class EditTasksComponent implements OnInit, OnDestroy {
       if (err instanceof HttpErrorResponse && err.status && err.status >= 500) {
         console.warn('loadTask(): primary request failed, retrying without includes', err);
         const responseFallback = await lastValueFrom<ResponseWrapper>(
-          this.http.get<ResponseWrapper>(url, { headers: noCacheHeaders })
+          this.gs.get(SERV.TASKS, this.editedTaskIndex, undefined, { headers: noCacheHeaders })
         );
         // Fallback omits aggregates (no params sent) — the `?? ` guards in ngOnInit cover their runtime absence.
         return this.serializer.deserialize(responseFallback, zTaskResponse, params) as unknown as EditedTask;
@@ -446,8 +439,6 @@ export class EditTasksComponent implements OnInit, OnDestroy {
    * @private
    */
   private loadTaskProgressImage(): void {
-    const url = this.cs.getEndpoint() + SERV.HELPER.URL + '/getTaskProgressImage?task=' + this.editedTaskIndex;
-
     try {
       if (this.rawTaskProgressObjectUrl) {
         URL.revokeObjectURL(this.rawTaskProgressObjectUrl);
@@ -455,7 +446,7 @@ export class EditTasksComponent implements OnInit, OnDestroy {
         this.taskProgressImageUrl = null;
       }
 
-      this.http.get(url, { responseType: 'blob' }).subscribe({
+      this.gs.ghelperBlob(SERV.HELPER, 'getTaskProgressImage', { task: this.editedTaskIndex }).subscribe({
         next: (blob) => {
           if (!blob || blob.size === 0) {
             this.taskProgressImageUrl = null;

@@ -387,15 +387,59 @@ export class GlobalService {
     option: HelperFor<'Get'>,
     params?: Record<string, string | number>
   ): Observable<ResponseWrapper> {
-    let httpParams = new HttpParams();
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        httpParams = httpParams.set(key, String(value));
-      }
-    }
     return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
-      params: httpParams
+      params: this.helperParams(params)
     });
+  }
+
+  /**
+   * Get the binary answer of a GET helper as a Blob, e.g. an image to show
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param option        A helper that accepts GET, i.e. getTaskProgressImage
+   * @param params        Query parameters of the helper
+   * @param httpOptions   Optional headers
+   */
+  ghelperBlob(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    params?: Record<string, string | number>,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<Blob> {
+    return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
+      ...httpOptions,
+      params: this.helperParams(params),
+      responseType: 'blob'
+    });
+  }
+
+  /**
+   * Get the binary answer of a GET helper as raw bytes, e.g. a byte range of a file
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param option        A helper that accepts GET, i.e. getFile
+   * @param params        Query parameters of the helper
+   * @param httpOptions   Optional headers, e.g. a Range header
+   */
+  ghelperArrayBuffer(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    params?: Record<string, string | number>,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<ArrayBuffer> {
+    return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
+      ...httpOptions,
+      params: this.helperParams(params),
+      responseType: 'arraybuffer'
+    });
+  }
+
+  /** Query parameters of a GET helper */
+  private helperParams(params?: Record<string, string | number>): HttpParams {
+    let httpParams = new HttpParams();
+    for (const [key, value] of Object.entries(params ?? {})) {
+      httpParams = httpParams.set(key, String(value));
+    }
+
+    return httpParams;
   }
 
   /**

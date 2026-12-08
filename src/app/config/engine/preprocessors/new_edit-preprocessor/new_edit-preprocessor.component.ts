@@ -2,7 +2,7 @@ import { HttpStatus } from '@constants/http.config';
 import { zPreprocessorResponse } from '@generated/api/zod';
 import { firstValueFrom, lastValueFrom } from 'rxjs';
 
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -16,7 +16,6 @@ import { SERV, ValidationPatterns } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { PreprocessorRoleService } from '@services/roles/binaries/preprocessor-role.service';
 import { AlertService } from '@services/shared/alert.service';
-import { ConfigService } from '@services/shared/config.service';
 
 import {
   NewEditPreprocessorForm,
@@ -52,8 +51,6 @@ export class NewEditPreprocessorComponent implements OnInit {
   private gs = inject(GlobalService);
   private router = inject(Router);
   private alert = inject(AlertService);
-  private cs = inject(ConfigService);
-  private http = inject(HttpClient);
   protected roleService = inject(PreprocessorRoleService);
   private destroyRef = inject(DestroyRef);
 
@@ -104,9 +101,7 @@ export class NewEditPreprocessorComponent implements OnInit {
    * @param preprocessorId ID of the preprocessor to load
    */
   private async loadPreprocessor(preprocessorId: number): Promise<void> {
-    const url = `${this.cs.getEndpoint()}${SERV.PREPROCESSORS.URL}/${preprocessorId}`;
-
-    const response = await lastValueFrom<ResponseWrapper>(this.http.get<ResponseWrapper>(url));
+    const response = await lastValueFrom<ResponseWrapper>(this.gs.get(SERV.PREPROCESSORS, preprocessorId));
 
     const preprocessor = new JsonAPISerializer().deserialize(response, zPreprocessorResponse);
 

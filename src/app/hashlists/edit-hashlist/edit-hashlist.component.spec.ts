@@ -30,6 +30,7 @@ import { ComponentsModule } from '@src/app/shared/components.module';
 import { InputModule } from '@src/app/shared/input/input.module';
 import { InputTextComponent } from '@src/app/shared/input/text/text.component';
 import { PageSubTitleComponent } from '@src/app/shared/page-headers/page-subtitle/page-subtitle.component';
+import { provideGlobalServiceWith } from '@src/app/testing/global-service';
 import { mockValidResponse } from '@src/app/testing/mock-response';
 import { wait } from '@src/app/testing/wait';
 
@@ -95,7 +96,6 @@ describe('EditHashlistComponent', () => {
 
   beforeEach(async () => {
     gsSpy = {
-      get: vi.fn().mockName('GlobalService.get'),
       ghelper: vi.fn().mockName('GlobalService.ghelper'),
       update: vi.fn().mockName('GlobalService.update'),
       chelper: vi.fn().mockName('GlobalService.chelper')
@@ -142,7 +142,7 @@ describe('EditHashlistComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         StaticArrayPipe,
-        { provide: GlobalService, useValue: gsSpy },
+        provideGlobalServiceWith(gsSpy),
         { provide: AlertService, useValue: alertSpy },
         { provide: AutoTitleService, useValue: titleSpy },
         { provide: Router, useValue: routerSpy },

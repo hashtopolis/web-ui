@@ -880,7 +880,6 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       const displayName = wrapper.displayName ?? '';
       const isRunning = (wrapper.keyspaceProgress ?? 0) > 0; // Assuming running if progress > 0
       const taskId = wrapper.taskId ?? 0;
-      const imageUrl = `${this.cs.getEndpoint()}${SERV.HELPER.URL}/getTaskProgressImage?task=${taskId}`;
       const totalHashes = wrapper.hashCount ?? 0;
       const crackedHashes = wrapper.cracked ?? 0;
       const hasHashlistProgress = totalHashes > 0;
@@ -897,7 +896,6 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
           visualGraph: {
             enabled: isRunning,
             taskId,
-            imageUrl,
             overallProgress,
             overallProgressLabel
           }
