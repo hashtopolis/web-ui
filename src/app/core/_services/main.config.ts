@@ -1,15 +1,40 @@
 /**
  * Services Available
  **/
+import type { ResourceTypeOf, UiUrl } from '@services/api.types';
 
 /**
- * Interface definition for available API services
- * @prop URL      API endpoint URL
- * @prop RESOURCE Resource type according to json:api standard
+ * An API endpoint the GlobalService reads from
+ * @prop URL API endpoint URL below /api/v2
  */
-export interface ServiceConfig {
-  URL: string;
-  RESOURCE: string;
+export interface EndpointConfig<U extends string = string> {
+  URL: U;
+}
+
+/**
+ * A collection of JSON:API resources
+ * @prop URL      API endpoint URL below /api/v2
+ * @prop RESOURCE JSON:API type of the resources, sent with every write request
+ */
+export interface ServiceConfig<U extends string = string, R extends string = string> extends EndpointConfig<U> {
+  RESOURCE: R;
+}
+
+type ConfigOf<U extends string> = [ResourceTypeOf<U>] extends [never]
+  ? EndpointConfig<U>
+  : ServiceConfig<U, ResourceTypeOf<U>>;
+
+/**
+ * Config of a /ui endpoint, checked against the generated OpenAPI code: the URL has to exist in the spec, and a
+ * collection of resources needs the JSON:API type the spec gives its resources, while an endpoint without resources
+ * (such as /ui/agents/count) takes none.
+ */
+export function service<const U extends string>(
+  URL: UiUrl<U>,
+  ...resource: [ResourceTypeOf<U>] extends [never] ? [] : [RESOURCE: ResourceTypeOf<U>]
+): ConfigOf<U>;
+export function service(URL: string, RESOURCE?: string): EndpointConfig | ServiceConfig {
+  return RESOURCE === undefined ? { URL } : { URL, RESOURCE };
 }
 
 export const HELPER_ENDPOINTS = [
@@ -57,50 +82,47 @@ export class SERV {
   public static readonly HELPER = { URL: '/helper', RESOURCE: 'Helper' };
   // ACCESS
   public static readonly AUTH = { URL: '/auth', RESOURCE: 'Auth' };
-  public static readonly ACCESS_GROUPS = { URL: '/ui/accessgroups', RESOURCE: 'accessGroup' };
-  public static readonly ACCESS_PERMISSIONS_GROUPS = {
-    URL: '/ui/globalpermissiongroups',
-    RESOURCE: 'globalPermissionGroup'
-  };
+  public static readonly ACCESS_GROUPS = service('/ui/accessgroups', 'accessGroup');
+  public static readonly ACCESS_PERMISSIONS_GROUPS = service('/ui/globalpermissiongroups', 'globalPermissionGroup');
   // AGENTS
-  public static readonly AGENTS = { URL: '/ui/agents', RESOURCE: 'agent' };
-  public static readonly AGENT_ERRORS = { URL: '/ui/agenterrors', RESOURCE: 'agentError' };
-  public static readonly AGENT_ASSIGN = { URL: '/ui/agentassignments', RESOURCE: 'agentAssignment' };
-  public static readonly AGENTS_COUNT = { URL: '/ui/agents/count', RESOURCE: 'AgentsCount' };
-  public static readonly VOUCHER = { URL: '/ui/vouchers', RESOURCE: 'voucher' };
+  public static readonly AGENTS = service('/ui/agents', 'agent');
+  public static readonly AGENT_ERRORS = service('/ui/agenterrors', 'agentError');
+  public static readonly AGENT_ASSIGN = service('/ui/agentassignments', 'agentAssignment');
+  public static readonly AGENTS_COUNT = service('/ui/agents/count');
+  public static readonly VOUCHER = service('/ui/vouchers', 'voucher');
   // CONFIGURATION
-  public static readonly AGENT_BINARY = { URL: '/ui/agentbinaries', RESOURCE: 'agentBinary' };
-  public static readonly CONFIGS = { URL: '/ui/configs', RESOURCE: 'config' };
-  public static readonly CRACKERS = { URL: '/ui/crackers', RESOURCE: 'crackerBinary' };
-  public static readonly CRACKERS_TYPES = { URL: '/ui/crackertypes', RESOURCE: 'crackerBinaryType' };
-  public static readonly HASHTYPES = { URL: '/ui/hashtypes', RESOURCE: 'hashType' };
-  public static readonly HEALTH_CHECKS = { URL: '/ui/healthchecks', RESOURCE: 'healthCheck' };
-  public static readonly HEALTH_CHECKS_AGENTS = { URL: '/ui/healthcheckagents', RESOURCE: 'healthCheckAgent' };
-  public static readonly LOGS = { URL: '/ui/logentries', RESOURCE: 'logEntry' };
-  public static readonly BACKGROUND_JOBS = { URL: '/ui/backgroundJobs', RESOURCE: 'backgroundJob' };
-  public static readonly PREPROCESSORS = { URL: '/ui/preprocessors', RESOURCE: 'preprocessor' };
+  public static readonly AGENT_BINARY = service('/ui/agentbinaries', 'agentBinary');
+  public static readonly CONFIGS = service('/ui/configs', 'config');
+  public static readonly CRACKERS = service('/ui/crackers', 'crackerBinary');
+  public static readonly CRACKERS_TYPES = service('/ui/crackertypes', 'crackerBinaryType');
+  public static readonly HASHTYPES = service('/ui/hashtypes', 'hashType');
+  public static readonly HEALTH_CHECKS = service('/ui/healthchecks', 'healthCheck');
+  public static readonly HEALTH_CHECKS_AGENTS = service('/ui/healthcheckagents', 'healthCheckAgent');
+  public static readonly LOGS = service('/ui/logentries', 'logEntry');
+  public static readonly BACKGROUND_JOBS = service('/ui/backgroundJobs', 'backgroundJob');
+  public static readonly PREPROCESSORS = service('/ui/preprocessors', 'preprocessor');
   // FILES
-  public static readonly FILES = { URL: '/ui/files', RESOURCE: 'file' };
+  public static readonly FILES = service('/ui/files', 'file');
   public static readonly GET_FILES = { URL: '/helper/getFile', RESOURCE: 'Files' };
   // HASHLISTS
-  public static readonly HASHES = { URL: '/ui/hashes', RESOURCE: 'hash' };
-  public static readonly HASHLISTS = { URL: '/ui/hashlists', RESOURCE: 'hashlist' };
-  public static readonly HASHES_COUNT = { URL: '/ui/hashes/count', RESOURCE: 'HashesCount' };
+  public static readonly HASHES = service('/ui/hashes', 'hash');
+  public static readonly HASHLISTS = service('/ui/hashlists', 'hashlist');
+  public static readonly HASHES_COUNT = service('/ui/hashes/count');
   // TASKS
-  public static readonly CHUNKS = { URL: '/ui/chunks', RESOURCE: 'chunk' };
-  public static readonly PRETASKS = { URL: '/ui/pretasks', RESOURCE: 'preTask' };
-  public static readonly SPEEDS = { URL: '/ui/speeds', RESOURCE: 'speed' };
-  public static readonly SUPER_TASKS = { URL: '/ui/supertasks', RESOURCE: 'supertask' };
-  public static readonly SUPER_TASK_PRETASKS = { URL: '/ui/supertaskpretasks', RESOURCE: 'supertaskPretask' };
-  public static readonly TASKS = { URL: '/ui/tasks', RESOURCE: 'task' };
-  public static readonly TASKS_WRAPPER = { URL: '/ui/taskwrappers', RESOURCE: 'taskWrapper' };
-  public static readonly TASKS_WRAPPER_DISPLAYS = { URL: '/ui/taskwrapperdisplays', RESOURCE: 'taskWrapperDisplay' };
-  public static readonly TASKS_WRAPPER_COUNT = { URL: '/ui/taskwrappers/count', RESOURCE: 'TaskWrappersCount' };
+  public static readonly CHUNKS = service('/ui/chunks', 'chunk');
+  public static readonly PRETASKS = service('/ui/pretasks', 'preTask');
+  public static readonly SPEEDS = service('/ui/speeds', 'speed');
+  public static readonly SUPER_TASKS = service('/ui/supertasks', 'supertask');
+  public static readonly SUPER_TASK_PRETASKS = service('/ui/supertaskpretasks', 'supertaskPretask');
+  public static readonly TASKS = service('/ui/tasks', 'task');
+  public static readonly TASKS_WRAPPER = service('/ui/taskwrappers', 'taskWrapper');
+  public static readonly TASKS_WRAPPER_DISPLAYS = service('/ui/taskwrapperdisplays', 'taskWrapperDisplay');
+  public static readonly TASKS_WRAPPER_COUNT = service('/ui/taskwrappers/count');
   // USERS
-  public static readonly NOTIFICATIONS = { URL: '/ui/notifications', RESOURCE: 'notificationSetting' };
-  public static readonly USERS = { URL: '/ui/users', RESOURCE: 'user' };
+  public static readonly NOTIFICATIONS = service('/ui/notifications', 'notificationSetting');
+  public static readonly USERS = service('/ui/users', 'user');
   // API TOKENS
-  public static readonly API_TOKENS = { URL: '/ui/apiTokens', RESOURCE: 'apiToken' };
+  public static readonly API_TOKENS = service('/ui/apiTokens', 'apiToken');
 }
 
 /**
