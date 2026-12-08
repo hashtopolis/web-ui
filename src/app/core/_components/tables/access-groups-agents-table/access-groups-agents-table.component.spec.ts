@@ -22,7 +22,7 @@ import { BulkActionMenuAction } from '@src/app/core/_components/menus/bulk-actio
 import { RowActionMenuAction } from '@src/app/core/_components/menus/row-action-menu/row-action-menu.constants';
 import { AccessGroupsExpandDataSource } from '@src/app/core/_datasources/access-groups-expand.datasource';
 import { ExportService } from '@src/app/core/_services/export/export.service';
-import { RelationshipType, SERV } from '@src/app/core/_services/main.config';
+import { SERV } from '@src/app/core/_services/main.config';
 import { GlobalService } from '@src/app/core/_services/main.service';
 import { AlertService } from '@src/app/core/_services/shared/alert.service';
 
@@ -322,11 +322,11 @@ describe('AccessGroupsAgentsTableComponent', () => {
       expect(mockGlobalService.deleteRelationships).toHaveBeenCalledExactlyOnceWith(
         SERV.ACCESS_GROUPS,
         GROUP_ID,
-        RelationshipType.AGENTMEMBER,
+        'agentMembers',
         {
           data: [
-            { type: RelationshipType.AGENTMEMBER, id: 10 },
-            { type: RelationshipType.AGENTMEMBER, id: 20 }
+            { type: 'agent', id: 10 },
+            { type: 'agent', id: 20 }
           ]
         }
       );

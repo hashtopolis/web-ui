@@ -25,7 +25,6 @@ import { HTTableComponent } from '@components/tables/ht-table/ht-table.component
 import { AccessGroupsExpandDataSource } from '@datasources/access-groups-expand.datasource';
 
 import { ExportService } from '@src/app/core/_services/export/export.service';
-import { RelationshipType } from '@src/app/core/_services/main.config';
 
 class MockAccessGroupsExpandDataSource {
   loadAll() {}
@@ -203,17 +202,12 @@ describe('AccessGroupsUserTableComponent lifecycle and interactions', () => {
         data: expect.objectContaining({ rows, title: 'Remove 2 users ...' })
       })
     );
-    expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(
-      SERV.ACCESS_GROUPS,
-      23,
-      RelationshipType.USERMEMBERS,
-      {
-        data: [
-          { id: 17, type: RelationshipType.USERMEMBERS },
-          { id: 29, type: RelationshipType.USERMEMBERS }
-        ]
-      }
-    );
+    expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.ACCESS_GROUPS, 23, 'userMembers', {
+      data: [
+        { id: 17, type: 'user' },
+        { id: 29, type: 'user' }
+      ]
+    });
     expect(removed).toHaveBeenCalledExactlyOnceWith(undefined);
     expect(showSuccess).toHaveBeenCalledExactlyOnceWith('Successfully removed 2 users');
   });

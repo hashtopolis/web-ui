@@ -7,7 +7,7 @@ import { AbstractControl, ValidatorFn, Validators } from '@angular/forms';
 
 import { ResponseWrapper } from '@models/response.model';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 
 import { fileFormat } from '@src/app/core/_constants/files.config';
@@ -213,7 +213,7 @@ export class MetadataService {
       type: 'asyncSelect',
       requiredasterisk: true,
       fullWidth: true,
-      selectEndpoint$: () => this.gs.getRelationships(SERV.USERS, this.gs.userId!, RelationshipType.ACCESSGROUPS),
+      selectEndpoint$: () => this.gs.getRelationships(SERV.USERS, this.gs.userId!, 'accessGroups'),
       selectSchema: zAccessGroupListResponse,
       selectOptions$: [],
       fieldMapping: ACCESS_GROUP_FIELD_MAPPING

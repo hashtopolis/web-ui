@@ -12,7 +12,7 @@ import { ResponseWrapper } from '@models/response.model';
 
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { CrackerBinaryTypesService } from '@services/crackers/cracker-binary-types.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { SupertasksRoleService } from '@services/roles/tasks/supertasks-role.service';
 import { AlertService } from '@services/shared/alert.service';
@@ -153,8 +153,8 @@ describe('EditSupertasksComponent', () => {
 
     component.onPretaskAdd([pretask]);
 
-    expect(post).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 5, RelationshipType.PRETASKS, {
-      data: [{ id: 17, type: RelationshipType.PRETASKS }]
+    expect(post).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 5, 'pretasks', {
+      data: [{ id: 17, type: 'preTask' }]
     });
     expect(feedback.showSuccessMessage).toHaveBeenCalledExactlyOnceWith('1 pretask(s) added to Supertask');
   });

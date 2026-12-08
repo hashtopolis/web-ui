@@ -10,7 +10,7 @@ import { Router } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { AlertService } from '@services/shared/alert.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
@@ -936,10 +936,10 @@ describe('PretasksTableComponent lifecycle and interactions', () => {
 
     component.bulkActionClicked({ data: rows, menuItem: { action: 'bulk-delete', label: '' } });
 
-    expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 23, RelationshipType.PRETASKS, {
+    expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 23, 'pretasks', {
       data: [
-        { id: 17, type: RelationshipType.PRETASKS },
-        { id: 29, type: RelationshipType.PRETASKS }
+        { id: 17, type: 'preTask' },
+        { id: 29, type: 'preTask' }
       ]
     });
     expect(api.bulkDelete).not.toHaveBeenCalled();

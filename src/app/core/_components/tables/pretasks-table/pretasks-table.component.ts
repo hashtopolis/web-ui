@@ -17,7 +17,7 @@ import { CrackerBinaryTypeId } from '@models/id.types';
 import { JPretask } from '@models/pretask.model';
 
 import { PreTaskContextMenuService } from '@services/context-menu/tasks/pretask-menu.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { SupertasksRoleService } from '@services/roles/tasks/supertasks-role.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
@@ -456,11 +456,11 @@ export class PretasksTableComponent extends BaseTableComponent implements OnInit
           this.pretasksChanged.emit();
         });
     } else {
-      const pretaskData = pretasks.map((pretask) => ({ type: RelationshipType.PRETASKS, id: pretask.id }));
+      const pretaskData = pretasks.map((pretask) => ({ type: 'preTask' as const, id: pretask.id }));
       const responseBody = { data: pretaskData };
 
       this.gs
-        .deleteRelationships(SERV.SUPER_TASKS, this.supertTaskId, RelationshipType.PRETASKS, responseBody)
+        .deleteRelationships(SERV.SUPER_TASKS, this.supertTaskId, 'pretasks', responseBody)
         .pipe(
           catchError((error) => {
             console.error('Error during deletion:', error);
@@ -642,10 +642,10 @@ export class PretasksTableComponent extends BaseTableComponent implements OnInit
           this.pretasksChanged.emit();
         });
     } else {
-      const responseBody = { data: [{ type: RelationshipType.PRETASKS, id: pretasks[0].id }] };
+      const responseBody = { data: [{ type: 'preTask' as const, id: pretasks[0].id }] };
 
       this.gs
-        .deleteRelationships(SERV.SUPER_TASKS, this.supertTaskId, RelationshipType.PRETASKS, responseBody)
+        .deleteRelationships(SERV.SUPER_TASKS, this.supertTaskId, 'pretasks', responseBody)
         .pipe(
           catchError((error) => {
             console.error('Error during unassigning:', error);

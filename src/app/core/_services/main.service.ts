@@ -4,6 +4,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
+import type { RelatedName, RelationshipDataOf, RelationshipName } from '@services/api.types';
 import { EndpointConfig, HelperEndpoint, ServiceConfig } from '@services/main.config';
 
 import type { RequestParams } from '@src/app/core/_models/request-params.model';
@@ -16,10 +17,6 @@ import { environment } from '@src/environments/environment';
 
 /** The two methods the `helper` endpoints accept. */
 type HelperHttpMethod = typeof HttpMethod.GET | typeof HttpMethod.POST;
-
-interface JsonApiRelationshipData {
-  data: { type: string; id: number }[];
-}
 
 @Injectable({
   providedIn: 'root'
@@ -271,11 +268,18 @@ export class GlobalService {
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL, data);
   }
 
-  postRelationships(
-    serviceConfig: ServiceConfig,
+  /**
+   * Add resources to a to-many relationship
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
+   * @param data identifiers of the resources to add, typed with the JSON:API type of the related resource
+   */
+  postRelationships<const U extends string, const R extends RelationshipName<U, 'Post'>>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
-    data: JsonApiRelationshipData,
+    relType: R,
+    data: RelationshipDataOf<U, R>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<object> {
     return this.http.post<object>(
@@ -285,11 +289,18 @@ export class GlobalService {
     );
   }
 
-  deleteRelationships(
-    serviceConfig: ServiceConfig,
+  /**
+   * Remove resources from a to-many relationship
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
+   * @param data identifiers of the resources to remove, typed with the JSON:API type of the related resource
+   */
+  deleteRelationships<const U extends string, const R extends RelationshipName<U, 'Delete'>>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
-    data: JsonApiRelationshipData
+    relType: R,
+    data: RelationshipDataOf<U, R>
   ): Observable<object> {
     return this.http.delete<object>(
       this.cs.getEndpoint() + serviceConfig.URL + '/' + id + '/relationships/' + relType,
@@ -303,13 +314,13 @@ export class GlobalService {
    * Get the ids of a to-many relationship (the relationship link, without the related resources)
    * @param serviceConfig the serviceconfig of the API endpoint
    * @param id id of the base resource
-   * @param relType name of the relationship
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
    * @param httpOptions optional headers, e.g. to bypass the HTTP cache
    */
-  getRelationshipLink(
-    serviceConfig: ServiceConfig,
+  getRelationshipLink<const U extends string>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
+    relType: RelationshipName<U, 'Get'>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
     return this.http.get<ResponseWrapper>(
@@ -318,7 +329,17 @@ export class GlobalService {
     );
   }
 
-  getRelationships(serviceConfig: ServiceConfig, id: number, relType: string): Observable<ResponseWrapper> {
+  /**
+   * Get the related resources of a resource
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the related resources, checked against the spec for literal /ui URLs
+   */
+  getRelationships<const U extends string>(
+    serviceConfig: EndpointConfig<U>,
+    id: number,
+    relType: RelatedName<U>
+  ): Observable<ResponseWrapper> {
     return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id + '/' + relType);
   }
 

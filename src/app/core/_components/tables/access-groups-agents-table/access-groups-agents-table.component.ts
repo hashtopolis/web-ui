@@ -21,7 +21,7 @@ import { TableDialogComponent } from '@src/app/core/_components/tables/table-dia
 import { DialogData } from '@src/app/core/_components/tables/table-dialog/table-dialog.model';
 import { AccessGroupsExpandDataSource } from '@src/app/core/_datasources/access-groups-expand.datasource';
 import { JAgent } from '@src/app/core/_models/agent.model';
-import { RelationshipType, SERV } from '@src/app/core/_services/main.config';
+import { SERV } from '@src/app/core/_services/main.config';
 
 @Component({
   selector: 'app-access-groups-agents-table',
@@ -150,17 +150,12 @@ export class AccessGroupsAgentsTableComponent extends BaseTableComponent impleme
 
     const payload = {
       data: agentIdsToDelete.map((id) => {
-        return { type: RelationshipType.AGENTMEMBER, id: id };
+        return { type: 'agent' as const, id: id };
       })
     };
 
     // Remove the agents from the access group
-    const removeRequest = this.gs.deleteRelationships(
-      SERV.ACCESS_GROUPS,
-      this.accessgroupId,
-      RelationshipType.AGENTMEMBER,
-      payload
-    );
+    const removeRequest = this.gs.deleteRelationships(SERV.ACCESS_GROUPS, this.accessgroupId, 'agentMembers', payload);
     removeRequest
       .pipe(
         catchError((error) => {

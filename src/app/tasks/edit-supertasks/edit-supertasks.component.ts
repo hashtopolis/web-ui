@@ -26,7 +26,7 @@ import { JSuperTask } from '@models/supertask.model';
 import { JsonAPISerializer } from '@services/api/serializer-service';
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { CrackerBinaryTypesService, fallbackCrackerTypeName } from '@services/crackers/cracker-binary-types.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { SupertasksRoleService } from '@services/roles/tasks/supertasks-role.service';
 import { AlertService } from '@services/shared/alert.service';
@@ -214,13 +214,13 @@ export class EditSupertasksComponent implements OnInit {
 
     const body = {
       data: pretasks.map((pretask) => ({
-        type: RelationshipType.PRETASKS,
+        type: 'preTask' as const,
         id: pretask.id
       }))
     };
 
     this.gs
-      .postRelationships(SERV.SUPER_TASKS, this.editedSTIndex, RelationshipType.PRETASKS, body)
+      .postRelationships(SERV.SUPER_TASKS, this.editedSTIndex, 'pretasks', body)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

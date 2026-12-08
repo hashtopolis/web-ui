@@ -179,7 +179,7 @@ describe('GlobalService relationships', () => {
   });
 
   it('sends relationship identifiers in a delete request', async () => {
-    const body = { data: [{ type: 'hashType', id: 0 }] };
+    const body = { data: [{ type: 'hashType' as const, id: 0 }] };
     const result = firstValueFrom(service.deleteRelationships(SERV.CRACKERS, 12, 'hashtypes', body));
     const req = httpMock.expectOne('http://localhost:8080/api/v2/ui/crackers/12/relationships/hashtypes');
     expect(req.request.method).toBe('DELETE');
