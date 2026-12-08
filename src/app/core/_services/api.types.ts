@@ -37,6 +37,9 @@ export type UiUrl<U extends string> = Has<`zGet${OperationName<U>}Response`> ext
 /** The JSON:API type of the resources a /ui collection serves, never for an endpoint without resources */
 export type ResourceTypeOf<U extends string> = DataTypeOf<`zGet${OperationName<U>}Response`>;
 
+/** The GlobalService operations on a collection URL */
+export type ServiceMethod = 'getAll' | 'get' | 'create' | 'update' | 'delete' | 'bulkUpdate' | 'bulkDelete';
+
 /** The GlobalService operations the spec allows on a /ui URL */
 export type MethodsOf<U extends string> =
   | (Has<`zGet${OperationName<U>}Response`> extends true ? 'getAll' : never)
@@ -76,7 +79,7 @@ export type RelatedTypeOf<U extends string, R extends string> =
  * Accepts every URL that is not a literal /ui URL, so configs held in variables of the general type stay unchecked.
  * For a literal /ui URL, the operation has to exist in the spec.
  */
-export type Allow<U extends string, M extends MethodsOf<string>> = string extends U
+export type Allow<U extends string, M extends ServiceMethod> = string extends U
   ? unknown
   : U extends `/ui/${string}`
     ? M extends MethodsOf<U>
