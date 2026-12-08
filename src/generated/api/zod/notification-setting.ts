@@ -372,6 +372,13 @@ export const zNotificationSettingCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
+export const zNotificationSettingRelationUser = z.object({
+  data: z.object({
+    type: z.literal('user'),
+    id: z.int()
+  })
+});
+
 export const zNotificationSettingRelationUserGetResponse = z.object({
   data: z
     .object({
@@ -458,6 +465,17 @@ export const zGetNotificationsByIdRelationshipsUserPath = z.object({
  * successful operation
  */
 export const zGetNotificationsByIdRelationshipsUserResponse = zNotificationSettingRelationUserGetResponse;
+
+export const zPatchNotificationsByIdRelationshipsUserBody = zNotificationSettingRelationUser;
+
+export const zPatchNotificationsByIdRelationshipsUserPath = z.object({
+  id: z.int()
+});
+
+/**
+ * Successfull operation
+ */
+export const zPatchNotificationsByIdRelationshipsUserResponse = z.void();
 
 export const zDeleteNotificationsByIdPath = z.object({
   id: z.int()
