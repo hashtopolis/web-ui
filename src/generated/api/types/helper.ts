@@ -442,6 +442,66 @@ export type UnassignAgentHelperApiResponse = {
   }>;
 };
 
+export type GetNotificationActionsHelperApiResponse = {
+  jsonapi: {
+    version: string;
+    ext?: Array<string>;
+  };
+  meta: {
+    /**
+     * All notification actions available on this server, in the order they are defined in.
+     */
+    actions: Array<{
+      /**
+       * Action to create a notification for, to be used as the 'action' attribute of a notification setting.
+       */
+      action: string;
+      /**
+       * Type of the objects the action can be tied to via the 'actionFilter' of a notification setting, 'NONE' for actions which are only available for all objects.
+       */
+      objectType: 'Hashlist' | 'Agent' | 'User' | 'Task' | 'NONE';
+      /**
+       * Legacy permission(s), any of which grants the use of the action.
+       */
+      requiredPermission: Array<string>;
+      /**
+       * Whether the requesting user holds one of the required permissions and is allowed to create a notification for this action.
+       */
+      allowed: boolean;
+    }>;
+  };
+  /**
+   * Always empty: a helper answers with meta only.
+   */
+  data: Array<{
+    [key: string]: unknown;
+  }>;
+};
+
+export type GetNotificationChannelsHelperApiResponse = {
+  jsonapi: {
+    version: string;
+    ext?: Array<string>;
+  };
+  meta: {
+    /**
+     * All notification channels (delivery implementations) available on this server.
+     */
+    channels: Array<{
+      /**
+       * Channel name, to be used as the 'notification' attribute of a notification setting.
+       */
+      name: string;
+    }>;
+  };
+  /**
+   * Always empty: a helper answers with meta only.
+   */
+  data: Array<{
+    [key: string]: unknown;
+  }>;
+};
+
 export type GetTaskwrapperdisplaysData = {
   body?: never;
   path?: never;
@@ -2303,3 +2363,79 @@ export type PostRefreshResponses = {
 };
 
 export type PostRefreshResponse = PostRefreshResponses[keyof PostRefreshResponses];
+
+export type GetGetNotificationActionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v2/helper/getNotificationActions';
+};
+
+export type GetGetNotificationActionsErrors = {
+  /**
+   * Invalid request
+   */
+  400: ErrorResponse;
+  /**
+   * Authentication failed
+   */
+  401: ErrorResponse;
+  /**
+   * Permission denied
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+};
+
+export type GetGetNotificationActionsError = GetGetNotificationActionsErrors[keyof GetGetNotificationActionsErrors];
+
+export type GetGetNotificationActionsResponses = {
+  /**
+   * successful operation
+   */
+  200: GetNotificationActionsHelperApiResponse;
+};
+
+export type GetGetNotificationActionsResponse =
+  GetGetNotificationActionsResponses[keyof GetGetNotificationActionsResponses];
+
+export type GetGetNotificationChannelsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v2/helper/getNotificationChannels';
+};
+
+export type GetGetNotificationChannelsErrors = {
+  /**
+   * Invalid request
+   */
+  400: ErrorResponse;
+  /**
+   * Authentication failed
+   */
+  401: ErrorResponse;
+  /**
+   * Permission denied
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+};
+
+export type GetGetNotificationChannelsError = GetGetNotificationChannelsErrors[keyof GetGetNotificationChannelsErrors];
+
+export type GetGetNotificationChannelsResponses = {
+  /**
+   * successful operation
+   */
+  200: GetNotificationChannelsHelperApiResponse;
+};
+
+export type GetGetNotificationChannelsResponse =
+  GetGetNotificationChannelsResponses[keyof GetGetNotificationChannelsResponses];

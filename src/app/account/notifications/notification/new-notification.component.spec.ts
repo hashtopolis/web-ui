@@ -1,7 +1,7 @@
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { zAgentListResponse, zHashlistListResponse, zTaskListResponse, zUserListResponse } from '@generated/api/zod';
 import { TJsonApiData } from 'jsona/lib/JsonaTypes';
-import { of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { HarnessLoader } from '@angular/cdk/testing';
@@ -20,21 +20,51 @@ import { ResponseWrapper } from '@models/response.model';
 
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
-import { NotificationsRoleService } from '@services/roles/config/notifications-role.service';
+import { NotificationAction, NotificationOptionsService } from '@services/notifications/notification-options.service';
 
 import { NewNotificationComponent } from '@src/app/account/notifications/notification/new-notification.component';
-import { ACTION, NOTIF } from '@src/app/core/_constants/notifications.config';
 import { ComponentsModule } from '@src/app/shared/components.module';
 import { PipesModule } from '@src/app/shared/pipes.module';
 import { findEl, setFieldValue } from '@src/app/spec-helpers/element.spec-helper';
 import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
+
+/**
+ * Notifications
+ **/
+
+const ACTION = {
+  AGENT_ERROR: 'agentError',
+  OWN_AGENT_ERROR: 'ownAgentError',
+  DELETE_AGENT: 'deleteAgent',
+  NEW_TASK: 'newTask',
+  TASK_COMPLETE: 'taskComplete',
+  DELETE_TASK: 'deleteTask',
+  NEW_HASHLIST: 'newHashlist',
+  DELETE_HASHLIST: 'deleteHashlist',
+  HASHLIST_ALL_CRACKED: 'hashlistAllCracked',
+  HASHLIST_CRACKED_HASH: 'hashlistCrackedHash',
+  USER_CREATED: 'userCreated',
+  USER_DELETED: 'userDeleted',
+  USER_LOGIN_FAILED: 'userLoginFailed',
+  LOG_WARN: 'logWarn',
+  LOG_FATAL: 'logFatal',
+  LOG_ERROR: 'logError'
+} as const;
+
+const NOTIF = {
+  CHATBOT: 'ChatBot',
+  DISCORD: 'Discord Webhook',
+  EMAIL: 'Email',
+  EXAMPLE: 'Example',
+  SLACK: 'Slack',
+  TELEGRAM: 'Telegram'
+} as const;
 
 let loader: HarnessLoader;
 
 describe('NewNotificationComponent', () => {
   let component: NewNotificationComponent;
   let fixture: ComponentFixture<NewNotificationComponent>;
-  let mockRoleService: MockedObject<NotificationsRoleService>;
 
   // Sample data for agents, tasks, hashlist, and users
   // Attributes must match the Zod schemas (zAgentListResponse, zTaskListResponse, etc.)
@@ -207,31 +237,50 @@ describe('NewNotificationComponent', () => {
     ]
   });
 
-  // Partial mock service
-  const mockService: Pick<GlobalService, 'getAll' | 'create'> = {
-    getAll(serviceConfig) {
-      switch (serviceConfig) {
-        case SERV.AGENTS:
-          return of(agentValues);
-        case SERV.TASKS:
-          return of(taskValues);
-        case SERV.HASHLISTS:
-          return of(hashlistValues);
-        case SERV.USERS:
-          return of(userValues);
-        default:
-          return of(mockResponse());
-      }
-    },
-    create() {
-      return of(mockResponse());
-    }
-  };
+  let mockService: MockedObject<GlobalService>;
+  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
 
   beforeEach(async () => {
-    mockRoleService = {
-      hasRole: vi.fn().mockName('NotificationsRoleService.hasRole')
-    } as MockedObject<NotificationsRoleService>;
+    mockService = {
+      getAll: vi
+        .fn()
+        .mockName('GlobalService.getAll')
+        .mockImplementation((serviceConfig) => {
+          switch (serviceConfig) {
+            case SERV.AGENTS:
+              return of(agentValues);
+            case SERV.TASKS:
+              return of(taskValues);
+            case SERV.HASHLISTS:
+              return of(hashlistValues);
+            case SERV.USERS:
+              return of(userValues);
+            default:
+              return of(mockResponse());
+          }
+        }),
+      create: vi.fn().mockName('GlobalService.create').mockReturnValue(of(mockResponse()))
+    } as MockedObject<GlobalService>;
+    const actionGroups: Array<[NotificationAction['objectType'], readonly string[]]> = [
+      ['Agent', [ACTION.AGENT_ERROR, ACTION.OWN_AGENT_ERROR, ACTION.DELETE_AGENT]],
+      ['Task', [ACTION.TASK_COMPLETE, ACTION.DELETE_TASK]],
+      ['Hashlist', [ACTION.DELETE_HASHLIST, ACTION.HASHLIST_ALL_CRACKED, ACTION.HASHLIST_CRACKED_HASH]],
+      ['User', [ACTION.USER_DELETED, ACTION.USER_LOGIN_FAILED]],
+      [
+        'NONE',
+        [ACTION.NEW_TASK, ACTION.NEW_HASHLIST, ACTION.USER_CREATED, ACTION.LOG_WARN, ACTION.LOG_FATAL, ACTION.LOG_ERROR]
+      ]
+    ];
+    mockOptions = {
+      actions$: of([
+        ...actionGroups.flatMap(([objectType, actions]) =>
+          actions.map((action) => ({ action, objectType, allowed: true, requiredPermission: [] }))
+        ),
+        { action: 'futureAction', objectType: 'Agent', allowed: true, requiredPermission: [] },
+        { action: 'restrictedAction', objectType: 'Task', allowed: false, requiredPermission: [] }
+      ]),
+      channels$: of([...Object.values(NOTIF), 'Custom channel'])
+    } as MockedObject<Pick<NotificationOptionsService, 'actions$' | 'channels$'>>;
 
     await TestBed.configureTestingModule({
       declarations: [NewNotificationComponent],
@@ -247,7 +296,7 @@ describe('NewNotificationComponent', () => {
       ],
       providers: [
         { provide: GlobalService, useValue: mockService },
-        { provide: NotificationsRoleService, useValue: mockRoleService },
+        { provide: NotificationOptionsService, useValue: mockOptions },
         provideHttpClient(withInterceptorsFromDi()),
         // The component navigates here after a successful submit; without the route the
         // navigation rejects with NG04002 after the test, which Vitest reports as an unhandled error.
@@ -258,13 +307,40 @@ describe('NewNotificationComponent', () => {
     fixture = TestBed.createComponent(NewNotificationComponent);
     loader = TestbedHarnessEnvironment.loader(fixture);
     component = fixture.componentInstance;
-    mockRoleService.hasRole.mockReturnValue(true);
     fixture.detectChanges();
   });
 
   // --- Test Methods ---
+  it('shows only permitted actions and server-provided channels', () => {
+    expect(component.allowedActions).toContainEqual({ id: 'futureAction', name: 'futureAction' });
+    expect(component.allowedActions).not.toContainEqual({ id: 'restrictedAction', name: 'restrictedAction' });
+    component.changeAction('futureAction');
+    expect(component.active).toBe(true);
+    expect(component.notifications).toContainEqual({ id: 'Custom channel', name: 'Custom channel' });
+  });
+
+  it('disables submission while notification options are loading', () => {
+    Object.defineProperty(mockOptions, 'actions$', { value: NEVER, configurable: true });
+    const loadingFixture = TestBed.createComponent(NewNotificationComponent);
+    loadingFixture.detectChanges();
+    expect(loadingFixture.componentInstance.optionsLoading).toBe(true);
+    expect(loadingFixture.nativeElement.querySelector('[data-testid="button-create"] button').disabled).toBe(true);
+  });
+
+  it('disables submission when notification options fail to load', () => {
+    Object.defineProperty(mockOptions, 'actions$', {
+      value: throwError(() => new Error('unavailable')),
+      configurable: true
+    });
+    const failedFixture = TestBed.createComponent(NewNotificationComponent);
+    failedFixture.detectChanges();
+    expect(failedFixture.componentInstance.optionsFailed).toBe(true);
+    expect(failedFixture.nativeElement.querySelector('[data-testid="button-create"] button').disabled).toBe(true);
+    expect(mockService.create).not.toHaveBeenCalled();
+  });
+
   it('should create the component', () => {
-    expect(component).toBeTruthy();
+    expect(component).toBeInstanceOf(NewNotificationComponent);
   });
 
   it('should keep submit button enabled but not submit when form is empty', () => {
@@ -275,6 +351,8 @@ describe('NewNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(component.form.invalid).toBe(true);
+    expect(component.form.controls.action.touched).toBe(true);
+    expect(mockService.create).not.toHaveBeenCalled();
   });
 
   it('should keep submit button enabled but not submit when trigger action is not selected', () => {
@@ -287,6 +365,8 @@ describe('NewNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(component.form.invalid).toBe(true);
+    expect(component.form.controls.action.touched).toBe(true);
+    expect(mockService.create).not.toHaveBeenCalled();
   });
 
   it('should keep submit button enabled but not submit when notification is not selected', () => {
@@ -303,6 +383,8 @@ describe('NewNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(component.form.invalid).toBe(true);
+    expect(component.form.controls.action.touched).toBe(true);
+    expect(mockService.create).not.toHaveBeenCalled();
   });
 
   it('should keep submit button enabled but not submit when receiver is not selected', () => {
@@ -319,6 +401,8 @@ describe('NewNotificationComponent', () => {
     fixture.detectChanges();
 
     expect(component.form.invalid).toBe(true);
+    expect(component.form.controls.action.touched).toBe(true);
+    expect(mockService.create).not.toHaveBeenCalled();
   });
 
   it('should be possible to submit the form when all fields have data', () => {
@@ -397,12 +481,23 @@ describe('NewNotificationComponent', () => {
     const submitButton: DebugElement = findEl(fixture, 'button-create');
     submitButton.nativeElement.querySelector('button').click();
 
-    expect(serviceSpy).toHaveBeenCalledWith(SERV.NOTIFICATIONS, expect.any(Object));
+    expect(serviceSpy).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, expect.any(Object));
   });
 
   it('should show actionFilter only for actions with filters', () => {
     const allActions = Object.values(ACTION); // all possible actions
-    const actionsWithFilters = component.actionsWithFilters; // use the component's list
+    const actionsWithFilters: readonly string[] = [
+      ACTION.AGENT_ERROR,
+      ACTION.OWN_AGENT_ERROR,
+      ACTION.DELETE_AGENT,
+      ACTION.TASK_COMPLETE,
+      ACTION.DELETE_TASK,
+      ACTION.DELETE_HASHLIST,
+      ACTION.HASHLIST_ALL_CRACKED,
+      ACTION.HASHLIST_CRACKED_HASH,
+      ACTION.USER_DELETED,
+      ACTION.USER_LOGIN_FAILED
+    ];
 
     for (const action of allActions) {
       const shouldShow = actionsWithFilters.includes(action);
@@ -412,7 +507,7 @@ describe('NewNotificationComponent', () => {
       const actionFilterDe = fixture.debugElement.query(By.css('[data-testid="select-action-filter"]'));
 
       if (shouldShow) {
-        expect(actionFilterDe).toBeTruthy();
+        expect(actionFilterDe).not.toBeNull();
       } else {
         expect(actionFilterDe).toBeNull();
       }
@@ -466,9 +561,10 @@ describe('NewNotificationComponent', () => {
 
     const options = await getOptions(action);
 
-    for (let i = 0; i < options.length; i++) {
+    expect(await options[0].getText()).toBe('All');
+    for (let i = 1; i < options.length; i++) {
       const option = await options[i].getText();
-      expect(option).toBe((agentValues.data! as TJsonApiData[])[i].attributes!['agentName']);
+      expect(option).toBe((agentValues.data! as TJsonApiData[])[i - 1].attributes!['agentName']);
     }
   };
 
@@ -479,9 +575,10 @@ describe('NewNotificationComponent', () => {
 
     const options = await getOptions(action);
 
-    for (let i = 0; i < options.length; i++) {
+    expect(await options[0].getText()).toBe('All');
+    for (let i = 1; i < options.length; i++) {
       const option = await options[i].getText();
-      expect(option).toBe((taskValues.data! as TJsonApiData[])[i].attributes!['taskName']);
+      expect(option).toBe((taskValues.data! as TJsonApiData[])[i - 1].attributes!['taskName']);
     }
   };
 
@@ -492,9 +589,10 @@ describe('NewNotificationComponent', () => {
 
     const options = await getOptions(action);
 
-    for (let i = 0; i < options.length; i++) {
+    expect(await options[0].getText()).toBe('All');
+    for (let i = 1; i < options.length; i++) {
       const option = await options[i].getText();
-      expect(option).toBe((hashlistValues.data! as TJsonApiData[])[i].attributes!['name']);
+      expect(option).toBe((hashlistValues.data! as TJsonApiData[])[i - 1].attributes!['name']);
     }
   };
 
@@ -505,9 +603,10 @@ describe('NewNotificationComponent', () => {
 
     const options = await getOptions(action);
 
-    for (let i = 0; i < options.length; i++) {
+    expect(await options[0].getText()).toBe('All');
+    for (let i = 1; i < options.length; i++) {
       const option = await options[i].getText();
-      expect(option).toBe((userValues.data! as TJsonApiData[])[i].attributes!['name']);
+      expect(option).toBe((userValues.data! as TJsonApiData[])[i - 1].attributes!['name']);
     }
   };
 });
