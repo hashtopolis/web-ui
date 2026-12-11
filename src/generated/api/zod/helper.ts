@@ -163,6 +163,39 @@ export const zGetGlobalConfigHelperApiResponse = z.object({
   data: z.array(zConfigResourceObject)
 });
 
+export const zGetNotificationActionsHelperApiResponse = z.object({
+  jsonapi: z.object({
+    version: z.string().default('1.1'),
+    ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
+  }),
+  meta: z.object({
+    actions: z.array(
+      z.object({
+        action: z.string(),
+        objectType: z.enum(['Hashlist', 'Agent', 'User', 'Task', 'NONE']),
+        requiredPermission: z.array(z.string()),
+        allowed: z.boolean()
+      })
+    )
+  }),
+  data: z.array(z.record(z.string(), z.unknown())).max(0)
+});
+
+export const zGetNotificationChannelsHelperApiResponse = z.object({
+  jsonapi: z.object({
+    version: z.string().default('1.1'),
+    ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
+  }),
+  meta: z.object({
+    channels: z.array(
+      z.object({
+        name: z.string()
+      })
+    )
+  }),
+  data: z.array(z.record(z.string(), z.unknown())).max(0)
+});
+
 export const zGetUserPermissionHelperApiResponse = z.object({
   jsonapi: z.object({
     version: z.string().default('1.1'),
@@ -639,6 +672,16 @@ export const zGetGetFileQuery = z.object({
  * successful operation
  */
 export const zGetGetGlobalConfigResponse = zGetGlobalConfigHelperApiResponse;
+
+/**
+ * successful operation
+ */
+export const zGetGetNotificationActionsResponse = zGetNotificationActionsHelperApiResponse;
+
+/**
+ * successful operation
+ */
+export const zGetGetNotificationChannelsResponse = zGetNotificationChannelsHelperApiResponse;
 
 export const zGetGetTaskProgressImageQuery = z.object({
   supertask: z

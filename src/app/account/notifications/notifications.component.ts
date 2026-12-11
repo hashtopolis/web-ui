@@ -4,7 +4,7 @@ import { NotificationsRoleService } from '@services/roles/config/notifications-r
 import { AutoTitleService } from '@services/shared/autotitle.service';
 
 export interface Filter {
-  id: number;
+  id: number | string;
   name: string;
 }
 
@@ -15,8 +15,8 @@ export interface Filter {
   standalone: false
 })
 export class NotificationsComponent {
-  private titleService = inject(AutoTitleService);
-  private roleService = inject(NotificationsRoleService);
+  private readonly titleService = inject(AutoTitleService);
+  private readonly roleService = inject(NotificationsRoleService);
 
   protected showCreateButton: boolean = true;
 

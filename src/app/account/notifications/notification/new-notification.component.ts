@@ -1,4 +1,5 @@
 import { zAgentListResponse, zHashlistListResponse, zTaskListResponse, zUserListResponse } from '@generated/api/zod';
+import { forkJoin } from 'rxjs';
 
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,20 +15,11 @@ import { JUser } from '@models/user.model';
 import { JsonAPISerializer } from '@services/api/serializer-service';
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
-import { NotificationsRoleService } from '@services/roles/config/notifications-role.service';
+import { NotificationAction, NotificationOptionsService } from '@services/notifications/notification-options.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
 
 import { Filter } from '@src/app/account/notifications/notifications.component';
-import {
-  ACTION,
-  AGENT_ACTIONS,
-  HASHLIST_ACTIONS,
-  LOG_ACTIONS,
-  NOTIFARRAY,
-  TASK_ACTIONS,
-  USER_ACTIONS
-} from '@src/app/core/_constants/notifications.config';
 
 export interface NewNotificationForm {
   action: FormControl<string>;
@@ -44,12 +36,12 @@ export interface NewNotificationForm {
   standalone: false
 })
 export class NewNotificationComponent implements OnInit {
-  private titleService = inject(AutoTitleService);
-  private alert = inject(AlertService);
-  private gs = inject(GlobalService);
-  private router = inject(Router);
-  private roleService = inject(NotificationsRoleService);
-  private destroyRef = inject(DestroyRef);
+  private readonly titleService = inject(AutoTitleService);
+  private readonly alert = inject(AlertService);
+  private readonly gs = inject(GlobalService);
+  private readonly router = inject(Router);
+  private readonly options = inject(NotificationOptionsService);
+  private readonly destroyRef = inject(DestroyRef);
 
   static readonly SUBMITLABEL = 'Save Notification';
   static readonly SUBTITLE = 'Create Notification';
@@ -63,41 +55,18 @@ export class NewNotificationComponent implements OnInit {
   actionFilterIsRequired = false;
   allowedActions: Array<{ id: string; name: string }> = [];
 
-  maxResults: string | number;
-  notifications = NOTIFARRAY.map((notif) => ({ id: notif, name: notif }));
+  notifications: Array<{ id: string; name: string }> = [];
+  actions: NotificationAction[] = [];
+  optionsLoading = true;
+  optionsFailed = false;
   submitLabel = NewNotificationComponent.SUBMITLABEL;
   subTitle = NewNotificationComponent.SUBTITLE;
-  actionToServiceMap: Record<string, { URL: string; RESOURCE: string } | null> = {
-    [ACTION.AGENT_ERROR]: SERV.AGENTS,
-    [ACTION.OWN_AGENT_ERROR]: SERV.AGENTS,
-    [ACTION.DELETE_AGENT]: SERV.AGENTS,
-    [ACTION.NEW_TASK]: SERV.TASKS,
-    [ACTION.TASK_COMPLETE]: SERV.TASKS,
-    [ACTION.DELETE_TASK]: SERV.TASKS,
-    [ACTION.NEW_HASHLIST]: null,
-    [ACTION.DELETE_HASHLIST]: SERV.HASHLISTS,
-    [ACTION.HASHLIST_ALL_CRACKED]: SERV.HASHLISTS,
-    [ACTION.HASHLIST_CRACKED_HASH]: SERV.HASHLISTS,
-    [ACTION.USER_CREATED]: SERV.USERS,
-    [ACTION.USER_DELETED]: SERV.USERS,
-    [ACTION.USER_LOGIN_FAILED]: SERV.USERS,
-    [ACTION.LOG_WARN]: null,
-    [ACTION.LOG_FATAL]: null,
-    [ACTION.LOG_ERROR]: null
+  private readonly objectServices = {
+    Agent: SERV.AGENTS,
+    Task: SERV.TASKS,
+    Hashlist: SERV.HASHLISTS,
+    User: SERV.USERS
   };
-
-  actionsWithFilters: readonly string[] = [
-    ACTION.AGENT_ERROR,
-    ACTION.OWN_AGENT_ERROR,
-    ACTION.DELETE_AGENT,
-    ACTION.TASK_COMPLETE,
-    ACTION.DELETE_TASK,
-    ACTION.DELETE_HASHLIST,
-    ACTION.HASHLIST_ALL_CRACKED,
-    ACTION.HASHLIST_CRACKED_HASH,
-    ACTION.USER_DELETED,
-    ACTION.USER_LOGIN_FAILED
-  ];
 
   constructor() {
     this.titleService.set(['New Notification']);
@@ -107,8 +76,24 @@ export class NewNotificationComponent implements OnInit {
    * Initializes the form for creating a new notification.
    */
   ngOnInit(): void {
-    this.buildAllowedActions();
     this.createForm();
+    forkJoin({ actions: this.options.getActions(), channels: this.options.getChannels() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ actions, channels }) => {
+          this.actions = actions;
+          this.allowedActions = actions
+            .filter((action) => action.allowed)
+            .map(({ action }) => ({ id: action, name: action }));
+          this.notifications = channels.map((name) => ({ id: name, name }));
+          this.optionsLoading = false;
+        },
+        error: () => {
+          this.optionsLoading = false;
+          this.optionsFailed = true;
+          this.alert.showErrorMessage('Could not load notification options');
+        }
+      });
   }
 
   /**
@@ -119,7 +104,7 @@ export class NewNotificationComponent implements OnInit {
     this.form = new FormGroup<NewNotificationForm>({
       action: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
       actionFilter: new FormControl<string>('', { nonNullable: true }),
-      notification: new FormControl<string>('ChatBot', { nonNullable: true, validators: [Validators.required] }),
+      notification: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
       receiver: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
       isActive: new FormControl<boolean>(true, { nonNullable: true })
     });
@@ -137,19 +122,15 @@ export class NewNotificationComponent implements OnInit {
    * @param {string} action - The selected action.
    */
   changeAction(action: string): void {
-    // only enable filter if action requires it
-    if (!this.actionsWithFilters.includes(action)) {
-      this.active = false;
-      this.filters = [];
-      this.actionFilterIsRequired = false;
-      this.resetActionFilter();
-      return;
-    }
-
-    const path = this.actionToServiceMap[action];
+    this.resetActionFilter();
+    this.filters = [];
+    const objectType = this.actions.find((item) => item.action === action)?.objectType;
+    const path = objectType && objectType !== 'NONE' ? this.objectServices[objectType] : null;
     if (path) {
       this.active = true;
       this.actionFilterIsRequired = true;
+      this.form.controls.actionFilter.setValue('ALL');
+      this.filters = [{ id: 'ALL', name: 'All' }];
 
       // set required validator now that control is visible
       const ctrl = this.form.controls.actionFilter;
@@ -176,7 +157,9 @@ export class NewNotificationComponent implements OnInit {
             _filters = hashlists.map((h) => ({ id: h.id, name: h.name }));
           }
 
-          this.filters = _filters;
+          if (this.form.controls.action.value === action) {
+            this.filters = [{ id: 'ALL', name: 'All' }, ..._filters];
+          }
         });
     } else {
       this.active = false;
@@ -196,15 +179,6 @@ export class NewNotificationComponent implements OnInit {
   }
 
   /**
-   * Checks if the form for creating a new notification is valid.
-   *
-   * @returns {boolean} True if the form is valid; otherwise, false.
-   */
-  formIsValid(): boolean {
-    return this.form.valid;
-  }
-
-  /**
    * Submits the form to create a new notification.
    * Sends a request to the server and navigates on success.
    */
@@ -212,7 +186,7 @@ export class NewNotificationComponent implements OnInit {
     this.form.patchValue({
       actionFilter: String(this.form.controls.actionFilter.value)
     });
-    if (this.form.valid) {
+    if (this.form.valid && !this.optionsLoading && !this.optionsFailed) {
       this.isCreatingLoading = true;
       this.gs
         .create(SERV.NOTIFICATIONS, this.form.value)
@@ -221,7 +195,7 @@ export class NewNotificationComponent implements OnInit {
           next: () => {
             this.alert.showSuccessMessage('New Notification created');
             this.isCreatingLoading = false;
-            this.router.navigate(['/account/notifications']);
+            void this.router.navigate(['/account/notifications']);
           },
           error: (err) => {
             console.error('Error creating new notification', err);
@@ -231,28 +205,6 @@ export class NewNotificationComponent implements OnInit {
     } else {
       this.form.markAllAsTouched();
       this.form.updateValueAndValidity();
-    }
-  }
-
-  /**
-   * Build action drop down entries depending on user roles
-   * @private
-   */
-  private buildAllowedActions(): void {
-    if (this.roleService.hasRole('createAgentNotification')) {
-      this.allowedActions.push(...AGENT_ACTIONS.map((action) => ({ id: action, name: action })));
-    }
-    if (this.roleService.hasRole('createTaskNotification')) {
-      this.allowedActions.push(...TASK_ACTIONS.map((action) => ({ id: action, name: action })));
-    }
-    if (this.roleService.hasRole('createHashListNotification')) {
-      this.allowedActions.push(...HASHLIST_ACTIONS.map((action) => ({ id: action, name: action })));
-    }
-    if (this.roleService.hasRole('createUserNotification')) {
-      this.allowedActions.push(...USER_ACTIONS.map((action) => ({ id: action, name: action })));
-    }
-    if (this.roleService.hasRole('createLogNotification')) {
-      this.allowedActions.push(...LOG_ACTIONS.map((action) => ({ id: action, name: action })));
     }
   }
 }

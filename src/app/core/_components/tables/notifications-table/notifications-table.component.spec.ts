@@ -1,5 +1,4 @@
-import { ACTION } from '@constants/notifications.config';
-import { firstValueFrom, of } from 'rxjs';
+import { defer, firstValueFrom, of, throwError } from 'rxjs';
 import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -13,6 +12,7 @@ import { JNotification } from '@models/notification.model';
 
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
+import { NotificationOptionsService } from '@services/notifications/notification-options.service';
 import { AlertService } from '@services/shared/alert.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
@@ -46,6 +46,7 @@ describe('NotificationsTableComponent', () => {
   let fixture: ComponentFixture<TestNotificationsTableComponent>;
   let mockExportService: MockedObject<ExportService>;
   let mockHTTable: MockedObject<HTTableComponent<BaseModel>>;
+  let mockOptions: MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
 
   beforeEach(async () => {
     mockExportService = {
@@ -55,12 +56,21 @@ describe('NotificationsTableComponent', () => {
       reload: vi.fn().mockName('HTTableComponent.reload')
     } as MockedObject<HTTableComponent<BaseModel>>;
 
+    mockOptions = {
+      getActions: vi
+        .fn()
+        .mockName('NotificationOptionsService.getActions')
+        .mockReturnValue(of([{ action: 'newAgent', objectType: 'Agent', allowed: true, requiredPermission: [] }])),
+      getChannels: vi.fn().mockName('NotificationOptionsService.getChannels').mockReturnValue(of([]))
+    } as MockedObject<Pick<NotificationOptionsService, 'getActions' | 'getChannels'>>;
+
     await TestBed.configureTestingModule({
       declarations: [TestNotificationsTableComponent],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ExportService, useValue: mockExportService }
+        { provide: ExportService, useValue: mockExportService },
+        { provide: NotificationOptionsService, useValue: mockOptions }
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA]
     }).compileComponents();
@@ -72,7 +82,57 @@ describe('NotificationsTableComponent', () => {
   });
 
   it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(component).toBeInstanceOf(NotificationsTableComponent);
+  });
+
+  it('links object-scoped actions using server metadata', async () => {
+    const column = component.tableColumns.find((item) => item.dataKey === 'appliedTo')!;
+    const notification: JNotification = {
+      id: 1,
+      type: 'notificationSetting',
+      action: 'newAgent',
+      objectId: 7,
+      isActive: true,
+      notification: 'Email',
+      receiver: 'test@example.com',
+      userId: 1
+    };
+    const result = column.routerLink!(notification);
+    await expect(firstValueFrom(result)).resolves.toStrictEqual([
+      { label: 'Agent: 7', routerLink: ['/agents', 'show-agents', 7, 'edit'] }
+    ]);
+  });
+
+  it('keeps the plain object id without requesting the actions again when the helper fails', async () => {
+    let requests = 0;
+    mockOptions.getActions.mockReturnValue(
+      defer(() => {
+        requests++;
+        return throwError(() => new Error('helper failed'));
+      })
+    );
+
+    const failingFixture = TestBed.createComponent(TestNotificationsTableComponent);
+    failingFixture.detectChanges();
+    const column = failingFixture.componentInstance.tableColumns.find((item) => item.dataKey === 'appliedTo')!;
+    const notification: JNotification = {
+      id: 1,
+      type: 'notificationSetting',
+      action: 'newAgent',
+      objectId: 7,
+      isActive: true,
+      notification: 'Email',
+      receiver: 'test@example.com',
+      userId: 1
+    };
+
+    // The link cell builds a new observable on every check, so a second call models the re-check after the fallback.
+    const first = await firstValueFrom(column.routerLink!(notification));
+    const second = await firstValueFrom(column.routerLink!(notification));
+
+    expect(first).toStrictEqual([{ label: '7', routerLink: null }]);
+    expect(second).toStrictEqual(first);
+    expect(requests).toBe(1);
   });
 
   describe('table columns', () => {
@@ -105,7 +165,7 @@ describe('NotificationsTableComponent', () => {
       component.exportActionClicked(event);
 
       const expectedColumns = component.tableColumns.filter((col: HTTableColumn) => [0, 1].includes(col.id));
-      expect(mockExportService.handleExportAction).toHaveBeenCalledWith(
+      expect(mockExportService.handleExportAction).toHaveBeenCalledExactlyOnceWith(
         event,
         expectedColumns,
         NotificationsTableColumnLabel,
@@ -146,7 +206,20 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: GlobalService, useValue: api },
-        { provide: AlertService, useValue: { showSuccessMessage: success } }
+        { provide: AlertService, useValue: { showSuccessMessage: success } },
+        {
+          provide: NotificationOptionsService,
+          useValue: {
+            getActions: () =>
+              of([
+                { action: 'agentError', objectType: 'Agent', allowed: true, requiredPermission: [] },
+                { action: 'taskComplete', objectType: 'Task', allowed: true, requiredPermission: [] },
+                { action: 'hashlistAllCracked', objectType: 'Hashlist', allowed: true, requiredPermission: [] },
+                { action: 'userDeleted', objectType: 'User', allowed: true, requiredPermission: [] }
+              ]),
+            getChannels: () => of([])
+          }
+        }
       ]
     }).overrideTemplate(NotificationsTableComponent, '');
     fixture = TestBed.createComponent(NotificationsTableComponent);
@@ -287,10 +360,10 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
   });
 
   it.each([
-    [ACTION.AGENT_ERROR, 'Agent: 23', ['/agents', 'show-agents', 23, 'edit']],
-    [ACTION.TASK_COMPLETE, 'Task: 23', ['/tasks', 'show-tasks', 23, 'edit']],
-    [ACTION.HASHLIST_ALL_CRACKED, 'Hashlist: 23', ['/hashlists', 'hashlist', 23, 'edit']],
-    [ACTION.USER_CREATED, 'User: 23', ['/users', 23, 'edit']]
+    ['agentError', 'Agent: 23', ['/agents', 'show-agents', 23, 'edit']],
+    ['taskComplete', 'Task: 23', ['/tasks', 'show-tasks', 23, 'edit']],
+    ['hashlistAllCracked', 'Hashlist: 23', ['/hashlists', 'hashlist', 23, 'edit']],
+    ['userDeleted', 'User: 23', ['/users', 23, 'edit']]
   ] as const)('links %s to the affected record', async (action, label, route) => {
     const notification = { ...row, action };
 

@@ -1,12 +1,13 @@
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { JNotification } from '@models/notification.model';
 
 import { NotificationsContextMenuService } from '@services/context-menu/notifications-menu.service';
 import { SERV } from '@services/main.config';
+import { NotificationOptionsService } from '@services/notifications/notification-options.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
@@ -22,7 +23,6 @@ import { DialogData } from '@components/tables/table-dialog/table-dialog.model';
 
 import { NotificationsDataSource } from '@datasources/notifications.datasource';
 
-import { ACTION } from '@src/app/core/_constants/notifications.config';
 import { FilterType } from '@src/app/core/_models/request-params.model';
 
 @Component({
@@ -32,6 +32,17 @@ import { FilterType } from '@src/app/core/_models/request-params.model';
   standalone: false
 })
 export class NotificationsTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
+  private readonly notificationOptions = inject(NotificationOptionsService);
+
+  /**
+   * Cached for the component's lifetime, a failure included: the link cell resubscribes on every check, and a
+   * failed helper request would otherwise be retried on each of them.
+   */
+  private readonly actions$ = this.notificationOptions.getActions().pipe(
+    catchError(() => of([])),
+    shareReplay(1)
+  );
+
   tableColumns: HTTableColumn[] = [];
   dataSource: NotificationsDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -59,7 +70,6 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
         operator: FilterType.ICONTAINS,
         parent: selectedColumn.parent
       });
-      return;
     } else {
       this.dataSource.loadAll(); // Reload all data if input is empty
     }
@@ -131,7 +141,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
-        if (result && result.action) {
+        if (result?.action) {
           switch (result.action) {
             case BulkActionMenuAction.ACTIVATE:
               this.bulkActionActivate(result.data, true);
@@ -153,8 +163,8 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
   // --- Action functions ---
 
   exportActionClicked(event: ActionMenuEvent<JNotification[]>): void {
-    const visibleColumnIds = this.table.displayedColumns.map(Number);
-    const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.includes(col.id));
+    const visibleColumnIds = new Set(this.table.displayedColumns.map(Number));
+    const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.has(col.id));
     this.exportService.handleExportAction<JNotification>(
       event,
       visibleColumns,
@@ -272,52 +282,23 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
   }
 
   private renderAppliedToLink(notification: JNotification): Observable<HTTableRouterLink[]> {
-    const links: HTTableRouterLink[] = [];
-
     if (!notification.objectId) {
-      // Plain text placeholder, no link
-      links.push({ label: 'N/A', routerLink: null });
-      return of(links);
+      return of([{ label: 'N/A', routerLink: null }]);
     }
 
-    switch (notification.action) {
-      case ACTION.AGENT_ERROR:
-      case ACTION.OWN_AGENT_ERROR:
-      case ACTION.DELETE_AGENT:
-        links.push({
-          label: `Agent: ${notification.objectId}`,
-          routerLink: ['/agents', 'show-agents', notification.objectId, 'edit']
-        });
-        break;
-
-      case ACTION.NEW_TASK:
-      case ACTION.TASK_COMPLETE:
-      case ACTION.DELETE_TASK:
-        links.push({
-          label: `Task: ${notification.objectId}`,
-          routerLink: ['/tasks', 'show-tasks', notification.objectId, 'edit']
-        });
-        break;
-
-      case ACTION.DELETE_HASHLIST:
-      case ACTION.HASHLIST_ALL_CRACKED:
-      case ACTION.HASHLIST_CRACKED_HASH:
-        links.push({
-          label: `Hashlist: ${notification.objectId}`,
-          routerLink: ['/hashlists', 'hashlist', notification.objectId, 'edit']
-        });
-        break;
-
-      case ACTION.USER_CREATED:
-      case ACTION.USER_DELETED:
-      case ACTION.USER_LOGIN_FAILED:
-        links.push({
-          label: `User: ${notification.objectId}`,
-          routerLink: ['/users', notification.objectId, 'edit']
-        });
-        break;
-    }
-
-    return of(links);
+    return this.actions$.pipe(
+      map((actions) => {
+        const objectType = actions.find((action) => action.action === notification.action)?.objectType;
+        const id = notification.objectId!;
+        const routes: Record<string, Array<string | number>> = {
+          Agent: ['/agents', 'show-agents', id, 'edit'],
+          Task: ['/tasks', 'show-tasks', id, 'edit'],
+          Hashlist: ['/hashlists', 'hashlist', id, 'edit'],
+          User: ['/users', id, 'edit']
+        };
+        const route = objectType && routes[objectType];
+        return [{ label: objectType && route ? `${objectType}: ${id}` : String(id), routerLink: route || null }];
+      })
+    );
   }
 }

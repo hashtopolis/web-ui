@@ -38,7 +38,7 @@
         <button-submit name="Cancel" [disabled]="false" type="cancel"></button-submit>
         <button-submit
           [name]="submitLabel"
-          [disabled]="false"
+          [disabled]="optionsLoading || optionsFailed"
           [loading]="isCreatingLoading"
           data-testid="button-create"
         ></button-submit>
