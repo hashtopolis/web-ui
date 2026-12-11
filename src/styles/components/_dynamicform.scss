@@ -32,3 +32,11 @@
   min-width: 0;
   display: block;
 }
+
+// A checkbox label has the box beside it rather than a field below it, so it wraps instead of
+// truncating like the field labels above.
+.custom-form__checkbox .field-stack__label-text {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+}

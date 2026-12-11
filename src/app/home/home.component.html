@@ -9,7 +9,7 @@
     <div class="text-sm font-medium text-subtle-foreground italic" [attr.data-testid]="testid">No permission</div>
   </ng-template>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+  <div class="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-md">
     <mat-card appearance="outlined" class="metric-card cursor-pointer" [routerLink]="['/agents/show-agents']">
       <mat-card-content>
         <div class="flex items-center gap-sm">

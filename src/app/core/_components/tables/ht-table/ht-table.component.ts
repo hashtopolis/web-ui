@@ -21,6 +21,7 @@ import { MatCheckboxChange } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatSort, SortDirection } from '@angular/material/sort';
+import { MatTable } from '@angular/material/table';
 
 import { BaseModel } from '@models/base.model';
 import { Sorting, TableSettingsKey } from '@models/config-ui.model';
@@ -238,6 +239,9 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   @ViewChild('bulkMenu') bulkMenu: BulkActionMenuComponent;
 
+  /** The rendered table, to re-measure its sticky columns on resize. */
+  @ViewChild(MatTable) matTable?: MatTable<T>;
+
   /** Horizontal-scroll container holding the table (native scrollbar hidden). */
   @ViewChild('tableScroll') tableScroll?: ElementRef<HTMLElement>;
 
@@ -383,7 +387,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     if (!scroll || !this.stickyLeadingEnabled || typeof ResizeObserver === 'undefined') {
       return;
     }
-    this.tableResizeObserver = new ResizeObserver(() => this.updateHorizontalScroll());
+    this.tableResizeObserver = new ResizeObserver(() => this.onTableResize());
     this.tableResizeObserver.observe(scroll);
     const table = scroll.querySelector('table');
     if (table) {
@@ -394,6 +398,16 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     if (bar) {
       this.tableResizeObserver.observe(bar);
     }
+    this.updateHorizontalScroll();
+  }
+
+  /**
+   * The table measures its sticky columns only when it renders rows, so after a resize their
+   * offsets would stay stale (a gap or overlap) until the next data reload. Re-measure them
+   * first, as the scrollbar is positioned from the sticky edges.
+   */
+  private onTableResize(): void {
+    this.matTable?.updateStickyColumnStyles();
     this.updateHorizontalScroll();
   }
 

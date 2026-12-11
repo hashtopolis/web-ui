@@ -59,7 +59,7 @@
       </mat-card>
 
       <!-- Stat tiles -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
+      <div class="grid grid-cols-1 @xl:grid-cols-2 @4xl:grid-cols-4 gap-md">
         <mat-card appearance="outlined" class="metric-card">
           <mat-card-content>
             <div class="flex items-center gap-sm">
@@ -135,7 +135,7 @@
         </mat-card>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-md">
+      <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-md">
         <!-- Keyspace -->
         <mat-card appearance="outlined" class="min-w-0">
           <mat-card-content>
@@ -290,7 +290,7 @@
             <mat-button-toggle value="agent">As the agent runs it</mat-button-toggle>
           </mat-button-toggle-group>
 
-          <div class="flex flex-col sm:flex-row items-start gap-sm p-md rounded-md bg-well border border-border">
+          <div class="flex flex-col @xl:flex-row items-start gap-sm p-md rounded-md bg-well border border-border">
             <pre
               class="flex-1 min-w-0 m-0 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground"
               data-testid="chunk-command"

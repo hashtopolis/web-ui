@@ -1,4 +1,5 @@
 body {
+  margin: 0;
   font-family: var(--font-body);
   color: var(--foreground);
   background: var(--background);
@@ -65,11 +66,7 @@ h2 .mat-icon {
   top: var(--space-2xs);
 }
 
-.xsmall,
-.small,
-.medium,
-.large,
-.xlarge {
+.app-shell {
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 81px);

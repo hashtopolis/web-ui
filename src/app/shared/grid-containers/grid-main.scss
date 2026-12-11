@@ -1,5 +1,6 @@
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 /* When the host is told to fill its container (e.g. `h-full` in an equal-height
@@ -9,7 +10,5 @@
 }
 
 :host(.grid-main--narrow) {
-  @media (min-width: 768px) {
-    max-width: calc(50% - var(--space-xs));
-  }
+  max-width: var(--measure-form);
 }

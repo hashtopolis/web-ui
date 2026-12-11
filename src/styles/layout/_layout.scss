@@ -1,20 +1,49 @@
-body.full-width-layout {
-  .large,
-  .xlarge,
-  .small,
-  .xsmall,
-  .medium {
-    width: 100%;
-  }
+:root {
+  --page-max: 2560px;
+  --page-gutter: clamp(16px, 2.5vw, 40px);
+  --measure-form: 760px;
+  --measure-split: 1920px;
 }
 
-body.fixed-width-layout {
-  .large,
-  .xlarge,
-  .small,
-  .xsmall,
-  .medium {
-    max-width: 1500px;
-    margin: 0 auto;
-  }
+// One frame for header and content: centred, capped at --page-max, with a real side gutter.
+.app-shell main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+  container-type: inline-size;
+}
+
+// Width tiers. Blocks without a tier use the whole frame.
+.tier-form,
+grid-main.grid-main--narrow {
+  max-width: var(--measure-form);
+}
+
+.tier-split {
+  max-width: var(--measure-split);
+}
+
+// A page is as wide as its widest block: if every block is form-sized, the whole page (title
+// included) becomes a centred form column; if the widest is split-sized, a centred split column.
+// Headings and button rows fit any width, so they never widen a page.
+.page-shell {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.page-shell:not(
+  :has(
+    > .page-shell__body
+      > :not(.tier-form, .tier-split, .tier-any, grid-main.grid-main--narrow, app-page-subtitle, grid-buttons)
+  )
+) {
+  max-width: var(--measure-split);
+}
+
+.page-shell:not(
+  :has(> .page-shell__body > :not(.tier-form, .tier-any, grid-main.grid-main--narrow, app-page-subtitle, grid-buttons))
+) {
+  max-width: var(--measure-form);
 }
