@@ -94,6 +94,7 @@ export type ConfigResourceObject = {
 export type ConfigPatch = {
   data: {
     type: 'config';
+    id: number;
     attributes: {
       item?: string;
       value?: string;
@@ -462,13 +463,6 @@ export type ConfigCountResponse = {
   }>;
 };
 
-export type ConfigRelationConfigSection = {
-  data: {
-    type: 'configSection';
-    id: number;
-  };
-};
-
 export type ConfigRelationConfigSectionGetResponse = {
   data: {
     type: 'configSection';
@@ -511,14 +505,21 @@ export type GetConfigsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: configSection
      */
     include?: Array<'configSection'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: config: valueBoundaries
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
      */
     aggregate?: {
-      [key: string]: string;
+      /**
+       * Comma separated, any of: valueBoundaries
+       */
+      config?: string;
     };
   };
   url: '/api/v2/ui/configs';
@@ -640,7 +641,12 @@ export type GetConfigsByIdConfigSectionData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options:
+     */
+    include?: Array<string>;
+  };
   url: '/api/v2/ui/configs/{id}/configSection';
 };
 
@@ -717,51 +723,6 @@ export type GetConfigsByIdRelationshipsConfigSectionResponses = {
 export type GetConfigsByIdRelationshipsConfigSectionResponse =
   GetConfigsByIdRelationshipsConfigSectionResponses[keyof GetConfigsByIdRelationshipsConfigSectionResponses];
 
-export type PatchConfigsByIdRelationshipsConfigSectionData = {
-  body: ConfigRelationConfigSection;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/configs/{id}/relationships/configSection';
-};
-
-export type PatchConfigsByIdRelationshipsConfigSectionErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchConfigsByIdRelationshipsConfigSectionError =
-  PatchConfigsByIdRelationshipsConfigSectionErrors[keyof PatchConfigsByIdRelationshipsConfigSectionErrors];
-
-export type PatchConfigsByIdRelationshipsConfigSectionResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchConfigsByIdRelationshipsConfigSectionResponse =
-  PatchConfigsByIdRelationshipsConfigSectionResponses[keyof PatchConfigsByIdRelationshipsConfigSectionResponses];
-
 export type GetConfigsByIdData = {
   body?: never;
   path: {
@@ -772,6 +733,15 @@ export type GetConfigsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: configSection
      */
     include?: Array<'configSection'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: valueBoundaries
+       */
+      config?: string;
+    };
   };
   url: '/api/v2/ui/configs/{id}';
 };
@@ -833,7 +803,7 @@ export type PatchConfigsByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

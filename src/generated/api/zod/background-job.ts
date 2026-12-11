@@ -169,13 +169,6 @@ export const zBackgroundJobCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zBackgroundJobRelationUser = z.object({
-  data: z.object({
-    type: z.literal('user'),
-    id: z.int()
-  })
-});
-
 export const zBackgroundJobRelationUserGetResponse = z.object({
   data: z
     .object({
@@ -207,6 +200,7 @@ export const zGetBackgroundJobsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['user'])).optional()
 });
 
@@ -232,6 +226,10 @@ export const zGetBackgroundJobsByIdUserPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetBackgroundJobsByIdUserQuery = z.object({
+  include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
+});
+
 /**
  * successful operation
  */
@@ -248,17 +246,6 @@ export const zGetBackgroundJobsByIdRelationshipsUserPath = z.object({
  * successful operation
  */
 export const zGetBackgroundJobsByIdRelationshipsUserResponse = zBackgroundJobRelationUserGetResponse;
-
-export const zPatchBackgroundJobsByIdRelationshipsUserBody = zBackgroundJobRelationUser;
-
-export const zPatchBackgroundJobsByIdRelationshipsUserPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchBackgroundJobsByIdRelationshipsUserResponse = z.void();
 
 export const zDeleteBackgroundJobsByIdPath = z.object({
   id: z.int()

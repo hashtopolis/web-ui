@@ -72,6 +72,7 @@ export type ChunkResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -86,6 +87,9 @@ export type ChunkResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -101,6 +105,16 @@ export type ChunkResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -185,6 +199,7 @@ export type ChunkListResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -199,6 +214,9 @@ export type ChunkListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -214,6 +232,16 @@ export type ChunkListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -242,25 +270,11 @@ export type ChunkCountResponse = {
   }>;
 };
 
-export type ChunkRelationAgent = {
-  data: {
-    type: 'agent';
-    id: number;
-  };
-};
-
 export type ChunkRelationAgentGetResponse = {
   data: {
     type: 'agent';
     id: number;
   } | null;
-};
-
-export type ChunkRelationTask = {
-  data: {
-    type: 'task';
-    id: number;
-  };
 };
 
 export type ChunkRelationTaskGetResponse = {
@@ -305,9 +319,26 @@ export type GetChunksData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: agent, task
      */
     include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
   };
   url: '/api/v2/ui/chunks';
 };
@@ -387,7 +418,29 @@ export type GetChunksByIdAgentData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
+     */
+    include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime, cracked, currentSpeed, currentChunkId, searched
+       */
+      assignment?: string;
+    };
+  };
   url: '/api/v2/ui/chunks/{id}/agent';
 };
 
@@ -462,57 +515,30 @@ export type GetChunksByIdRelationshipsAgentResponses = {
 export type GetChunksByIdRelationshipsAgentResponse =
   GetChunksByIdRelationshipsAgentResponses[keyof GetChunksByIdRelationshipsAgentResponses];
 
-export type PatchChunksByIdRelationshipsAgentData = {
-  body: ChunkRelationAgent;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/chunks/{id}/relationships/agent';
-};
-
-export type PatchChunksByIdRelationshipsAgentErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchChunksByIdRelationshipsAgentError =
-  PatchChunksByIdRelationshipsAgentErrors[keyof PatchChunksByIdRelationshipsAgentErrors];
-
-export type PatchChunksByIdRelationshipsAgentResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchChunksByIdRelationshipsAgentResponse =
-  PatchChunksByIdRelationshipsAgentResponses[keyof PatchChunksByIdRelationshipsAgentResponses];
-
 export type GetChunksByIdTaskData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
+  };
   url: '/api/v2/ui/chunks/{id}/task';
 };
 
@@ -587,51 +613,6 @@ export type GetChunksByIdRelationshipsTaskResponses = {
 export type GetChunksByIdRelationshipsTaskResponse =
   GetChunksByIdRelationshipsTaskResponses[keyof GetChunksByIdRelationshipsTaskResponses];
 
-export type PatchChunksByIdRelationshipsTaskData = {
-  body: ChunkRelationTask;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/chunks/{id}/relationships/task';
-};
-
-export type PatchChunksByIdRelationshipsTaskErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchChunksByIdRelationshipsTaskError =
-  PatchChunksByIdRelationshipsTaskErrors[keyof PatchChunksByIdRelationshipsTaskErrors];
-
-export type PatchChunksByIdRelationshipsTaskResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchChunksByIdRelationshipsTaskResponse =
-  PatchChunksByIdRelationshipsTaskResponses[keyof PatchChunksByIdRelationshipsTaskResponses];
-
 export type GetChunksByIdData = {
   body?: never;
   path: {
@@ -642,6 +623,19 @@ export type GetChunksByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: agent, task
      */
     include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
   };
   url: '/api/v2/ui/chunks/{id}';
 };

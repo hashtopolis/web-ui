@@ -75,7 +75,17 @@ export const zAgentErrorResponse = z.object({
           chunkSize: z.number(),
           forcePipe: z.boolean(),
           preprocessorId: z.int(),
-          preprocessorCommand: z.string()
+          preprocessorCommand: z.string(),
+          totalAssignedAgents: z.int().optional(),
+          dispatched: z.string().optional(),
+          searched: z.string().optional(),
+          status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+          totalNumberOfChunks: z.int().optional(),
+          currentSpeed: z.int().optional(),
+          estimatedTime: z.int().optional(),
+          cprogress: z.int().optional(),
+          timeSpent: z.int().optional(),
+          cracked: z.int().optional()
         })
       })
     )
@@ -172,7 +182,17 @@ export const zAgentErrorListResponse = z.object({
           chunkSize: z.number(),
           forcePipe: z.boolean(),
           preprocessorId: z.int(),
-          preprocessorCommand: z.string()
+          preprocessorCommand: z.string(),
+          totalAssignedAgents: z.int().optional(),
+          dispatched: z.string().optional(),
+          searched: z.string().optional(),
+          status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+          totalNumberOfChunks: z.int().optional(),
+          currentSpeed: z.int().optional(),
+          estimatedTime: z.int().optional(),
+          cprogress: z.int().optional(),
+          timeSpent: z.int().optional(),
+          cracked: z.int().optional()
         })
       })
     )
@@ -189,13 +209,6 @@ export const zAgentErrorCountResponse = z.object({
     total_count: z.int().optional()
   }),
   data: z.array(z.record(z.string(), z.unknown())).max(0)
-});
-
-export const zAgentErrorRelationTask = z.object({
-  data: z.object({
-    type: z.literal('task'),
-    id: z.int()
-  })
 });
 
 export const zAgentErrorRelationTaskGetResponse = z.object({
@@ -229,7 +242,18 @@ export const zGetAgenterrorsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['task'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['task'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -254,6 +278,26 @@ export const zGetAgenterrorsByIdTaskPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetAgenterrorsByIdTaskQuery = z.object({
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -270,17 +314,6 @@ export const zGetAgenterrorsByIdRelationshipsTaskPath = z.object({
  * successful operation
  */
 export const zGetAgenterrorsByIdRelationshipsTaskResponse = zAgentErrorRelationTaskGetResponse;
-
-export const zPatchAgenterrorsByIdRelationshipsTaskBody = zAgentErrorRelationTask;
-
-export const zPatchAgenterrorsByIdRelationshipsTaskPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchAgenterrorsByIdRelationshipsTaskResponse = z.void();
 
 export const zDeleteAgenterrorsByIdPath = z.object({
   id: z.int()
@@ -299,7 +332,17 @@ export const zGetAgenterrorsByIdPath = z.object({
 });
 
 export const zGetAgenterrorsByIdQuery = z.object({
-  include: z.array(z.enum(['task'])).optional()
+  include: z.array(z.enum(['task'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**

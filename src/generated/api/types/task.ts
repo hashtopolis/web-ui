@@ -18,6 +18,9 @@ export type TaskResourceObject = {
     keyspaceProgress: number;
     priority: number;
     maxAgents: number;
+    /**
+     * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+     */
     color: string | null;
     isSmall: boolean;
     isCpuTask: boolean;
@@ -123,6 +126,9 @@ export type TaskCreate = {
       statusTimer: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+       */
       color?: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -130,7 +136,7 @@ export type TaskCreate = {
       skipKeyspace: number;
       crackerBinaryId: number;
       crackerBinaryTypeId?: number | null;
-      isArchived: boolean;
+      isArchived?: boolean;
       notes: string;
       staticChunks: number;
       chunkSize: number;
@@ -144,6 +150,7 @@ export type TaskCreate = {
 export type TaskPatch = {
   data: {
     type: 'task';
+    id: number;
     attributes: {
       attackCmd?: string;
       chunkTime?: number;
@@ -209,6 +216,9 @@ export type TaskResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -328,6 +338,9 @@ export type TaskResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Only such crackers are supported, so it is always true; a value sent on creation is ignored.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -338,6 +351,9 @@ export type TaskResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -370,6 +386,7 @@ export type TaskResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -418,6 +435,9 @@ export type TaskPostPatchResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -537,6 +557,9 @@ export type TaskPostPatchResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Only such crackers are supported, so it is always true; a value sent on creation is ignored.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -547,6 +570,9 @@ export type TaskPostPatchResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -579,6 +605,7 @@ export type TaskPostPatchResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -636,6 +663,9 @@ export type TaskListResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -755,6 +785,9 @@ export type TaskListResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Only such crackers are supported, so it is always true; a value sent on creation is ignored.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -765,6 +798,9 @@ export type TaskListResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -797,6 +833,7 @@ export type TaskListResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -848,13 +885,6 @@ export type TaskCountResponse = {
   }>;
 };
 
-export type TaskRelationCrackerBinary = {
-  data: {
-    type: 'crackerBinary';
-    id: number;
-  };
-};
-
 export type TaskRelationCrackerBinaryGetResponse = {
   data: {
     type: 'crackerBinary';
@@ -862,25 +892,11 @@ export type TaskRelationCrackerBinaryGetResponse = {
   } | null;
 };
 
-export type TaskRelationCrackerBinaryType = {
-  data: {
-    type: 'crackerBinaryType';
-    id: number;
-  };
-};
-
 export type TaskRelationCrackerBinaryTypeGetResponse = {
   data: {
     type: 'crackerBinaryType';
     id: number;
   } | null;
-};
-
-export type TaskRelationHashlist = {
-  data: {
-    type: 'hashlist';
-    id: number;
-  };
 };
 
 export type TaskRelationHashlistGetResponse = {
@@ -1004,14 +1020,25 @@ export type GetTasksData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
      */
     include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: task: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
      */
     aggregate?: {
-      [key: string]: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
     };
   };
   url: '/api/v2/ui/tasks';
@@ -1170,7 +1197,21 @@ export type GetTasksByIdCrackerBinaryData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinaryType, accessGroup, tasks, hashtypes
+     */
+    include?: Array<'crackerBinaryType' | 'accessGroup' | 'tasks' | 'hashtypes'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
+  };
   url: '/api/v2/ui/tasks/{id}/crackerBinary';
 };
 
@@ -1246,57 +1287,26 @@ export type GetTasksByIdRelationshipsCrackerBinaryResponses = {
 export type GetTasksByIdRelationshipsCrackerBinaryResponse =
   GetTasksByIdRelationshipsCrackerBinaryResponses[keyof GetTasksByIdRelationshipsCrackerBinaryResponses];
 
-export type PatchTasksByIdRelationshipsCrackerBinaryData = {
-  body: TaskRelationCrackerBinary;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/tasks/{id}/relationships/crackerBinary';
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryError =
-  PatchTasksByIdRelationshipsCrackerBinaryErrors[keyof PatchTasksByIdRelationshipsCrackerBinaryErrors];
-
-export type PatchTasksByIdRelationshipsCrackerBinaryResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryResponse =
-  PatchTasksByIdRelationshipsCrackerBinaryResponses[keyof PatchTasksByIdRelationshipsCrackerBinaryResponses];
-
 export type GetTasksByIdCrackerBinaryTypeData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerVersions, tasks
+     */
+    include?: Array<'crackerVersions' | 'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
+  };
   url: '/api/v2/ui/tasks/{id}/crackerBinaryType';
 };
 
@@ -1373,57 +1383,26 @@ export type GetTasksByIdRelationshipsCrackerBinaryTypeResponses = {
 export type GetTasksByIdRelationshipsCrackerBinaryTypeResponse =
   GetTasksByIdRelationshipsCrackerBinaryTypeResponses[keyof GetTasksByIdRelationshipsCrackerBinaryTypeResponses];
 
-export type PatchTasksByIdRelationshipsCrackerBinaryTypeData = {
-  body: TaskRelationCrackerBinaryType;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/tasks/{id}/relationships/crackerBinaryType';
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryTypeErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryTypeError =
-  PatchTasksByIdRelationshipsCrackerBinaryTypeErrors[keyof PatchTasksByIdRelationshipsCrackerBinaryTypeErrors];
-
-export type PatchTasksByIdRelationshipsCrackerBinaryTypeResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchTasksByIdRelationshipsCrackerBinaryTypeResponse =
-  PatchTasksByIdRelationshipsCrackerBinaryTypeResponses[keyof PatchTasksByIdRelationshipsCrackerBinaryTypeResponses];
-
 export type GetTasksByIdHashlistData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
+     */
+    include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
+  };
   url: '/api/v2/ui/tasks/{id}/hashlist';
 };
 
@@ -1498,57 +1477,68 @@ export type GetTasksByIdRelationshipsHashlistResponses = {
 export type GetTasksByIdRelationshipsHashlistResponse =
   GetTasksByIdRelationshipsHashlistResponses[keyof GetTasksByIdRelationshipsHashlistResponses];
 
-export type PatchTasksByIdRelationshipsHashlistData = {
-  body: TaskRelationHashlist;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/tasks/{id}/relationships/hashlist';
-};
-
-export type PatchTasksByIdRelationshipsHashlistErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchTasksByIdRelationshipsHashlistError =
-  PatchTasksByIdRelationshipsHashlistErrors[keyof PatchTasksByIdRelationshipsHashlistErrors];
-
-export type PatchTasksByIdRelationshipsHashlistResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchTasksByIdRelationshipsHashlistResponse =
-  PatchTasksByIdRelationshipsHashlistResponses[keyof PatchTasksByIdRelationshipsHashlistResponses];
-
 export type GetTasksByIdAssignedAgentsData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50SWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50SWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[agentId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
+     */
+    include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime, cracked, currentSpeed, currentChunkId, searched
+       */
+      assignment?: string;
+    };
+  };
   url: '/api/v2/ui/tasks/{id}/assignedAgents';
 };
 
@@ -1760,7 +1750,46 @@ export type GetTasksByIdFilesData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"fileId": 123}}` -> `eyJwcmltYXJ5Ijp7ImZpbGVJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"fileId": 123}}` -> `eyJwcmltYXJ5Ijp7ImZpbGVJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[fileId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup
+     */
+    include?: Array<'accessGroup'>;
+  };
   url: '/api/v2/ui/tasks/{id}/files';
 };
 
@@ -1971,7 +2000,59 @@ export type GetTasksByIdSpeedsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"speedId": 123}}` -> `eyJwcmltYXJ5Ijp7InNwZWVkSWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"speedId": 123}}` -> `eyJwcmltYXJ5Ijp7InNwZWVkSWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[speedId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: agent, task
+     */
+    include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
+  };
   url: '/api/v2/ui/tasks/{id}/speeds';
 };
 
@@ -2226,6 +2307,19 @@ export type GetTasksByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
      */
     include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
   };
   url: '/api/v2/ui/tasks/{id}';
 };
@@ -2287,7 +2381,7 @@ export type PatchTasksByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

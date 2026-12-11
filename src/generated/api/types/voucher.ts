@@ -12,6 +12,7 @@ export type VoucherCreate = {
 export type VoucherPatch = {
   data: {
     type: 'voucher';
+    id: number;
     attributes: {
       voucher?: string;
     };
@@ -201,6 +202,10 @@ export type GetVouchersData = {
     filter?: {
       [key: string]: string;
     };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
     /**
      * Relationships to include in the response, comma seperated. Possible options:
      */
@@ -467,7 +472,7 @@ export type PatchVouchersByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

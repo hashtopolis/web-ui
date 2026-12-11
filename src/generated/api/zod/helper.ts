@@ -19,7 +19,7 @@ import {
 import { zUserResourceObject } from './user';
 
 export const zAbortChunkHelperApi = z.object({
-  chunkId: z.int().optional()
+  chunkId: z.int()
 });
 
 export const zAbortChunkHelperApiResponse = z.object({
@@ -34,8 +34,8 @@ export const zAbortChunkHelperApiResponse = z.object({
 });
 
 export const zAssignAgentHelperApi = z.object({
-  agentId: z.int().optional(),
-  taskId: z.int().optional()
+  agentId: z.int(),
+  taskId: z.int()
 });
 
 export const zAssignAgentHelperApiResponse = z.object({
@@ -50,21 +50,21 @@ export const zAssignAgentHelperApiResponse = z.object({
 });
 
 export const zBulkSupertaskBuilderHelperApi = z.object({
-  name: z.string().optional(),
-  isCpu: z.boolean().optional(),
-  isSmall: z.boolean().optional(),
-  crackerBinaryTypeId: z.int().optional(),
-  benchtype: z.string().optional(),
-  command: z.string().optional(),
-  maxAgents: z.int().optional(),
-  basefiles: z.array(z.int()).optional(),
-  iterfiles: z.array(z.int()).optional()
+  name: z.string(),
+  isCpu: z.boolean(),
+  isSmall: z.boolean(),
+  crackerBinaryTypeId: z.int(),
+  benchtype: z.string(),
+  command: z.string(),
+  maxAgents: z.int(),
+  basefiles: z.array(z.int()),
+  iterfiles: z.array(z.int())
 });
 
 export const zChangeOwnPasswordHelperApi = z.object({
-  oldPassword: z.string().optional(),
-  newPassword: z.string().optional(),
-  confirmPassword: z.string().optional()
+  oldPassword: z.string(),
+  newPassword: z.string(),
+  confirmPassword: z.string()
 });
 
 export const zChangeOwnPasswordHelperApiResponse = z.object({
@@ -79,14 +79,14 @@ export const zChangeOwnPasswordHelperApiResponse = z.object({
 });
 
 export const zCreateSuperHashlistHelperApi = z.object({
-  hashlistIds: z.array(z.int()).optional(),
-  name: z.string().optional()
+  hashlistIds: z.array(z.int()),
+  name: z.string()
 });
 
 export const zCreateSupertaskHelperApi = z.object({
-  supertaskTemplateId: z.int().optional(),
-  hashlistId: z.int().optional(),
-  crackerVersionId: z.int().optional()
+  supertaskTemplateId: z.int(),
+  hashlistId: z.int(),
+  crackerVersionId: z.int()
 });
 
 export const zCurrentUserHelperApiResponse = z.object({
@@ -97,16 +97,27 @@ export const zCurrentUserHelperApiResponse = z.object({
   data: zUserResourceObject
 });
 
+export const zCurrentUserHelperApiPatch = z.object({
+  data: z.object({
+    type: z.string().optional(),
+    id: z.int().optional(),
+    attributes: z.object({
+      email: z.email().optional(),
+      sessionLifetime: z.int().gte(7200).optional()
+    })
+  })
+});
+
 export const zExportCrackedHashesHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zExportLeftHashesHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zExportWordlistHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zGetAccessGroupsHelperApiResponse = z.object({
@@ -171,11 +182,11 @@ export const zGetUserPermissionHelperApiResponse = z.object({
 });
 
 export const zImportCrackedHashesHelperApi = z.object({
-  hashlistId: z.int().optional(),
-  sourceType: z.string().optional(),
-  sourceData: z.string().optional(),
-  separator: z.string().optional(),
-  overwrite: z.int().optional()
+  hashlistId: z.int(),
+  sourceType: z.union([z.literal('paste'), z.literal('import'), z.literal('url')]),
+  sourceData: z.string(),
+  separator: z.string(),
+  overwrite: z.int().nullish()
 });
 
 export const zImportCrackedHashesHelperApiResponse = z.object({
@@ -195,7 +206,7 @@ export const zImportCrackedHashesHelperApiResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zImportFileHelperApi = z.record(z.string(), z.unknown());
+export const zImportFileHelperApi = z.record(z.string(), z.never());
 
 export const zImportFileHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -210,18 +221,18 @@ export const zImportFileHelperApiResponse = z.object({
 });
 
 export const zMaskSupertaskBuilderHelperApi = z.object({
-  name: z.string().optional(),
-  isCpu: z.boolean().optional(),
-  isSmall: z.boolean().optional(),
-  optimized: z.boolean().optional(),
-  crackerBinaryTypeId: z.int().optional(),
-  benchtype: z.string().optional(),
-  masks: z.string().optional(),
-  maxAgents: z.int().optional()
+  name: z.string(),
+  isCpu: z.boolean(),
+  isSmall: z.boolean(),
+  optimized: z.boolean(),
+  crackerBinaryTypeId: z.int(),
+  benchtype: z.string(),
+  masks: z.string(),
+  maxAgents: z.int()
 });
 
 export const zPurgeTaskHelperApi = z.object({
-  taskId: z.int().optional()
+  taskId: z.int()
 });
 
 export const zPurgeTaskHelperApiResponse = z.object({
@@ -235,7 +246,7 @@ export const zPurgeTaskHelperApiResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zRebuildChunkCacheHelperApi = z.record(z.string(), z.unknown());
+export const zRebuildChunkCacheHelperApi = z.record(z.string(), z.never());
 
 export const zRebuildChunkCacheHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -249,18 +260,18 @@ export const zRebuildChunkCacheHelperApiResponse = z.object({
 });
 
 export const zRecomputeFileChecksumHelperApi = z.object({
-  fileId: z.int().optional()
+  fileId: z.int()
 });
 
 export const zRecountFileLinesHelperApi = z.object({
-  fileId: z.int().optional()
+  fileId: z.int()
 });
 
 export const zRescanCrackerBinaryHelperApi = z.object({
-  crackerBinaryId: z.int().optional()
+  crackerBinaryId: z.int()
 });
 
-export const zRescanGlobalFilesHelperApi = z.record(z.string(), z.unknown());
+export const zRescanGlobalFilesHelperApi = z.record(z.string(), z.never());
 
 export const zRescanGlobalFilesHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -274,7 +285,7 @@ export const zRescanGlobalFilesHelperApiResponse = z.object({
 });
 
 export const zResetChunkHelperApi = z.object({
-  chunkId: z.int().optional()
+  chunkId: z.int()
 });
 
 export const zResetChunkHelperApiResponse = z.object({
@@ -289,8 +300,8 @@ export const zResetChunkHelperApiResponse = z.object({
 });
 
 export const zResetUserPasswordHelperApi = z.object({
-  email: z.string().optional(),
-  username: z.string().optional()
+  email: z.string(),
+  username: z.string()
 });
 
 export const zResetUserPasswordHelperApiResponse = z.object({
@@ -305,9 +316,9 @@ export const zResetUserPasswordHelperApiResponse = z.object({
 });
 
 export const zSearchHashesHelperApi = z.object({
-  searchData: z.string().optional(),
-  separator: z.string().optional(),
-  isSalted: z.boolean().optional()
+  searchData: z.string(),
+  separator: z.string(),
+  isSalted: z.boolean()
 });
 
 export const zSearchHashesHelperApiResponse = z.object({
@@ -380,8 +391,8 @@ export const zSearchHashesHelperApiResponse = z.object({
 });
 
 export const zSetUserPasswordHelperApi = z.object({
-  userId: z.int().optional(),
-  password: z.string().optional()
+  userId: z.int(),
+  password: z.string()
 });
 
 export const zSetUserPasswordHelperApiResponse = z.object({
@@ -396,7 +407,7 @@ export const zSetUserPasswordHelperApiResponse = z.object({
 });
 
 export const zUnassignAgentHelperApi = z.object({
-  agentId: z.int().optional()
+  agentId: z.int()
 });
 
 export const zUnassignAgentHelperApiResponse = z.object({
@@ -425,8 +436,24 @@ export const zGetTaskwrapperdisplaysQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['tasks'])).optional(),
-  aggregate: z.record(z.string(), z.string()).optional()
+  aggregate: z
+    .object({
+      taskwrapperdisplay: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|currentSpeed|estimatedTime|cprogress|timeSpent)(,(totalAssignedAgents|dispatched|searched|status|currentSpeed|estimatedTime|cprogress|timeSpent))*$/
+        )
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -449,6 +476,41 @@ export const zGetTaskwrapperdisplaysByIdTasksPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrapperdisplaysByIdTasksQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -476,7 +538,23 @@ export const zGetTaskwrapperdisplaysByIdPath = z.object({
 });
 
 export const zGetTaskwrapperdisplaysByIdQuery = z.object({
-  include: z.array(z.enum(['tasks'])).optional()
+  include: z.array(z.enum(['tasks'])).optional(),
+  aggregate: z
+    .object({
+      taskwrapperdisplay: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|currentSpeed|estimatedTime|cprogress|timeSpent)(,(totalAssignedAgents|dispatched|searched|status|currentSpeed|estimatedTime|cprogress|timeSpent))*$/
+        )
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -546,6 +624,8 @@ export const zPostHelperCreateSupertaskResponse = zTaskWrapperSingleResponse;
  */
 export const zGetHelperCurrentUserResponse = zCurrentUserHelperApiResponse;
 
+export const zPatchHelperCurrentUserBody = zCurrentUserHelperApiPatch;
+
 /**
  * No content
  */
@@ -586,12 +666,22 @@ export const zPostHelperExportWordlistResponse = zFileSingleResponse;
  */
 export const zGetHelperGetAccessGroupsResponse = zGetAccessGroupsHelperApiResponse;
 
+export const zGetHelperGetAgentBinaryHeaders = z.object({
+  Range: z.string().optional(),
+  'If-None-Match': z.string().optional()
+});
+
 export const zGetHelperGetAgentBinaryQuery = z.object({
   agent: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
+
+/**
+ * The file
+ */
+export const zGetHelperGetAgentBinaryResponse = z.string();
 
 export const zGetHelperGetBestTasksAgentQuery = z.object({
   agent: z
@@ -627,12 +717,22 @@ export const zGetHelperGetCracksOfTaskResponse = zGetCracksOfTaskHelperApiRespon
  */
 export const zGetHelperGetCracksPerDayResponse = zGetCracksPerDayHelperApiResponse;
 
+export const zGetHelperGetFileHeaders = z.object({
+  Range: z.string().optional(),
+  'If-None-Match': z.string().optional()
+});
+
 export const zGetHelperGetFileQuery = z.object({
   file: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
+
+/**
+ * The file
+ */
+export const zGetHelperGetFileResponse = z.string();
 
 /**
  * successful operation
@@ -651,6 +751,11 @@ export const zGetHelperGetTaskProgressImageQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional()
 });
+
+/**
+ * The file
+ */
+export const zGetHelperGetTaskProgressImageResponse = z.string();
 
 /**
  * successful operation

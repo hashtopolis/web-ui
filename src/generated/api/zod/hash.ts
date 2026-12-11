@@ -310,10 +310,12 @@ export const zHashCountResponse = z.object({
 });
 
 export const zHashRelationChunk = z.object({
-  data: z.object({
-    type: z.literal('chunk'),
-    id: z.int()
-  })
+  data: z
+    .object({
+      type: z.literal('chunk'),
+      id: z.int()
+    })
+    .nullable()
 });
 
 export const zHashRelationChunkGetResponse = z.object({
@@ -323,13 +325,6 @@ export const zHashRelationChunkGetResponse = z.object({
       id: z.int()
     })
     .nullable()
-});
-
-export const zHashRelationHashlist = z.object({
-  data: z.object({
-    type: z.literal('hashlist'),
-    id: z.int()
-  })
 });
 
 export const zHashRelationHashlistGetResponse = z.object({
@@ -356,6 +351,7 @@ export const zGetHashesQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['chunk', 'hashlist'])).optional()
 });
 
@@ -379,6 +375,24 @@ export const zGetHashesByIdChunkPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetHashesByIdChunkQuery = z.object({
+  include: z.array(z.enum(['agent', 'task'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -416,6 +430,20 @@ export const zGetHashesByIdHashlistPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetHashesByIdHashlistQuery = z.object({
+  include: z.array(z.enum(['accessGroup', 'hashType', 'hashes', 'hashlists', 'tasks'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -432,17 +460,6 @@ export const zGetHashesByIdRelationshipsHashlistPath = z.object({
  * successful operation
  */
 export const zGetHashesByIdRelationshipsHashlistResponse = zHashRelationHashlistGetResponse;
-
-export const zPatchHashesByIdRelationshipsHashlistBody = zHashRelationHashlist;
-
-export const zPatchHashesByIdRelationshipsHashlistPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchHashesByIdRelationshipsHashlistResponse = z.void();
 
 export const zGetHashesByIdPath = z.object({
   id: z

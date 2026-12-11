@@ -19,6 +19,7 @@ export const zFileCreate = z.object({
 export const zFilePatch = z.object({
   data: z.object({
     type: z.literal('file'),
+    id: z.int(),
     attributes: z.object({
       accessGroupId: z.int().optional(),
       fileType: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(100)]).optional(),
@@ -332,6 +333,7 @@ export const zGetFilesQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['accessGroup'])).optional()
 });
 
@@ -369,6 +371,18 @@ export const zGetFilesByIdAccessGroupPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetFilesByIdAccessGroupQuery = z.object({
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
