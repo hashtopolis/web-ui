@@ -4,7 +4,7 @@
 
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { FileSource } from '@models/file.model';
+import { FileSource, FileType } from '@models/file.model';
 import { AccessGroupId } from '@models/id.types';
 
 /**
@@ -13,7 +13,7 @@ import { AccessGroupId } from '@models/id.types';
 export interface NewFilesForm {
   filename: FormControl<string>;
   isSecret: FormControl<boolean>;
-  fileType: FormControl<number | null>;
+  fileType: FormControl<FileType | null>;
   accessGroupId: FormControl<AccessGroupId>;
   sourceType: FormControl<FileSource>;
   sourceData: FormControl<string>;
@@ -24,7 +24,14 @@ export interface NewFilesForm {
  * Interface for prepared form data used handled in onBeforeSubmit method
  */
 export interface PreparedFormData {
-  update: { [K in keyof FormGroup<NewFilesForm>['value']]?: FormGroup<NewFilesForm>['value'][K] | undefined };
+  update: {
+    filename: string;
+    isSecret: boolean;
+    fileType: FileType;
+    accessGroupId: AccessGroupId;
+    sourceType: FileSource;
+    sourceData: string;
+  };
   status: boolean;
 }
 
@@ -35,7 +42,7 @@ export const getNewFilesForm = () => {
   return new FormGroup<NewFilesForm>({
     filename: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
     isSecret: new FormControl<boolean>(true, { nonNullable: true }),
-    fileType: new FormControl<number | null>(null),
+    fileType: new FormControl<FileType | null>(null),
     accessGroupId: new FormControl<number>(1, { nonNullable: true }),
     sourceType: new FormControl<FileSource>(FileSource.IMPORT, { nonNullable: true }),
     sourceData: new FormControl<string>('', { nonNullable: true }),

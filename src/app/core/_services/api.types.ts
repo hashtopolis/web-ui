@@ -174,3 +174,38 @@ export type AllowIncludes<U extends string, Includes, M extends 'getAll' | 'get'
           ? unknown
           : { error: `${U} cannot include ${Exclude<Includes, IncludeOf<U, M>> & string}` }
     : unknown;
+
+/** The input type of a request schema (optional where the schema has a default), never if the spec has none */
+type InputOf<Name extends string> =
+  Has<Name> extends true ? (Name extends keyof Schemas ? z.input<Schemas[Name]> : never) : never;
+
+/** The attributes a create on a /ui URL accepts, from the spec's `<Model>Create` body */
+export type CreateAttributesOf<U extends string> = string extends U
+  ? Record<string, unknown>
+  : InputOf<`zPost${OperationName<U>}Body`> extends { data: { attributes: infer A } }
+    ? A
+    : never;
+
+/** The attributes an update of a single object on a /ui URL accepts, from the spec's `<Model>Patch` body */
+export type UpdateAttributesOf<U extends string> = string extends U
+  ? Record<string, unknown>
+  : InputOf<`zPatch${OperationName<U>}ByIdBody`> extends { data: { attributes: infer A } }
+    ? A
+    : never;
+
+/** The attributes a bulk update on a /ui URL accepts, from the spec's `<Model>PatchMultiple` body */
+export type BulkUpdateAttributesOf<U extends string> = string extends U
+  ? Record<string, unknown>
+  : InputOf<`zPatch${OperationName<U>}Body`> extends { data: Array<{ attributes: infer A }> }
+    ? A
+    : never;
+
+/** The body a POST helper accepts, e.g. `{ chunkId: number }` for 'abortChunk' */
+export type HelperBodyOf<H extends string> = InputOf<`zPostHelper${Capitalize<H>}Body`>;
+
+/** The query parameters a GET helper accepts, e.g. `{ task: number }` for 'getCracksOfTask' */
+export type HelperQueryOf<H extends string> = InputOf<`zGetHelper${Capitalize<H>}Query`>;
+
+/** The attributes a PATCH helper accepts, e.g. email and sessionLifetime for 'currentUser' */
+export type HelperPatchAttributesOf<H extends string> =
+  InputOf<`zPatchHelper${Capitalize<H>}Body`> extends { data: { attributes: infer A } } ? A : never;

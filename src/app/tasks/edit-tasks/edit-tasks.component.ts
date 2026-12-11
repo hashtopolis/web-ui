@@ -498,10 +498,13 @@ export class EditTasksComponent implements OnInit, OnDestroy {
   }
 
   assignAgent(): void {
-    if (this.createForm.valid) {
+    // the multiselect leaves undefined when its selection is removed
+    const agentId = this.createForm.controls.agentId.value;
+
+    if (this.createForm.valid && agentId != null) {
       const payload = {
         taskId: this.editedTaskIndex,
-        agentId: this.createForm.value['agentId']
+        agentId
       };
       this.gs
         .chelper(SERV.HELPER, 'assignAgent', payload)

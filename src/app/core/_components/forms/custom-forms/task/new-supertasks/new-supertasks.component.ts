@@ -114,9 +114,11 @@ export class NewSupertasksComponent implements OnInit {
    * Creates the supertask with the selected type and pretasks.
    */
   onSubmit(): void {
-    if (this.form.valid) {
+    const { crackerBinaryTypeId, ...attributes } = this.form.getRawValue();
+
+    if (this.form.valid && crackerBinaryTypeId !== null) {
       this.gs
-        .create(SERV.SUPER_TASKS, this.form.getRawValue())
+        .create(SERV.SUPER_TASKS, { ...attributes, crackerBinaryTypeId })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.alert.showSuccessMessage('New Supertask created');

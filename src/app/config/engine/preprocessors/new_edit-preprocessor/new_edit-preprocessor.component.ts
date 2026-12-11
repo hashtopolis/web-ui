@@ -128,13 +128,14 @@ export class NewEditPreprocessorComponent implements OnInit {
     }
     this.loading = true;
 
+    const form = this.newEditPreprocessorForm.getRawValue();
     const payload = {
-      name: this.newEditPreprocessorForm.value.name,
-      binaryName: this.newEditPreprocessorForm.value.binaryName,
-      url: this.newEditPreprocessorForm.value.url,
-      keyspaceCommand: this.newEditPreprocessorForm.value.keyspaceCommand,
-      limitCommand: this.newEditPreprocessorForm.value.limitCommand,
-      skipCommand: this.newEditPreprocessorForm.value.skipCommand
+      name: form.name,
+      binaryName: form.binaryName,
+      url: form.url,
+      keyspaceCommand: form.keyspaceCommand,
+      limitCommand: form.limitCommand,
+      skipCommand: form.skipCommand
     };
 
     if (this.isEditMode && this.preprocessorId !== null) {

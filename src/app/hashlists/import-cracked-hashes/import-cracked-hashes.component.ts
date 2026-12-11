@@ -325,7 +325,7 @@ export class ImportCrackedHashesComponent implements OnInit {
   }
 
   private submitImport(payload: {
-    sourceType: string;
+    sourceType: Exclude<HashSource, typeof HashSource.UPLOAD>;
     hashlistId: number;
     separator: string;
     sourceData: string;
