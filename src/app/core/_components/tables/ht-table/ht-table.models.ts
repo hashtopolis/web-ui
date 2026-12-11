@@ -150,6 +150,8 @@ export interface HTTableColumn {
   truncate?: HTTableTruncate;
   editable?(data: BaseModel): HTTableEditable<BaseModel>;
   checkbox?(data: BaseModel): HTTableEditable<BaseModel>;
+  /** Set to false to skip the row highlight when this inline checkbox changes. */
+  highlightOnCheckboxEdit?: boolean;
   customCellColor?: customCellColorInput;
   routerLink?(data: BaseModel): Observable<HTTableRouterLink[]>;
   icon?(data: BaseModel): HTTableIcon;

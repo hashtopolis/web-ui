@@ -167,6 +167,54 @@ describe('HTTableComponent', () => {
   });
 
   describe('Angular table lifecycle', () => {
+    it('follows submitted edits by row identity and keeps the previous highlight on cancel or checkbox opt-out', () => {
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: MatDialog, useValue: {} },
+          { provide: Clipboard, useValue: {} },
+          { provide: FocusMonitor, useValue: {} },
+          { provide: AlertService, useValue: {} },
+          { provide: UiSettingsService, useValue: {} }
+        ]
+      });
+      TestBed.overrideComponent(HTTableComponent, { set: { template: '' } });
+      const { componentInstance: component } = TestBed.createComponent(HTTableComponent<TestModel>);
+      const release = vi.fn();
+      component.dataSource = { pauseAutoRefreshForInlineEdit: () => release } as never;
+      const firstRow = { id: 1, type: 'task', name: 'First task' };
+      const secondRow = { id: 2, type: 'task', name: 'Second task' };
+      const editable = { data: firstRow, action: 'edit', value: 'yes' };
+
+      const finish = component['beginInlineEdit'](firstRow)!;
+      expect(component['isInlineEditHighlighted'](firstRow)).toBe(true);
+      component.editableInputSaved(firstRow, editable);
+      finish();
+
+      const reordered = [secondRow, { ...firstRow }];
+      const highlighted = () => reordered.findIndex((row) => component['isInlineEditHighlighted'](row));
+      expect(highlighted()).toBe(1);
+      expect(component['isInlineEditHighlighted']({ ...firstRow, type: 'supertask' })).toBe(false);
+
+      const cancel = component['beginInlineEdit'](secondRow)!;
+      expect(highlighted()).toBe(0);
+      cancel();
+      expect(highlighted()).toBe(1);
+      expect(release).toHaveBeenCalledTimes(2);
+
+      const checkboxEmit = vi.fn();
+      component.editableCheckbox.subscribe(checkboxEmit);
+      component.editableCheckboxSaved(secondRow, editable, false);
+      expect(highlighted()).toBe(1);
+      expect(checkboxEmit).toHaveBeenCalledExactlyOnceWith(editable);
+      component.editableCheckboxSaved(secondRow, editable);
+      expect(highlighted()).toBe(0);
+
+      component.dataSource.autoRefreshEnabled = true;
+      component.dataSource.loading = true;
+      expect(component['beginInlineEdit'](firstRow)).toBeUndefined();
+      expect(release).toHaveBeenCalledTimes(2);
+    });
+
     it('restores pagination, sorting and search, then resets cursors when sorting changes', () => {
       const sortChanges = new Subject<void>();
       const sort = { sort: vi.fn().mockName('sort'), sortChange: sortChanges.asObservable() };
@@ -231,8 +279,8 @@ describe('HTTableComponent', () => {
     component.editableCheckbox = { emit: checkboxEmit } as never;
     component.linkClicked = { emit: linkEmit } as never;
     component.rowAction(event);
-    component.editableInputSaved(editable);
-    component.editableCheckboxSaved(editable);
+    component.editableInputSaved(row, editable);
+    component.editableCheckboxSaved(row, editable);
     component.onLinkClicked();
     expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
     expect(inputEmit).toHaveBeenCalledExactlyOnceWith(editable);

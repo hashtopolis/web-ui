@@ -210,13 +210,13 @@ describe('HTTableTypeEditableComponent', () => {
     });
   });
 
-  describe('onBlur', () => {
+  describe('focus leaving the editor', () => {
     it('should leave edit mode and discard changes when focus leaves to nowhere', async () => {
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+      input()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       fixture.detectChanges();
 
       expect(component.editMode).toBe(false);
@@ -225,15 +225,20 @@ describe('HTTableTypeEditableComponent', () => {
       expect(savedSpy).not.toHaveBeenCalled();
     });
 
-    it('should leave edit mode and discard changes when focus moves to an element that is no button', async () => {
+    it('should discard changes and release the edit when focus leaves for an unrelated button', async () => {
+      const endEdit = vi.fn();
+      fixture.componentRef.setInput('beginEdit', () => endEdit);
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: document.createElement('div') }));
+      button('Cancel').dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: document.createElement('button') })
+      );
 
       expect(component.editMode).toBe(false);
       expect(component.editable.value).toBe('original');
+      expect(endEdit).toHaveBeenCalledOnce();
     });
 
     it('should keep edit mode and changes when focus moves to a button, so save and cancel still work', async () => {
@@ -241,11 +246,32 @@ describe('HTTableTypeEditableComponent', () => {
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: button('Update Value') }));
+      input()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: button('Update Value') }));
 
       expect(component.editMode).toBe(true);
       expect(component.editable.value).toBe('changed');
     });
+  });
+
+  it('keeps the editor closed if the table cannot start an edit', () => {
+    fixture.componentRef.setInput('beginEdit', () => undefined);
+    render(column(() => editable()));
+
+    container().click();
+    fixture.detectChanges();
+
+    expect(input()).toBeNull();
+  });
+
+  it('releases the edit when its cell is removed', () => {
+    const endEdit = vi.fn();
+    fixture.componentRef.setInput('beginEdit', () => endEdit);
+    render(column(() => editable()));
+    container().click();
+
+    fixture.destroy();
+
+    expect(endEdit).toHaveBeenCalledOnce();
   });
 
   describe('onEditableInputSaved', () => {

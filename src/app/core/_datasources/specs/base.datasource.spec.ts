@@ -307,6 +307,40 @@ describe('BaseDataSource Pagination', () => {
     expect(dataSource.reload).toHaveBeenCalledOnce();
   });
 
+  it('skips auto-refresh ticks until all inline edits close, then reloads the same page', () => {
+    dataSource.pageAfter = 'used-after';
+    dataSource.setPaginationConfig(5, 20, 'next-after', 'next-before', 1);
+    dataSource.startAutoRefresh();
+    const finishFirst = dataSource.pauseAutoRefreshForInlineEdit();
+    const finishSecond = dataSource.pauseAutoRefreshForInlineEdit();
+
+    refresh$.next();
+    finishFirst();
+    refresh$.next();
+
+    expect(cacheService.invalidate).not.toHaveBeenCalled();
+    expect(dataSource.reload).not.toHaveBeenCalled();
+    expect(dataSource.pageAfter).toBe('next-after');
+
+    finishSecond();
+    expect(dataSource.reload).not.toHaveBeenCalled();
+    refresh$.next();
+    expect(dataSource.reload).toHaveBeenCalledOnce();
+    expect(cacheService.invalidate).toHaveBeenCalledOnce();
+    expect(dataSource.pageAfter).toBe('used-after');
+  });
+
+  it('keeps auto-refresh disabled after an inline edit closes', () => {
+    dataSource.toggleAutoRefresh(true);
+    const finish = dataSource.pauseAutoRefreshForInlineEdit();
+    dataSource.toggleAutoRefresh(false);
+    finish();
+    refresh$.next();
+
+    expect(dataSource.autoRefreshEnabled).toBe(false);
+    expect(dataSource.reload).not.toHaveBeenCalled();
+  });
+
   it('emits normalized HTTP filter error messages', () => {
     const errors: string[] = [];
     dataSource.filterError$.subscribe((error) => errors.push(error));

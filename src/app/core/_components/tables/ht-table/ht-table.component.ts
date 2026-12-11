@@ -104,6 +104,8 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   private focusMonitor = inject(FocusMonitor);
   private alertService = inject(AlertService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private activeEdits: { rowKey: string }[] = [];
+  private lastEditedRowKey?: string;
 
   /** Stringified column enum IDs for mat-table binding, built by {@link setDisplayedColumns}. */
   displayedColumns: ColumnDefId[] = [];
@@ -841,11 +843,46 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     this.dataSource.reload();
   }
 
-  editableInputSaved(editable: HTTableEditable<BaseModel>): void {
+  protected get hasActiveInlineEdit(): boolean {
+    return this.activeEdits.length > 0;
+  }
+
+  protected readonly beginInlineEdit = (row: BaseModel): (() => void) | undefined => {
+    const dataSource = this.dataSource;
+    if (dataSource.autoRefreshEnabled && dataSource.loading) {
+      return undefined;
+    }
+
+    const edit = { rowKey: this.inlineEditRowKey(row) };
+    const resumeAutoRefresh = dataSource.pauseAutoRefreshForInlineEdit();
+    this.activeEdits.push(edit);
+    this.cd.markForCheck();
+
+    return () => {
+      this.activeEdits.splice(this.activeEdits.indexOf(edit), 1);
+      resumeAutoRefresh();
+      this.cd.markForCheck();
+    };
+  };
+
+  protected isInlineEditHighlighted(row: BaseModel): boolean {
+    const highlightedRowKey = this.activeEdits.at(-1)?.rowKey ?? this.lastEditedRowKey;
+    return highlightedRowKey === this.inlineEditRowKey(row);
+  }
+
+  private inlineEditRowKey(row: BaseModel): string {
+    return `${row.type}:${row.id}`;
+  }
+
+  editableInputSaved(row: BaseModel, editable: HTTableEditable<BaseModel>): void {
+    this.lastEditedRowKey = this.inlineEditRowKey(row);
     this.editableSaved.emit(editable as HTTableEditable<T>);
   }
 
-  editableCheckboxSaved(editable: HTTableEditable<BaseModel>): void {
+  editableCheckboxSaved(row: BaseModel, editable: HTTableEditable<BaseModel>, highlight = true): void {
+    if (highlight) {
+      this.lastEditedRowKey = this.inlineEditRowKey(row);
+    }
     this.editableCheckbox.emit(editable as HTTableEditable<T>);
   }
 }
