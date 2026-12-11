@@ -99,6 +99,7 @@ export abstract class BaseDataSource<
   autoRefreshService: AutoRefreshService;
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
+  private activeInlineEdits = 0;
   /** Cursor that was used to load the currently displayed page, restored before each auto-refresh reload. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
@@ -120,6 +121,10 @@ export abstract class BaseDataSource<
    */
   get loading$(): Observable<boolean> {
     return this.loadingSubject.asObservable();
+  }
+
+  get loading(): boolean {
+    return this.loadingSubject.value;
   }
 
   /**
@@ -440,17 +445,9 @@ export abstract class BaseDataSource<
    * @param flag - true to enable auto-refresh, false to disable
    */
   toggleAutoRefresh(flag: boolean): void {
-    if (this.autoRefreshSubscription) {
-      this.autoRefreshSubscription.unsubscribe();
-    }
-    this.autoRefreshEnabled = flag; // Keep the flag in sync
+    this.autoRefreshEnabled = flag;
+    this.subscribeToAutoRefresh();
     this.autoRefreshService.toggleAutoRefresh(flag, { immediate: true });
-    this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.cacheService.invalidate();
-      this.pageAfter = this._refreshPageAfter;
-      this.pageBefore = this._refreshPageBefore;
-      this.reload();
-    });
   }
 
   /**
@@ -469,12 +466,25 @@ export abstract class BaseDataSource<
    * (used when component is initialized and auto-refresh is already enabled)
    */
   startAutoRefresh(): void {
-    if (this.autoRefreshSubscription) {
-      this.autoRefreshSubscription.unsubscribe();
-    }
-    this.autoRefreshEnabled = true; // Keep the flag in sync
+    this.autoRefreshEnabled = true;
+    this.subscribeToAutoRefresh();
     this.autoRefreshService.startAutoRefresh({ immediate: false });
+  }
+
+  pauseAutoRefreshForInlineEdit(): () => void {
+    this.activeInlineEdits++;
+    return () => this.activeInlineEdits--;
+  }
+
+  private subscribeToAutoRefresh(): void {
+    this.autoRefreshSubscription?.unsubscribe();
+    if (!this.autoRefreshEnabled) {
+      return;
+    }
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
+      if (this.activeInlineEdits > 0 || this.loading) {
+        return;
+      }
       this.cacheService.invalidate();
       this.pageAfter = this._refreshPageAfter;
       this.pageBefore = this._refreshPageBefore;

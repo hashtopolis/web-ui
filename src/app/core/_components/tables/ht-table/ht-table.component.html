@@ -1,4 +1,5 @@
 <ng-container>
+  @let isLoading = (dataSource.loading$ | async) ?? false;
   <!-- table actions -->
   <div class="table-actions">
     <!-- Auto-refresh control -->
@@ -20,7 +21,7 @@
     <!-- bulk actions -->
     @if (isSelectable && contextMenuService && contextMenuService.getHasBulkMenu()) {
       <div class="table-action-wrapper">
-        @if (dataSource.loading$ | async) {
+        @if (isLoading) {
           <button [disabled]="true" matButton>
             <mat-icon>adjust</mat-icon>
             Bulk Actions
@@ -40,7 +41,7 @@
     <!-- export -->
     @if (isSelectable && showExport) {
       <div class="table-action-wrapper">
-        @if (dataSource.loading$ | async) {
+        @if (isLoading) {
           <button [disabled]="true" matButton>
             <mat-icon>file_download</mat-icon>
             Export
@@ -124,6 +125,13 @@
     </div>
     <!-- Filter section BACKEND END-->
   </div>
+  @if (inlineEditRowLabel) {
+    <div role="status">
+      @if (!isLoading && lastEditedRowOutsidePage; as label) {
+        <p class="mb-2 text-sm">Last edited {{ label }} is off this page.</p>
+      }
+    </div>
+  }
   <!-- Header chevrons: jump to start/end from above the table (mirrors the scrollbar's). -->
   @if (stickyLeadingEnabled) {
     <div class="ht-table-chevrons ht-table-chevrons--header" [hidden]="!hasHorizontalOverflow">
@@ -155,7 +163,7 @@
     (scroll)="onTableScroll()"
   >
     <table [dataSource]="dataSource" class="hashtopolis-table" mat-table matSort>
-      @if (dataSource.loading$ | async) {
+      @if (isLoading) {
         <div class="spinner-container">
           <mat-spinner></mat-spinner>
         </div>
@@ -306,12 +314,14 @@
                 <ht-table-editable
                   [tableColumn]="tableColumn"
                   [element]="element"
-                  (editableInputSaved)="editableInputSaved($event)"
+                  [beginEdit]="beginInlineEdit"
+                  [isEditDisabled]="dataSource.autoRefreshEnabled && isLoading"
+                  (editableInputSaved)="editableInputSaved(element, $event)"
                 ></ht-table-editable>
                 <ht-table-editable-checkbox
                   [tableColumn]="tableColumn"
                   [element]="element"
-                  (editableCheckboxSaved)="editableCheckboxSaved($event)"
+                  (editableCheckboxSaved)="editableCheckboxSaved(element, $event, tableColumn.highlightOnCheckboxEdit)"
                 ></ht-table-editable-checkbox>
               }
               <!-- Check if icon function is defined -->
@@ -328,10 +338,15 @@
       }
       <tr *matHeaderRowDef="displayedColumns; sticky: true" mat-header-row></tr>
       <!-- noinspection JSUnusedLocalSymbols -->
-      <tr *matRowDef="let row; columns: displayedColumns" mat-row [ngClass]="rowClass ? rowClass!(row) : ''"></tr>
+      <tr
+        *matRowDef="let row; columns: displayedColumns"
+        mat-row
+        [ngClass]="rowClass ? rowClass!(row) : ''"
+        [class.row-inline-edited]="isInlineEditHighlighted(row)"
+      ></tr>
       <tr *matNoDataRow class="mat-row">
         <td [attr.colspan]="displayedColumns.length" class="mat-cell no-data">
-          @if (dataSource.loading$ | async) {
+          @if (isLoading) {
             <div class="spinner-table">
               <mat-spinner color="accent" diameter="30"></mat-spinner>
             </div>
@@ -376,13 +391,13 @@
     <div class="flex justify-between items-center gap-3 mt-1 pt-2 text-subtle-foreground text-xs">
       <last-updated
         [lastUpdated]="dataSource.lastUpdated"
-        [nextRefreshTimestamp]="dataSource.autoRefreshService.nextRefreshTimestamp"
-        [refreshing]="(dataSource.loading$ | async) ?? false"
+        [nextRefreshTimestamp]="hasActiveInlineEdit ? undefined : dataSource.autoRefreshService.nextRefreshTimestamp"
+        [refreshing]="isLoading"
       >
       </last-updated>
       <mat-paginator
         (page)="onPageChange($event)"
-        [disabled]="(dataSource.loading$ | async) ?? false"
+        [disabled]="isLoading"
         [length]="dataSource.totalItems"
         [pageIndex]="dataSource.index"
         [pageSizeOptions]="paginationSizes"

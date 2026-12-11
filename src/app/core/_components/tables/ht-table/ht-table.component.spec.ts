@@ -1,26 +1,50 @@
-import { Subject, of } from 'rxjs';
-import type { Mock } from 'vitest';
+import { Subject, firstValueFrom, of } from 'rxjs';
+import type { Mock, MockedObject } from 'vitest';
 
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SelectionModel } from '@angular/cdk/collections';
-import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectorRef, Injector } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 
+import { JsonAPISerializer } from '@services/api/serializer-service';
+import { GlobalService } from '@services/main.service';
+import { PermissionService } from '@services/permission/permission.service';
 import { AlertService } from '@services/shared/alert.service';
+import { HttpCacheService } from '@services/shared/http-cache.service';
+import { AutoRefreshService } from '@services/shared/refresh/auto-refresh.service';
+import { UIConfigService } from '@services/shared/storage.service';
 import { UiSettingsService } from '@services/shared/ui-settings.service';
 
+import { CoreComponentsModule } from '@components/core-components.module';
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
-import { COL_ROW_ACTION, COL_SELECT } from '@components/tables/ht-table/ht-table.models';
+import {
+  COL_ROW_ACTION,
+  COL_SELECT,
+  HTTableColumn,
+  HTTableEditable
+} from '@components/tables/ht-table/ht-table.models';
 
 import { BaseDataSource } from '@datasources/base.datasource';
 
+import { LastUpdatedComponent } from '@src/app/shared/widgets/last-updated/last-updated.component';
+import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
+
 interface TestModel extends BaseModel {
   name: string;
+}
+
+class InlineEditDataSource extends BaseDataSource<TestModel> {
+  override reload(): void {}
 }
 
 function makeComponent() {
@@ -166,6 +190,179 @@ describe('HTTableComponent', () => {
     expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
   });
 
+  describe('rendered inline edits', () => {
+    let fixture: ComponentFixture<HTTableComponent<TestModel>>;
+    let root: HTMLElement;
+    let dataSource: InlineEditDataSource;
+    const firstRow: TestModel = { id: 1, type: 'task', name: 'First task' };
+    const secondRow: TestModel = { id: 2, type: 'task', name: 'Second task' };
+    const nextRefreshTimestamp = 1;
+    const columns: HTTableColumn[] = [
+      { id: 1, editable: (row: TestModel) => ({ data: row, action: 'rename', value: row.name }) },
+      {
+        id: 2,
+        checkbox: (row) => ({ data: row, action: 'toggle', value: 'false' }),
+        highlightOnCheckboxEdit: false
+      },
+      { id: 3, checkbox: (row) => ({ data: row, action: 'toggle', value: 'false' }) }
+    ];
+
+    beforeEach(() => {
+      const settings: MockedObject<
+        Pick<UiSettingsService, 'getTableSettings' | 'getTableConfig' | 'getDateTimeFormat'>
+      > = {
+        getTableSettings: vi.fn().mockName('UiSettingsService.getTableSettings').mockReturnValue([1, 2, 3]),
+        getTableConfig: vi.fn().mockName('UiSettingsService.getTableConfig').mockReturnValue(undefined),
+        getDateTimeFormat: vi.fn().mockName('UiSettingsService.getDateTimeFormat').mockReturnValue('yyyy-MM-dd')
+      };
+      TestBed.configureTestingModule({
+        imports: [CoreComponentsModule],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideDisabledMaterialAnimations(),
+          { provide: AlertService, useValue: {} },
+          { provide: UiSettingsService, useValue: settings }
+        ]
+      });
+      fixture = TestBed.createComponent(HTTableComponent<TestModel>);
+      root = fixture.nativeElement;
+      dataSource = new InlineEditDataSource(
+        Injector.create({
+          providers: [
+            { provide: ChangeDetectorRef, useValue: fixture.changeDetectorRef },
+            { provide: GlobalService, useValue: {} },
+            { provide: UIConfigService, useValue: {} },
+            { provide: PermissionService, useValue: {} },
+            { provide: JsonAPISerializer, useValue: {} },
+            { provide: AutoRefreshService, useValue: { nextRefreshTimestamp } },
+            { provide: HttpCacheService, useValue: {} }
+          ]
+        })
+      );
+      fixture.componentRef.setInput('dataSource', dataSource);
+      fixture.componentRef.setInput('name', 'tasks');
+      fixture.componentRef.setInput('isPageable', true);
+      fixture.componentRef.setInput('inlineEditRowLabel', (row: TestModel) => `task #${row.id} (${row.name})`);
+      fixture.componentRef.setInput('tableColumns', columns);
+      fixture.componentRef.setInput('columnLabels', { 1: 'Name', 2: 'Local toggle', 3: 'Toggle' });
+      dataSource.setData([firstRow, secondRow]);
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      TestBed.inject(HttpTestingController).verify();
+    });
+
+    function rowAt(index: number): HTMLTableRowElement {
+      return root.querySelectorAll<HTMLTableRowElement>('tr[mat-row]')[index];
+    }
+
+    function openEditor(index: number): void {
+      rowAt(index).querySelector<HTMLElement>('ht-table-editable [role="button"]')!.click();
+      fixture.detectChanges();
+    }
+
+    function editStatus(): string {
+      return root.querySelector('[role="status"]')!.textContent!.trim();
+    }
+
+    function highlightedRow(): HTMLTableRowElement | null {
+      return root.querySelector('tr.row-inline-edited');
+    }
+
+    function saveFirstRow(): Promise<HTTableEditable<TestModel>> {
+      openEditor(0);
+      const saved = firstValueFrom(fixture.componentInstance.editableSaved);
+      root.querySelector<HTMLButtonElement>('button[aria-label="Update Value"]')!.click();
+      fixture.detectChanges();
+      return saved;
+    }
+
+    it('highlights the active row and hides the refresh countdown until the edit closes', () => {
+      const countdown: LastUpdatedComponent = fixture.debugElement.query(
+        By.directive(LastUpdatedComponent)
+      ).componentInstance;
+      expect(countdown.nextRefreshTimestamp).toBe(nextRefreshTimestamp);
+
+      openEditor(0);
+
+      expect(highlightedRow()).toBe(rowAt(0));
+      expect(countdown.nextRefreshTimestamp).toBeUndefined();
+
+      root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+      fixture.detectChanges();
+
+      expect(highlightedRow()).toBeNull();
+      expect(countdown.nextRefreshTimestamp).toBe(nextRefreshTimestamp);
+    });
+
+    it('follows a saved task when it reorders and identifies it when it moves off the page', async () => {
+      await expect(saveFirstRow()).resolves.toStrictEqual({ data: firstRow, action: 'rename', value: firstRow.name });
+      dataSource.setData([secondRow, { ...firstRow }]);
+      expect(highlightedRow()).toBe(rowAt(1));
+      expect(editStatus()).toBe('');
+
+      openEditor(0);
+      expect(highlightedRow()).toBe(rowAt(0));
+      root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+      fixture.detectChanges();
+      expect(highlightedRow()).toBe(rowAt(1));
+
+      dataSource.loading = true;
+      dataSource.setData([secondRow, { ...firstRow, type: 'supertask' }]);
+      expect(highlightedRow()).toBeNull();
+      expect(editStatus()).toBe('');
+
+      dataSource.loading = false;
+      fixture.detectChanges();
+      expect(editStatus()).toBe('Last edited task #1 (First task) is off this page.');
+
+      dataSource.setData([{ ...firstRow }]);
+      expect(highlightedRow()).toBe(rowAt(0));
+      expect(editStatus()).toBe('');
+    });
+
+    it('only moves the highlight for checkbox columns that allow it', async () => {
+      await saveFirstRow();
+      const toggle = (index: number) => {
+        const saved = firstValueFrom(fixture.componentInstance.editableCheckbox);
+        rowAt(1).querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[index].click();
+        fixture.detectChanges();
+        return saved;
+      };
+
+      await expect(toggle(0)).resolves.toStrictEqual({ data: secondRow, action: 'toggle', value: 'true' });
+      expect(highlightedRow()).toBe(rowAt(0));
+
+      await expect(toggle(1)).resolves.toStrictEqual({ data: secondRow, action: 'toggle', value: 'true' });
+      expect(highlightedRow()).toBe(rowAt(1));
+    });
+
+    it('exposes and removes the disabled state during a load with auto reload enabled', () => {
+      const control = () => rowAt(0).querySelector<HTMLElement>('ht-table-editable [role="button"]')!;
+      dataSource.autoRefreshEnabled = true;
+      dataSource.loading = true;
+      control().click();
+      fixture.detectChanges();
+      expect(control().getAttribute('aria-disabled')).toBe('true');
+      expect(control().hasAttribute('tabindex')).toBe(false);
+      expect(root.querySelector('.editable-input')).toBeNull();
+
+      openEditor(0);
+      expect(root.querySelector('.editable-input')).toBeNull();
+      expect(highlightedRow()).toBeNull();
+
+      dataSource.loading = false;
+      fixture.detectChanges();
+      expect(control().hasAttribute('aria-disabled')).toBe(false);
+      expect(control().tabIndex).toBe(0);
+      openEditor(0);
+      expect(root.querySelector('.editable-input')).not.toBeNull();
+    });
+  });
+
   describe('Angular table lifecycle', () => {
     it('restores pagination, sorting and search, then resets cursors when sorting changes', () => {
       const sortChanges = new Subject<void>();
@@ -231,8 +428,8 @@ describe('HTTableComponent', () => {
     component.editableCheckbox = { emit: checkboxEmit } as never;
     component.linkClicked = { emit: linkEmit } as never;
     component.rowAction(event);
-    component.editableInputSaved(editable);
-    component.editableCheckboxSaved(editable);
+    component.editableInputSaved(row, editable);
+    component.editableCheckboxSaved(row, editable);
     component.onLinkClicked();
     expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
     expect(inputEmit).toHaveBeenCalledExactlyOnceWith(editable);

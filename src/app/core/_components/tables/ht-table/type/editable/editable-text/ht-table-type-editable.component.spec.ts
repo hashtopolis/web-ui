@@ -17,6 +17,8 @@ describe('HTTableTypeEditableComponent', () => {
   let fixture: ComponentFixture<HTTableTypeEditableComponent>;
   let component: HTTableTypeEditableComponent;
   let savedSpy: Mock;
+  let endEdit: Mock<() => void>;
+  let beginEdit: Mock<(row: BaseModel) => (() => void) | undefined>;
 
   const element: BaseModel = { id: 1, type: 'task' };
 
@@ -73,7 +75,13 @@ describe('HTTableTypeEditableComponent', () => {
     fixture = TestBed.createComponent(HTTableTypeEditableComponent);
     component = fixture.componentInstance;
     savedSpy = vi.fn().mockName('editableInputSaved');
-    component.editableInputSaved.subscribe(savedSpy);
+    const savedSubscription = component.editableInputSaved.subscribe(savedSpy);
+    onTestFinished(() => savedSubscription.unsubscribe());
+    endEdit = vi.fn<() => void>().mockName('endEdit');
+    beginEdit = vi
+      .fn<NonNullable<HTTableTypeEditableComponent['beginEdit']>>()
+      .mockName('beginEdit')
+      .mockReturnValue(endEdit);
   });
 
   describe('ngOnInit', () => {
@@ -210,13 +218,13 @@ describe('HTTableTypeEditableComponent', () => {
     });
   });
 
-  describe('onBlur', () => {
+  describe('focus leaving the editor', () => {
     it('should leave edit mode and discard changes when focus leaves to nowhere', async () => {
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: null }));
+      input()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
       fixture.detectChanges();
 
       expect(component.editMode).toBe(false);
@@ -225,15 +233,19 @@ describe('HTTableTypeEditableComponent', () => {
       expect(savedSpy).not.toHaveBeenCalled();
     });
 
-    it('should leave edit mode and discard changes when focus moves to an element that is no button', async () => {
+    it('should discard changes and release the edit when focus leaves for an unrelated button', async () => {
+      fixture.componentRef.setInput('beginEdit', beginEdit);
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: document.createElement('div') }));
+      button('Cancel').dispatchEvent(
+        new FocusEvent('focusout', { bubbles: true, relatedTarget: document.createElement('button') })
+      );
 
       expect(component.editMode).toBe(false);
       expect(component.editable.value).toBe('original');
+      expect(endEdit).toHaveBeenCalledExactlyOnceWith();
     });
 
     it('should keep edit mode and changes when focus moves to a button, so save and cancel still work', async () => {
@@ -241,15 +253,55 @@ describe('HTTableTypeEditableComponent', () => {
       await enterEditMode();
       typeIntoInput('changed');
 
-      input()!.dispatchEvent(new FocusEvent('blur', { relatedTarget: button('Update Value') }));
+      input()!.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: button('Update Value') }));
 
       expect(component.editMode).toBe(true);
       expect(component.editable.value).toBe('changed');
     });
   });
 
+  it('keeps the editor closed if the table cannot start an edit', () => {
+    beginEdit.mockReturnValue(undefined);
+    fixture.componentRef.setInput('beginEdit', beginEdit);
+    render(column(() => editable()));
+
+    container().click();
+    fixture.detectChanges();
+
+    expect(input()).toBeNull();
+    expect(beginEdit).toHaveBeenCalledExactlyOnceWith(element);
+  });
+
+  it('ignores pointer and keyboard activation while the editor is disabled', () => {
+    fixture.componentRef.setInput('beginEdit', beginEdit);
+    fixture.componentRef.setInput('isEditDisabled', true);
+    render(column(() => editable()));
+
+    container().click();
+    container().dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    container().dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    fixture.detectChanges();
+
+    expect(beginEdit).not.toHaveBeenCalled();
+    expect(input()).toBeNull();
+    expect(displayedText()).toBe('original');
+    expect(container().getAttribute('aria-disabled')).toBe('true');
+    expect(container().querySelector('.editable-pencil')).toBeNull();
+  });
+
+  it('releases the edit when its cell is removed', () => {
+    fixture.componentRef.setInput('beginEdit', beginEdit);
+    render(column(() => editable()));
+    container().click();
+
+    fixture.destroy();
+
+    expect(endEdit).toHaveBeenCalledExactlyOnceWith();
+  });
+
   describe('onEditableInputSaved', () => {
     it('should emit the edited value and leave edit mode when the save button is clicked', async () => {
+      fixture.componentRef.setInput('beginEdit', beginEdit);
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
@@ -260,6 +312,7 @@ describe('HTTableTypeEditableComponent', () => {
       expect(savedSpy).toHaveBeenCalledExactlyOnceWith(editable({ value: 'changed' }));
       expect(component.editMode).toBe(false);
       expect(displayedText()).toBe('changed');
+      expect(endEdit).toHaveBeenCalledExactlyOnceWith();
     });
 
     it('should emit an empty value when the input was cleared', async () => {
@@ -300,6 +353,7 @@ describe('HTTableTypeEditableComponent', () => {
 
   describe('onClose', () => {
     it('should leave edit mode and restore the original value without emitting', async () => {
+      fixture.componentRef.setInput('beginEdit', beginEdit);
       render(column(() => editable()));
       await enterEditMode();
       typeIntoInput('changed');
@@ -311,6 +365,7 @@ describe('HTTableTypeEditableComponent', () => {
       expect(component.editable.value).toBe('original');
       expect(displayedText()).toBe('original');
       expect(savedSpy).not.toHaveBeenCalled();
+      expect(endEdit).toHaveBeenCalledExactlyOnceWith();
     });
   });
 });

@@ -269,6 +269,12 @@ table.hashtopolis-table {
       min-height: 32px;
       min-width: 32px;
 
+      &[aria-disabled='true'] .editable-text {
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+        text-decoration: none;
+      }
+
       .mat-mdc-form-field {
         margin: 0;
         padding: 0;
@@ -609,6 +615,20 @@ table.hashtopolis-table .mat-mdc-row.row-cracked .mat-mdc-cell.mat-mdc-table-sti
 }
 .mat-mdc-dialog-container table.hashtopolis-table .mat-mdc-cell.mat-mdc-table-sticky {
   background: linear-gradient(var(--card), var(--card)), var(--popover);
+}
+
+table.hashtopolis-table .mat-mdc-row.mat-mdc-row.row-inline-edited {
+  --inline-edit-highlight: color-mix(in srgb, var(--info) 25%, var(--background));
+  background: var(--inline-edit-highlight);
+
+  .mat-mdc-cell.mat-mdc-table-sticky,
+  &.row-cracked .mat-mdc-cell {
+    background: var(--inline-edit-highlight);
+  }
+
+  .mat-mdc-cell:first-child {
+    box-shadow: inset 4px 0 var(--info);
+  }
 }
 
 // Faint shadow cast from the frozen columns onto the scrollable region so the freeze boundary

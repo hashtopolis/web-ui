@@ -179,6 +179,7 @@ export class AccessPermissionGroupsUserTableComponent
       dataKey: verb,
       isSortable: this.mode === PermissionTableMode.EDIT,
       checkbox: (perm: UserPermissions) => this.cellCheckbox(perm as PermissionMatrixRow, verb, action),
+      highlightOnCheckboxEdit: false,
       export: async (perm: UserPermissions) => (perm[verb] ? 'true' : 'false')
     };
   }
