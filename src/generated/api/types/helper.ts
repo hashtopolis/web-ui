@@ -18,7 +18,7 @@ import type {
 import type { UserResourceObject } from './user';
 
 export type AbortChunkHelperApi = {
-  chunkId?: number;
+  chunkId: number;
 };
 
 export type AbortChunkHelperApiResponse = {
@@ -38,8 +38,8 @@ export type AbortChunkHelperApiResponse = {
 };
 
 export type AssignAgentHelperApi = {
-  agentId?: number;
-  taskId?: number;
+  agentId: number;
+  taskId: number;
 };
 
 export type AssignAgentHelperApiResponse = {
@@ -59,21 +59,21 @@ export type AssignAgentHelperApiResponse = {
 };
 
 export type BulkSupertaskBuilderHelperApi = {
-  name?: string;
-  isCpu?: boolean;
-  isSmall?: boolean;
-  crackerBinaryTypeId?: number;
-  benchtype?: string;
-  command?: string;
-  maxAgents?: number;
-  basefiles?: Array<number>;
-  iterfiles?: Array<number>;
+  name: string;
+  isCpu: boolean;
+  isSmall: boolean;
+  crackerBinaryTypeId: number;
+  benchtype: string;
+  command: string;
+  maxAgents: number;
+  basefiles: Array<number>;
+  iterfiles: Array<number>;
 };
 
 export type ChangeOwnPasswordHelperApi = {
-  oldPassword?: string;
-  newPassword?: string;
-  confirmPassword?: string;
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 };
 
 export type ChangeOwnPasswordHelperApiResponse = {
@@ -93,14 +93,14 @@ export type ChangeOwnPasswordHelperApiResponse = {
 };
 
 export type CreateSuperHashlistHelperApi = {
-  hashlistIds?: Array<number>;
-  name?: string;
+  hashlistIds: Array<number>;
+  name: string;
 };
 
 export type CreateSupertaskHelperApi = {
-  supertaskTemplateId?: number;
-  hashlistId?: number;
-  crackerVersionId?: number;
+  supertaskTemplateId: number;
+  hashlistId: number;
+  crackerVersionId: number;
 };
 
 export type CurrentUserHelperApiResponse = {
@@ -111,16 +111,42 @@ export type CurrentUserHelperApiResponse = {
   data: UserResourceObject;
 };
 
+export type CurrentUserHelperApiPatch = {
+  data: {
+    /**
+     * Not used
+     */
+    type?: string;
+    /**
+     * Not used
+     */
+    id?: number;
+    /**
+     * The attributes to change; the ones left out stay unchanged.
+     */
+    attributes: {
+      /**
+       * The new email address
+       */
+      email?: string;
+      /**
+       * The new session lifetime in seconds, at most the maxSessionLength setting (in hours)
+       */
+      sessionLifetime?: number;
+    };
+  };
+};
+
 export type ExportCrackedHashesHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type ExportLeftHashesHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type ExportWordlistHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type GetAccessGroupsHelperApiResponse = {
@@ -200,11 +226,14 @@ export type GetUserPermissionHelperApiResponse = {
 };
 
 export type ImportCrackedHashesHelperApi = {
-  hashlistId?: number;
-  sourceType?: string;
-  sourceData?: string;
-  separator?: string;
-  overwrite?: number;
+  hashlistId: number;
+  sourceType: 'paste' | 'import' | 'url';
+  /**
+   * The base64 encoded hashes for sourceType paste, a file name in the import directory for import, a URL for url
+   */
+  sourceData: string;
+  separator: string;
+  overwrite?: number | null;
 };
 
 export type ImportCrackedHashesHelperApiResponse = {
@@ -230,7 +259,7 @@ export type ImportCrackedHashesHelperApiResponse = {
 };
 
 export type ImportFileHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type ImportFileHelperApiResponse = {
@@ -251,18 +280,18 @@ export type ImportFileHelperApiResponse = {
 };
 
 export type MaskSupertaskBuilderHelperApi = {
-  name?: string;
-  isCpu?: boolean;
-  isSmall?: boolean;
-  optimized?: boolean;
-  crackerBinaryTypeId?: number;
-  benchtype?: string;
-  masks?: string;
-  maxAgents?: number;
+  name: string;
+  isCpu: boolean;
+  isSmall: boolean;
+  optimized: boolean;
+  crackerBinaryTypeId: number;
+  benchtype: string;
+  masks: string;
+  maxAgents: number;
 };
 
 export type PurgeTaskHelperApi = {
-  taskId?: number;
+  taskId: number;
 };
 
 export type PurgeTaskHelperApiResponse = {
@@ -282,7 +311,7 @@ export type PurgeTaskHelperApiResponse = {
 };
 
 export type RebuildChunkCacheHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type RebuildChunkCacheHelperApiResponse = {
@@ -302,19 +331,19 @@ export type RebuildChunkCacheHelperApiResponse = {
 };
 
 export type RecomputeFileChecksumHelperApi = {
-  fileId?: number;
+  fileId: number;
 };
 
 export type RecountFileLinesHelperApi = {
-  fileId?: number;
+  fileId: number;
 };
 
 export type RescanCrackerBinaryHelperApi = {
-  crackerBinaryId?: number;
+  crackerBinaryId: number;
 };
 
 export type RescanGlobalFilesHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type RescanGlobalFilesHelperApiResponse = {
@@ -334,7 +363,7 @@ export type RescanGlobalFilesHelperApiResponse = {
 };
 
 export type ResetChunkHelperApi = {
-  chunkId?: number;
+  chunkId: number;
 };
 
 export type ResetChunkHelperApiResponse = {
@@ -354,8 +383,8 @@ export type ResetChunkHelperApiResponse = {
 };
 
 export type ResetUserPasswordHelperApi = {
-  email?: string;
-  username?: string;
+  email: string;
+  username: string;
 };
 
 export type ResetUserPasswordHelperApiResponse = {
@@ -375,9 +404,9 @@ export type ResetUserPasswordHelperApiResponse = {
 };
 
 export type SearchHashesHelperApi = {
-  searchData?: string;
-  separator?: string;
-  isSalted?: boolean;
+  searchData: string;
+  separator: string;
+  isSalted: boolean;
 };
 
 export type SearchHashesHelperApiResponse = {
@@ -402,8 +431,8 @@ export type SearchHashesHelperApiResponse = {
 };
 
 export type SetUserPasswordHelperApi = {
-  userId?: number;
-  password?: string;
+  userId: number;
+  password: string;
 };
 
 export type SetUserPasswordHelperApiResponse = {
@@ -423,7 +452,7 @@ export type SetUserPasswordHelperApiResponse = {
 };
 
 export type UnassignAgentHelperApi = {
-  agentId?: number;
+  agentId: number;
 };
 
 export type UnassignAgentHelperApiResponse = {
@@ -477,14 +506,25 @@ export type GetTaskwrapperdisplaysData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: tasks
      */
     include?: Array<'tasks'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: taskwrapperdisplay: totalAssignedAgents, dispatched, searched, status, currentSpeed, estimatedTime, cprogress, timeSpent
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
      */
     aggregate?: {
-      [key: string]: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, currentSpeed, estimatedTime, cprogress, timeSpent
+       */
+      taskwrapperdisplay?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
     };
   };
   url: '/api/v2/ui/taskwrapperdisplays';
@@ -567,7 +607,59 @@ export type GetTaskwrapperdisplaysByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
+  };
   url: '/api/v2/ui/taskwrapperdisplays/{id}/tasks';
 };
 
@@ -654,6 +746,19 @@ export type GetTaskwrapperdisplaysByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: tasks
      */
     include?: Array<'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, currentSpeed, estimatedTime, cprogress, timeSpent
+       */
+      taskwrapperdisplay?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
   };
   url: '/api/v2/ui/taskwrapperdisplays/{id}';
 };
@@ -971,7 +1076,7 @@ export type GetHelperCurrentUserResponses = {
 export type GetHelperCurrentUserResponse = GetHelperCurrentUserResponses[keyof GetHelperCurrentUserResponses];
 
 export type PatchHelperCurrentUserData = {
-  body?: never;
+  body: CurrentUserHelperApiPatch;
   path?: never;
   query?: never;
   url: '/api/v2/helper/currentUser';
@@ -1171,6 +1276,16 @@ export type GetHelperGetAccessGroupsResponse =
 
 export type GetHelperGetAgentBinaryData = {
   body?: never;
+  headers?: {
+    /**
+     * A single byte range to download: `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<suffix length>`
+     */
+    Range?: string;
+    /**
+     * The ETag of a previous download; the answer is 304 without a body when the file is unchanged
+     */
+    'If-None-Match'?: string;
+  };
   path?: never;
   query: {
     /**
@@ -1198,16 +1313,26 @@ export type GetHelperGetAgentBinaryErrors = {
    * Not Found
    */
   404: ErrorResponse;
+  /**
+   * The requested range is not a single range inside the file
+   */
+  416: unknown;
 };
 
 export type GetHelperGetAgentBinaryError = GetHelperGetAgentBinaryErrors[keyof GetHelperGetAgentBinaryErrors];
 
 export type GetHelperGetAgentBinaryResponses = {
   /**
-   * successful operation
+   * The file
    */
-  200: unknown;
+  200: Blob | File;
+  /**
+   * The requested byte range of the file
+   */
+  206: Blob | File;
 };
+
+export type GetHelperGetAgentBinaryResponse = GetHelperGetAgentBinaryResponses[keyof GetHelperGetAgentBinaryResponses];
 
 export type GetHelperGetBestTasksAgentData = {
   body?: never;
@@ -1373,6 +1498,16 @@ export type GetHelperGetCracksPerDayResponse =
 
 export type GetHelperGetFileData = {
   body?: never;
+  headers?: {
+    /**
+     * A single byte range to download: `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<suffix length>`
+     */
+    Range?: string;
+    /**
+     * The ETag of a previous download; the answer is 304 without a body when the file is unchanged
+     */
+    'If-None-Match'?: string;
+  };
   path?: never;
   query: {
     /**
@@ -1400,16 +1535,26 @@ export type GetHelperGetFileErrors = {
    * Not Found
    */
   404: ErrorResponse;
+  /**
+   * The requested range is not a single range inside the file
+   */
+  416: unknown;
 };
 
 export type GetHelperGetFileError = GetHelperGetFileErrors[keyof GetHelperGetFileErrors];
 
 export type GetHelperGetFileResponses = {
   /**
-   * successful operation
+   * The file
    */
-  200: unknown;
+  200: Blob | File;
+  /**
+   * The requested byte range of the file
+   */
+  206: Blob | File;
 };
+
+export type GetHelperGetFileResponse = GetHelperGetFileResponses[keyof GetHelperGetFileResponses];
 
 export type GetHelperGetGlobalConfigData = {
   body?: never;
@@ -1454,11 +1599,11 @@ export type GetHelperGetTaskProgressImageData = {
   path?: never;
   query?: {
     /**
-     * The ID of the supertask where you want to create the progress image of.
+     * The ID of the supertask to draw the progress of. Give either supertask or task; without both the request is refused.
      */
     supertask?: number;
     /**
-     * The ID of the task where you want to create the progress image of.
+     * The ID of the task to draw the progress of. Give either task or supertask; without both the request is refused.
      */
     task?: number;
   };
@@ -1489,10 +1634,13 @@ export type GetHelperGetTaskProgressImageError =
 
 export type GetHelperGetTaskProgressImageResponses = {
   /**
-   * successful operation
+   * The file
    */
-  200: unknown;
+  200: Blob | File;
 };
+
+export type GetHelperGetTaskProgressImageResponse =
+  GetHelperGetTaskProgressImageResponses[keyof GetHelperGetTaskProgressImageResponses];
 
 export type GetHelperGetUserPermissionData = {
   body?: never;

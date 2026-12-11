@@ -75,6 +75,7 @@ export const zConfigResourceObject = z.object({
 export const zConfigPatch = z.object({
   data: z.object({
     type: z.literal('config'),
+    id: z.int(),
     attributes: z.object({
       item: z.string().optional(),
       value: z.string().optional()
@@ -403,13 +404,6 @@ export const zConfigCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zConfigRelationConfigSection = z.object({
-  data: z.object({
-    type: z.literal('configSection'),
-    id: z.int()
-  })
-});
-
 export const zConfigRelationConfigSectionGetResponse = z.object({
   data: z
     .object({
@@ -434,8 +428,16 @@ export const zGetConfigsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['configSection'])).optional(),
-  aggregate: z.record(z.string(), z.string()).optional()
+  aggregate: z
+    .object({
+      config: z
+        .string()
+        .regex(/^(valueBoundaries)(,(valueBoundaries))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -467,6 +469,10 @@ export const zGetConfigsByIdConfigSectionPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetConfigsByIdConfigSectionQuery = z.object({
+  include: z.array(z.string()).optional()
+});
+
 /**
  * successful operation
  */
@@ -484,17 +490,6 @@ export const zGetConfigsByIdRelationshipsConfigSectionPath = z.object({
  */
 export const zGetConfigsByIdRelationshipsConfigSectionResponse = zConfigRelationConfigSectionGetResponse;
 
-export const zPatchConfigsByIdRelationshipsConfigSectionBody = zConfigRelationConfigSection;
-
-export const zPatchConfigsByIdRelationshipsConfigSectionPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchConfigsByIdRelationshipsConfigSectionResponse = z.void();
-
 export const zGetConfigsByIdPath = z.object({
   id: z
     .int()
@@ -503,7 +498,15 @@ export const zGetConfigsByIdPath = z.object({
 });
 
 export const zGetConfigsByIdQuery = z.object({
-  include: z.array(z.enum(['configSection'])).optional()
+  include: z.array(z.enum(['configSection'])).optional(),
+  aggregate: z
+    .object({
+      config: z
+        .string()
+        .regex(/^(valueBoundaries)(,(valueBoundaries))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**

@@ -16,6 +16,7 @@ export const zAgentBinaryCreate = z.object({
 export const zAgentBinaryPatch = z.object({
   data: z.object({
     type: z.literal('agentBinary'),
+    id: z.int(),
     attributes: z.object({
       binaryType: z.string().optional(),
       filename: z.string().optional(),
@@ -186,6 +187,7 @@ export const zGetAgentbinariesQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.string()).optional()
 });
 

@@ -65,6 +65,7 @@ export const zUserCreate = z.object({
 export const zUserPatch = z.object({
   data: z.object({
     type: z.literal('user'),
+    id: z.int(),
     attributes: z.object({
       email: z.string().optional(),
       globalPermissionGroupId: z.int().optional(),
@@ -420,6 +421,7 @@ export const zGetUsersQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
 });
 
@@ -459,6 +461,10 @@ export const zGetUsersByIdGlobalPermissionGroupPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetUsersByIdGlobalPermissionGroupQuery = z.object({
+  include: z.array(z.enum(['userMembers'])).optional()
+});
+
 /**
  * successful operation
  */
@@ -492,6 +498,33 @@ export const zGetUsersByIdAccessGroupsPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetUsersByIdAccessGroupsQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**

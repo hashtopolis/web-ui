@@ -14,7 +14,10 @@ export type HashlistCreate = {
       name: string;
       format: 0 | 1 | 2 | 3;
       hashTypeId: number;
-      hashCount: number;
+      /**
+       * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+       */
+      hashCount?: number;
       separator?: string | null;
       isSecret: boolean;
       isHexSalt: boolean;
@@ -31,6 +34,7 @@ export type HashlistCreate = {
 export type HashlistPatch = {
   data: {
     type: 'hashlist';
+    id: number;
     attributes: {
       accessGroupId?: number;
       isArchived?: boolean;
@@ -77,6 +81,9 @@ export type HashlistResponse = {
       name: string;
       format: 0 | 1 | 2 | 3;
       hashTypeId: number;
+      /**
+       * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+       */
       hashCount: number;
       separator: string | null;
       cracked: number;
@@ -183,6 +190,9 @@ export type HashlistResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -208,6 +218,9 @@ export type HashlistResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -223,6 +236,16 @@ export type HashlistResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -243,6 +266,9 @@ export type HashlistSingleResponse = {
       name: string;
       format: 0 | 1 | 2 | 3;
       hashTypeId: number;
+      /**
+       * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+       */
       hashCount: number;
       separator: string | null;
       cracked: number;
@@ -349,6 +375,9 @@ export type HashlistSingleResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -374,6 +403,9 @@ export type HashlistSingleResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -389,6 +421,16 @@ export type HashlistSingleResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -409,6 +451,9 @@ export type HashlistPostPatchResponse = {
       name: string;
       format: 0 | 1 | 2 | 3;
       hashTypeId: number;
+      /**
+       * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+       */
       hashCount: number;
       separator: string | null;
       cracked: number;
@@ -515,6 +560,9 @@ export type HashlistPostPatchResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -540,6 +588,9 @@ export type HashlistPostPatchResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -555,6 +606,16 @@ export type HashlistPostPatchResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -584,6 +645,9 @@ export type HashlistListResponse = {
       name: string;
       format: 0 | 1 | 2 | 3;
       hashTypeId: number;
+      /**
+       * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+       */
       hashCount: number;
       separator: string | null;
       cracked: number;
@@ -690,6 +754,9 @@ export type HashlistListResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, counted by the server from the imported hashes. A value sent on creation is ignored.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -715,6 +782,9 @@ export type HashlistListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other value, an empty string included, means no color.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -730,6 +800,16 @@ export type HashlistListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -770,13 +850,6 @@ export type HashlistRelationAccessGroupGetResponse = {
     type: 'accessGroup';
     id: number;
   } | null;
-};
-
-export type HashlistRelationHashType = {
-  data: {
-    type: 'hashType';
-    id: number;
-  };
 };
 
 export type HashlistRelationHashTypeGetResponse = {
@@ -900,9 +973,22 @@ export type GetHashlistsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
      */
     include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
   };
   url: '/api/v2/ui/hashlists';
 };
@@ -1060,7 +1146,21 @@ export type GetHashlistsByIdAccessGroupData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
+     */
+    include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
+  };
   url: '/api/v2/ui/hashlists/{id}/accessGroup';
 };
 
@@ -1187,7 +1287,12 @@ export type GetHashlistsByIdHashTypeData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinaries
+     */
+    include?: Array<'crackerBinaries'>;
+  };
   url: '/api/v2/ui/hashlists/{id}/hashType';
 };
 
@@ -1263,57 +1368,51 @@ export type GetHashlistsByIdRelationshipsHashTypeResponses = {
 export type GetHashlistsByIdRelationshipsHashTypeResponse =
   GetHashlistsByIdRelationshipsHashTypeResponses[keyof GetHashlistsByIdRelationshipsHashTypeResponses];
 
-export type PatchHashlistsByIdRelationshipsHashTypeData = {
-  body: HashlistRelationHashType;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/hashlists/{id}/relationships/hashType';
-};
-
-export type PatchHashlistsByIdRelationshipsHashTypeErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchHashlistsByIdRelationshipsHashTypeError =
-  PatchHashlistsByIdRelationshipsHashTypeErrors[keyof PatchHashlistsByIdRelationshipsHashTypeErrors];
-
-export type PatchHashlistsByIdRelationshipsHashTypeResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchHashlistsByIdRelationshipsHashTypeResponse =
-  PatchHashlistsByIdRelationshipsHashTypeResponses[keyof PatchHashlistsByIdRelationshipsHashTypeResponses];
-
 export type GetHashlistsByIdHashesData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[hashId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: chunk, hashlist
+     */
+    include?: Array<'chunk' | 'hashlist'>;
+  };
   url: '/api/v2/ui/hashlists/{id}/hashes';
 };
 
@@ -1524,7 +1623,55 @@ export type GetHashlistsByIdHashlistsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashlistId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hsaXN0SWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashlistId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hsaXN0SWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[hashlistId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
+     */
+    include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
+  };
   url: '/api/v2/ui/hashlists/{id}/hashlists';
 };
 
@@ -1736,7 +1883,59 @@ export type GetHashlistsByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
+  };
   url: '/api/v2/ui/hashlists/{id}/tasks';
 };
 
@@ -1991,6 +2190,15 @@ export type GetHashlistsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
      */
     include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+    };
   };
   url: '/api/v2/ui/hashlists/{id}';
 };
@@ -2052,7 +2260,7 @@ export type PatchHashlistsByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

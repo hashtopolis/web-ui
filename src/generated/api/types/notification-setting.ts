@@ -26,6 +26,7 @@ export type NotificationSettingCreate = {
         | 'deleteAgent';
       notification: string;
       receiver: string;
+      isActive?: boolean;
     };
   };
 };
@@ -33,6 +34,7 @@ export type NotificationSettingCreate = {
 export type NotificationSettingPatch = {
   data: {
     type: 'notificationSetting';
+    id: number;
     attributes: {
       action?:
         | 'taskComplete'
@@ -332,13 +334,6 @@ export type NotificationSettingCountResponse = {
   }>;
 };
 
-export type NotificationSettingRelationUser = {
-  data: {
-    type: 'user';
-    id: number;
-  };
-};
-
 export type NotificationSettingRelationUserGetResponse = {
   data: {
     type: 'user';
@@ -417,6 +412,10 @@ export type GetNotificationsData = {
     filter?: {
       [key: string]: string;
     };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
     /**
      * Relationships to include in the response, comma seperated. Possible options: user
      */
@@ -578,7 +577,12 @@ export type GetNotificationsByIdUserData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: globalPermissionGroup, accessGroups
+     */
+    include?: Array<'globalPermissionGroup' | 'accessGroups'>;
+  };
   url: '/api/v2/ui/notifications/{id}/user';
 };
 
@@ -653,51 +657,6 @@ export type GetNotificationsByIdRelationshipsUserResponses = {
 
 export type GetNotificationsByIdRelationshipsUserResponse =
   GetNotificationsByIdRelationshipsUserResponses[keyof GetNotificationsByIdRelationshipsUserResponses];
-
-export type PatchNotificationsByIdRelationshipsUserData = {
-  body: NotificationSettingRelationUser;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/notifications/{id}/relationships/user';
-};
-
-export type PatchNotificationsByIdRelationshipsUserErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchNotificationsByIdRelationshipsUserError =
-  PatchNotificationsByIdRelationshipsUserErrors[keyof PatchNotificationsByIdRelationshipsUserErrors];
-
-export type PatchNotificationsByIdRelationshipsUserResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchNotificationsByIdRelationshipsUserResponse =
-  PatchNotificationsByIdRelationshipsUserResponses[keyof PatchNotificationsByIdRelationshipsUserResponses];
 
 export type DeleteNotificationsByIdData = {
   body?: never;
@@ -809,7 +768,7 @@ export type PatchNotificationsByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

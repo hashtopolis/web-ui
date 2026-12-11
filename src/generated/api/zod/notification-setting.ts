@@ -27,7 +27,8 @@ export const zNotificationSettingCreate = z.object({
         z.literal('deleteAgent')
       ]),
       notification: z.string(),
-      receiver: z.string()
+      receiver: z.string(),
+      isActive: z.boolean().optional().default(true)
     })
   })
 });
@@ -35,6 +36,7 @@ export const zNotificationSettingCreate = z.object({
 export const zNotificationSettingPatch = z.object({
   data: z.object({
     type: z.literal('notificationSetting'),
+    id: z.int(),
     attributes: z.object({
       action: z
         .union([
@@ -371,13 +373,6 @@ export const zNotificationSettingCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zNotificationSettingRelationUser = z.object({
-  data: z.object({
-    type: z.literal('user'),
-    id: z.int()
-  })
-});
-
 export const zNotificationSettingRelationUserGetResponse = z.object({
   data: z
     .object({
@@ -409,6 +404,7 @@ export const zGetNotificationsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['user'])).optional()
 });
 
@@ -448,6 +444,10 @@ export const zGetNotificationsByIdUserPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetNotificationsByIdUserQuery = z.object({
+  include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
+});
+
 /**
  * successful operation
  */
@@ -464,17 +464,6 @@ export const zGetNotificationsByIdRelationshipsUserPath = z.object({
  * successful operation
  */
 export const zGetNotificationsByIdRelationshipsUserResponse = zNotificationSettingRelationUserGetResponse;
-
-export const zPatchNotificationsByIdRelationshipsUserBody = zNotificationSettingRelationUser;
-
-export const zPatchNotificationsByIdRelationshipsUserPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchNotificationsByIdRelationshipsUserResponse = z.void();
 
 export const zDeleteNotificationsByIdPath = z.object({
   id: z.int()
