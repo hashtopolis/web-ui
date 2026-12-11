@@ -24,6 +24,8 @@ For new features or improvements, open an issue with your proposal. Discuss the 
 4. Make sure your code lints (`npm run lint`).
 5. Issue a pull request.
 
+*PR title:* Phrase the PR title as an imperative sentence describing what was added, fixed, or changed (e.g., "Add dark mode toggle"). The `PR Title` workflow enforces this: the title must start with a verb (past-tense starts such as "Added ..." are currently tolerated; gerund and third-person starts such as "Fixing ..." or "Fixes ..." are rejected), and it must not begin with an issue number - reference the issue in the description instead.
+
 ## Development Setup
 
 See [DEVELOPMENT.md](DEVELOPMENT.md)
