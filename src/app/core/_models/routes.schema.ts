@@ -141,7 +141,11 @@ export const zNewPretaskRouteData = z.object({
   kind: z.enum(NewPretaskRouteKind)
 });
 
-export const zRouteId = z.coerce.number().int().positive();
+/**
+ * A route id only has to be well-formed; whether the object exists is up to the backend.
+ * Most ids start at 1, but hashtype ids are hashcat modes and MD5 is mode 0.
+ */
+export const zRouteId = z.coerce.number().int().nonnegative();
 
 export const zIdRouteParams = z.object({
   id: zRouteId
