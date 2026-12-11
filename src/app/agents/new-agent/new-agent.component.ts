@@ -99,7 +99,7 @@ export class NewAgentComponent implements OnInit {
   onSubmit() {
     if (this.form.valid) {
       this.gs
-        .create(SERV.VOUCHER, this.form.value)
+        .create(SERV.VOUCHER, this.form.getRawValue())
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.updateVoucher();

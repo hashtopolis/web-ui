@@ -7,11 +7,17 @@ import { Injectable } from '@angular/core';
 import type {
   Allow,
   AllowIncludes,
+  BulkUpdateAttributesOf,
+  CreateAttributesOf,
+  HelperBodyOf,
   HelperEndpoint,
   HelperFor,
+  HelperPatchAttributesOf,
+  HelperQueryOf,
   RelatedName,
   RelationshipDataOf,
-  RelationshipName
+  RelationshipName,
+  UpdateAttributesOf
 } from '@services/api.types';
 import { EndpointConfig, ServiceConfig } from '@services/main.config';
 
@@ -216,10 +222,10 @@ export class GlobalService {
    */
   create<const U extends string>(
     serviceConfig: ServiceConfig<U> & Allow<U, 'create'>,
-    item: Record<string, unknown>,
+    item: CreateAttributesOf<U>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
-    const data = { type: serviceConfig.RESOURCE, ...item };
+    const data = { type: serviceConfig.RESOURCE, ...(item as object) };
     const serializedData = new JsonAPISerializer().serialize({ stuff: data });
     return this.http.post<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL, serializedData, httpOptions);
   }
@@ -259,9 +265,9 @@ export class GlobalService {
   update<const U extends string>(
     serviceConfig: ServiceConfig<U> & Allow<U, 'update'>,
     id: number,
-    arr: Record<string, unknown>
+    arr: UpdateAttributesOf<U>
   ): Observable<object> {
-    const item = { type: serviceConfig.RESOURCE, id: id, ...arr };
+    const item = { type: serviceConfig.RESOURCE, id: id, ...(arr as object) };
     const serializedData = new JsonAPISerializer().serialize({ stuff: item });
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id, serializedData);
   }
@@ -275,9 +281,9 @@ export class GlobalService {
   bulkUpdate<const U extends string>(
     serviceConfig: ServiceConfig<U> & Allow<U, 'bulkUpdate'>,
     objects: { id: number }[],
-    attributes: Record<string, unknown>
+    attributes: BulkUpdateAttributesOf<U>
   ): Observable<object> {
-    const objectdata: { id: number; type: string; attributes: Record<string, unknown> }[] = [];
+    const objectdata: { id: number; type: string; attributes: BulkUpdateAttributesOf<U> }[] = [];
 
     for (const object of objects) {
       objectdata.push({
@@ -383,10 +389,10 @@ export class GlobalService {
    * @param serviceConfig the serviceconfig of the API endpoint
    * @param option        A helper that accepts GET, i.e. getUserPermission
    */
-  ghelper(
+  ghelper<const H extends HelperFor<'Get'>>(
     serviceConfig: ServiceConfig,
-    option: HelperFor<'Get'>,
-    params?: Record<string, string | number>
+    option: H,
+    params?: HelperQueryOf<H>
   ): Observable<ResponseWrapper> {
     return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
       params: this.helperParams(params)
@@ -400,10 +406,10 @@ export class GlobalService {
    * @param params        Query parameters of the helper
    * @param httpOptions   Optional headers
    */
-  ghelperBlob(
+  ghelperBlob<const H extends HelperFor<'Get'>>(
     serviceConfig: ServiceConfig,
-    option: HelperFor<'Get'>,
-    params?: Record<string, string | number>,
+    option: H,
+    params?: HelperQueryOf<H>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<Blob> {
     return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
@@ -420,10 +426,10 @@ export class GlobalService {
    * @param params        Query parameters of the helper
    * @param httpOptions   Optional headers, e.g. a Range header
    */
-  ghelperArrayBuffer(
+  ghelperArrayBuffer<const H extends HelperFor<'Get'>>(
     serviceConfig: ServiceConfig,
-    option: HelperFor<'Get'>,
-    params?: Record<string, string | number>,
+    option: H,
+    params?: HelperQueryOf<H>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ArrayBuffer> {
     return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
@@ -434,10 +440,12 @@ export class GlobalService {
   }
 
   /** Query parameters of a GET helper */
-  private helperParams(params?: Record<string, string | number>): HttpParams {
+  private helperParams(params?: object): HttpParams {
     let httpParams = new HttpParams();
     for (const [key, value] of Object.entries(params ?? {})) {
-      httpParams = httpParams.set(key, String(value));
+      if (value != null) {
+        httpParams = httpParams.set(key, String(value));
+      }
     }
 
     return httpParams;
@@ -451,17 +459,17 @@ export class GlobalService {
    * @param method - HTTP method: 'POST' (default) or 'GET'
    * @returns Observable<T>
    **/
-  chelper<T = ResponseWrapper>(
+  chelper<T = ResponseWrapper, const H extends HelperFor<'Post'> = HelperFor<'Post'>>(
     serviceConfig: ServiceConfig,
-    option: HelperFor<'Post'>,
-    arr?: Record<string, unknown>,
+    option: H,
+    arr?: HelperBodyOf<H>,
     method?: typeof HttpMethod.POST,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<T>;
-  chelper<T = ResponseWrapper>(
+  chelper<T = ResponseWrapper, const H extends HelperFor<'Get'> = HelperFor<'Get'>>(
     serviceConfig: ServiceConfig,
-    option: HelperFor<'Get'>,
-    arr: Record<string, unknown> | undefined,
+    option: H,
+    arr: HelperQueryOf<H> | undefined,
     method: typeof HttpMethod.GET,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<T>;
@@ -501,13 +509,13 @@ export class GlobalService {
    * @param arr - fields to be updated
    * @returns Object
    **/
-  uhelper(
+  uhelper<const H extends HelperFor<'Patch'>>(
     serviceConfig: ServiceConfig,
     id: number,
-    option: HelperFor<'Patch'>,
-    arr: Record<string, unknown>
+    option: H,
+    arr: HelperPatchAttributesOf<H>
   ): Observable<object> {
-    const item = { type: serviceConfig.RESOURCE, id: id, ...arr };
+    const item = { type: serviceConfig.RESOURCE, id: id, ...(arr as object) };
     const serializedData = new JsonAPISerializer().serialize({ stuff: item });
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, serializedData);
   }

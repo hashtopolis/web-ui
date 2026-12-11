@@ -26,9 +26,9 @@ import { CRACKER_TYPE_FIELD_MAPPING, CRACKER_VERSION_FIELD_MAPPING } from '@src/
 import { SelectOption, transformSelectOptions } from '@src/app/shared/utils/forms';
 
 export interface NewHealthCheckForm {
-  checkType: FormControl<number | null>;
-  hashtypeId: FormControl<number | null>;
-  crackerBinaryId: FormControl<CrackerBinaryId | string | null>;
+  checkType: FormControl<HealthCheckType>;
+  hashtypeId: FormControl<HealthCheckHashType>;
+  crackerBinaryId: FormControl<CrackerBinaryId | null>;
   crackerBinaryType: FormControl<string | null>;
 }
 
@@ -74,9 +74,12 @@ export class NewHealthChecksComponent implements OnInit {
    */
   buildForm(): void {
     this.form = new FormGroup<NewHealthCheckForm>({
-      checkType: new FormControl<number | null>(HealthCheckType.BRUTE_FORCE),
-      hashtypeId: new FormControl<number | null>(HealthCheckHashType.MD5, [Validators.required]),
-      crackerBinaryId: new FormControl<CrackerBinaryId | string | null>('', [Validators.required]),
+      checkType: new FormControl<HealthCheckType>(HealthCheckType.BRUTE_FORCE, { nonNullable: true }),
+      hashtypeId: new FormControl<HealthCheckHashType>(HealthCheckHashType.MD5, {
+        nonNullable: true,
+        validators: [Validators.required]
+      }),
+      crackerBinaryId: new FormControl<CrackerBinaryId | null>(null, [Validators.required]),
       crackerBinaryType: new FormControl<string | null>('')
     });
 
@@ -131,9 +134,10 @@ export class NewHealthChecksComponent implements OnInit {
    * @returns {void}
    */
   onSubmit(): void {
-    if (this.form.valid) {
+    const { checkType, hashtypeId, crackerBinaryId } = this.form.getRawValue();
+
+    if (this.form.valid && crackerBinaryId !== null) {
       this.isCreatingLoading = true;
-      const { checkType, hashtypeId, crackerBinaryId } = this.form.value;
 
       const payload = {
         checkType,

@@ -163,7 +163,7 @@ describe('NewHealthChecksComponent', () => {
     component.form.setValue({
       checkType: HealthCheckType.BRUTE_FORCE,
       hashtypeId: HealthCheckHashType.BCRYPT,
-      crackerBinaryId: '',
+      crackerBinaryId: null,
       crackerBinaryType: '1'
     });
 
@@ -185,7 +185,7 @@ describe('NewHealthChecksComponent', () => {
   });
 
   it('does not submit an invalid form and marks it touched', () => {
-    component.form.controls.crackerBinaryId.setValue('');
+    component.form.controls.crackerBinaryId.setValue(null);
 
     component.onSubmit();
 

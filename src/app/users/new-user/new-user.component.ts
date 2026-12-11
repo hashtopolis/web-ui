@@ -66,7 +66,9 @@ export class NewUserComponent implements OnInit {
    * Create new user upon form submission and redirect to user table page on success
    */
   async onSubmit() {
-    if (this.newUserForm.invalid) {
+    const { username, email, globalPermissionGroupId, isValid } = this.newUserForm.getRawValue();
+
+    if (this.newUserForm.invalid || globalPermissionGroupId === null) {
       this.newUserForm.markAllAsTouched();
       this.newUserForm.updateValueAndValidity();
       return;
@@ -75,10 +77,10 @@ export class NewUserComponent implements OnInit {
 
     try {
       const payload = {
-        name: this.newUserForm.value.username,
-        email: this.newUserForm.value.email,
-        globalPermissionGroupId: this.newUserForm.value.globalPermissionGroupId,
-        isValid: this.newUserForm.value.isValid,
+        name: username,
+        email,
+        globalPermissionGroupId,
+        isValid,
         sessionLifetime: SESSION_LIFETIME_MIN_SECONDS
       };
 

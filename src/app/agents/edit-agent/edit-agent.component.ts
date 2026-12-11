@@ -30,7 +30,7 @@ import {
   getEditAgentForm,
   getUpdateAssignmentForm
 } from '@src/app/agents/edit-agent/edit-agent.form';
-import { ASC, IgnoreErrorsOptions } from '@src/app/core/_constants/agentsc.config';
+import { ASC, IgnoreErrors, IgnoreErrorsOptions } from '@src/app/core/_constants/agentsc.config';
 import { AgentOS } from '@src/app/core/_constants/agentsc.config';
 import {
   ACCESS_GROUP_FIELD_MAPPING,
@@ -257,7 +257,7 @@ export class EditAgentComponent implements OnInit {
       agentName: this.showagent.agentName,
       cpuOnly: this.showagent.cpuOnly,
       cmdPars: this.showagent.cmdPars,
-      ignoreErrors: this.showagent.ignoreErrors ?? null,
+      ignoreErrors: this.showagent.ignoreErrors ?? IgnoreErrors.NO,
       isTrusted: this.showagent.isTrusted
     });
 
