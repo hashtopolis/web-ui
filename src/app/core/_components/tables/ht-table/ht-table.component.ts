@@ -105,7 +105,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   private alertService = inject(AlertService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private activeEdits: { rowKey: string }[] = [];
-  private lastEditedRowKey?: string;
+  private lastEditedRow?: { key: string; label?: string | undefined };
 
   /** Stringified column enum IDs for mat-table binding, built by {@link setDisplayedColumns}. */
   displayedColumns: ColumnDefId[] = [];
@@ -144,6 +144,9 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   /** The data source for the table. */
   @Input() dataSource: BaseDataSource<T>;
+
+  /** Identifies an edited row when it is no longer on the current page. */
+  @Input() inlineEditRowLabel?: (row: T) => string;
 
   /** Flag to enable or disable pagination. */
   @Input() isPageable = false;
@@ -847,6 +850,17 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     return this.activeEdits.length > 0;
   }
 
+  protected get lastEditedRowOutsidePage(): string | undefined {
+    const lastEdited = this.lastEditedRow;
+    if (
+      lastEdited?.label &&
+      !this.dataSource.getOriginalData().some((row) => this.inlineEditRowKey(row) === lastEdited.key)
+    ) {
+      return lastEdited.label;
+    }
+    return undefined;
+  }
+
   protected readonly beginInlineEdit = (row: BaseModel): (() => void) | undefined => {
     const dataSource = this.dataSource;
     if (dataSource.autoRefreshEnabled && dataSource.loading) {
@@ -866,7 +880,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   };
 
   protected isInlineEditHighlighted(row: BaseModel): boolean {
-    const highlightedRowKey = this.activeEdits.at(-1)?.rowKey ?? this.lastEditedRowKey;
+    const highlightedRowKey = this.activeEdits.at(-1)?.rowKey ?? this.lastEditedRow?.key;
     return highlightedRowKey === this.inlineEditRowKey(row);
   }
 
@@ -874,14 +888,14 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     return `${row.type}:${row.id}`;
   }
 
-  editableInputSaved(row: BaseModel, editable: HTTableEditable<BaseModel>): void {
-    this.lastEditedRowKey = this.inlineEditRowKey(row);
+  editableInputSaved(row: T, editable: HTTableEditable<BaseModel>): void {
+    this.lastEditedRow = { key: this.inlineEditRowKey(row), label: this.inlineEditRowLabel?.(row) };
     this.editableSaved.emit(editable as HTTableEditable<T>);
   }
 
-  editableCheckboxSaved(row: BaseModel, editable: HTTableEditable<BaseModel>, highlight = true): void {
-    if (highlight) {
-      this.lastEditedRowKey = this.inlineEditRowKey(row);
+  editableCheckboxSaved(row: BaseModel, editable: HTTableEditable<BaseModel>, shouldHighlightRow = true): void {
+    if (shouldHighlightRow) {
+      this.lastEditedRow = { key: this.inlineEditRowKey(row) };
     }
     this.editableCheckbox.emit(editable as HTTableEditable<T>);
   }

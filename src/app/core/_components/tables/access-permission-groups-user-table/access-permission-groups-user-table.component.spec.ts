@@ -127,6 +127,12 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
       value: 'undefined'
     });
     expect(columns[2].isSortable).toBe(true);
+    expect(columns.filter((column) => column.checkbox).map((column) => column.highlightOnCheckboxEdit)).toStrictEqual([
+      false,
+      false,
+      false,
+      false
+    ]);
   });
 
   it('renders granted and denied form cells, and renders selected view cells disabled', () => {

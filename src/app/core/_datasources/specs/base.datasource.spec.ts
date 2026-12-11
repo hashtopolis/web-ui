@@ -55,8 +55,13 @@ describe('BaseDataSource Pagination', () => {
     // Use plain objects for services not explicitly used in the test
     const mockGlobalService = {};
     refresh$ = new Subject<void>();
-    autoRefreshService = { toggleAutoRefresh: vi.fn(), startAutoRefresh: vi.fn(), stopAutoRefresh: vi.fn(), refresh$ };
-    cacheService = { invalidate: vi.fn() };
+    autoRefreshService = {
+      toggleAutoRefresh: vi.fn().mockName('AutoRefreshService.toggleAutoRefresh'),
+      startAutoRefresh: vi.fn().mockName('AutoRefreshService.startAutoRefresh'),
+      stopAutoRefresh: vi.fn().mockName('AutoRefreshService.stopAutoRefresh'),
+      refresh$
+    };
+    cacheService = { invalidate: vi.fn().mockName('HttpCacheService.invalidate') };
     const mockPermissionService = {};
 
     // Setup Injector mock
@@ -77,6 +82,8 @@ describe('BaseDataSource Pagination', () => {
     // Initialize the DataSource
     dataSource = new TestBaseDataSource(mockInjector);
   });
+
+  afterEach(() => refresh$.complete());
 
   it('should reset index and trigger reload when page becomes out of bounds (simulating cursor-based pagination)', async () => {
     // The reload is scheduled with setTimeout, so this test drives the clock.
@@ -325,9 +332,26 @@ describe('BaseDataSource Pagination', () => {
     finishSecond();
     expect(dataSource.reload).not.toHaveBeenCalled();
     refresh$.next();
-    expect(dataSource.reload).toHaveBeenCalledOnce();
-    expect(cacheService.invalidate).toHaveBeenCalledOnce();
+    expect(dataSource.reload).toHaveBeenCalledExactlyOnceWith();
+    expect(cacheService.invalidate).toHaveBeenCalledExactlyOnceWith();
     expect(dataSource.pageAfter).toBe('used-after');
+  });
+
+  it('skips auto-refresh while data is loading and reloads on the next available tick', () => {
+    dataSource.startAutoRefresh();
+    dataSource.loading = true;
+    refresh$.next();
+
+    expect(dataSource.loading).toBe(true);
+    expect(cacheService.invalidate).not.toHaveBeenCalled();
+    expect(dataSource.reload).not.toHaveBeenCalled();
+
+    dataSource.loading = false;
+    refresh$.next();
+
+    expect(dataSource.loading).toBe(false);
+    expect(cacheService.invalidate).toHaveBeenCalledExactlyOnceWith();
+    expect(dataSource.reload).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('keeps auto-refresh disabled after an inline edit closes', () => {
