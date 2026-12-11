@@ -367,6 +367,13 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
   //Evaluate which row class should be set
   getRowClass = (row: JTaskWrapperDisplayOverview) => (this.isCrackedRow(row) ? 'row-cracked' : '');
 
+  protected readonly getInlineEditRowLabel = (row: JTaskWrapperDisplayOverview): string => {
+    const isTask = row.taskType === TaskType.TASK;
+    const kind = isTask ? 'task' : 'supertask';
+    const id = isTask ? (row.taskId ?? row.id) : row.id;
+    return row.displayName ? `${kind} #${id} (${row.displayName})` : `${kind} #${id}`;
+  };
+
   /**
    * Handles row action events triggered from the action menu.
    * It processes the selected task and performs actions based on the action type.

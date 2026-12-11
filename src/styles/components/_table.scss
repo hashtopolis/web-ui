@@ -269,6 +269,12 @@ table.hashtopolis-table {
       min-height: 32px;
       min-width: 32px;
 
+      &[aria-disabled='true'] .editable-text {
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+        text-decoration: none;
+      }
+
       .mat-mdc-form-field {
         margin: 0;
         padding: 0;

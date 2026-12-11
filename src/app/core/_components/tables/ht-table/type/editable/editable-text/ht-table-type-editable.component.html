@@ -1,13 +1,14 @@
 @if (tableColumn.editable) {
   <div
     class="editable-container"
-    [class.editable-container--idle]="!editMode"
+    [class.editable-container--idle]="!editMode && !isEditDisabled"
     (click)="!editMode && onSelect($event)"
     (keyup.enter)="onActivationKey($event)"
     (keydown.space)="onActivationKey($event)"
     [attr.role]="!editMode ? 'button' : null"
-    [attr.tabindex]="!editMode ? 0 : null"
-    matTooltip="Click to edit value"
+    [attr.aria-disabled]="!editMode && isEditDisabled ? true : null"
+    [attr.tabindex]="!editMode && !isEditDisabled ? 0 : null"
+    [matTooltip]="isEditDisabled ? 'Editing is unavailable while the table reloads' : 'Click to edit value'"
     [matTooltipDisabled]="editMode"
   >
     @if (editMode) {
@@ -43,7 +44,9 @@
           <span [innerHtml]="editable.display ?? editable.value"></span>
         </div>
       }
-      <mat-icon class="editable-pencil" aria-hidden="true">edit</mat-icon>
+      @if (!isEditDisabled) {
+        <mat-icon class="editable-pencil" aria-hidden="true">edit</mat-icon>
+      }
     }
   </div>
 }

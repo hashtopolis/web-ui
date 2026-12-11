@@ -29,6 +29,7 @@ export class HTTableTypeEditableComponent implements OnInit, OnDestroy {
   @Input() element: BaseModel;
   @Input() tableColumn: HTTableColumn;
   @Input() beginEdit?: (row: BaseModel) => (() => void) | undefined;
+  @Input() isEditDisabled = false;
 
   @Output() editableInputSaved: EventEmitter<HTTableEditable<BaseModel>> = new EventEmitter<
     HTTableEditable<BaseModel>
@@ -57,6 +58,9 @@ export class HTTableTypeEditableComponent implements OnInit, OnDestroy {
 
   onSelect(event: Event): void {
     event.stopPropagation();
+    if (this.isEditDisabled) {
+      return;
+    }
     if (this.beginEdit) {
       this.endEdit = this.beginEdit(this.element);
       if (!this.endEdit) {
