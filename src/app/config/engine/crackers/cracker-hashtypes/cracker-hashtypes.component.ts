@@ -8,7 +8,7 @@ import { RouterModule } from '@angular/router';
 
 import { CrackerBinaryId, HashTypeId } from '@models/id.types';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 
@@ -80,7 +80,7 @@ export class CrackerHashtypesComponent implements OnInit {
   async loadAssignedHashtypeIds(): Promise<void> {
     try {
       const response = await firstValueFrom(
-        this.gs.getRelationshipLink(SERV.CRACKERS, this.crackerBinaryId, RelationshipType.HASHTYPES)
+        this.gs.getRelationshipLink(SERV.CRACKERS, this.crackerBinaryId, 'hashtypes')
       );
       this.assignedHashtypeIds = zCrackerBinaryRelationHashtypesGetResponse
         .parse(response)

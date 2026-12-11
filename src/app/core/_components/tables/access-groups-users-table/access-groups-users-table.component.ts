@@ -24,7 +24,7 @@ import { AccessGroupsExpandDataSource } from '@datasources/access-groups-expand.
 import { BulkActionMenuAction } from '@src/app/core/_components/menus/bulk-action-menu/bulk-action-menu.constants';
 import { TableDialogComponent } from '@src/app/core/_components/tables/table-dialog/table-dialog.component';
 import { DialogData } from '@src/app/core/_components/tables/table-dialog/table-dialog.model';
-import { RelationshipType, SERV } from '@src/app/core/_services/main.config';
+import { SERV } from '@src/app/core/_services/main.config';
 
 @Component({
   selector: 'access-groups-users-table',
@@ -133,16 +133,11 @@ export class AccessGroupsUserTableComponent extends BaseTableComponent implement
     const userIdsToDelete = users.map((user) => user.id);
     const payload = {
       data: userIdsToDelete.map((id) => {
-        return { type: RelationshipType.USERMEMBERS, id: id };
+        return { type: 'user' as const, id: id };
       })
     };
 
-    const removeRequest = this.gs.deleteRelationships(
-      SERV.ACCESS_GROUPS,
-      this.accessgroupId,
-      RelationshipType.USERMEMBERS,
-      payload
-    );
+    const removeRequest = this.gs.deleteRelationships(SERV.ACCESS_GROUPS, this.accessgroupId, 'userMembers', payload);
 
     removeRequest
       .pipe(

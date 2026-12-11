@@ -15,7 +15,7 @@ import {
   SUPPORT_LOOKUP_FAILED,
   buildUnsupportedHashtypeMessage
 } from '@services/crackers/cracker-hashtype-support.service';
-import { SERV, ServiceConfig } from '@services/main.config';
+import { EndpointConfig, SERV, ServiceConfig } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
@@ -86,7 +86,7 @@ describe('ApplyHashlistComponent', () => {
       chelper: vi.fn().mockName('GlobalService.chelper')
     } as MockedObject<GlobalService>;
     gs.get.mockImplementation((): Observable<ResponseWrapper> => of(SUPERTASK));
-    gs.getAll.mockImplementation((config: ServiceConfig): Observable<ResponseWrapper> => of(responses[config.URL]));
+    gs.getAll.mockImplementation((config: EndpointConfig): Observable<ResponseWrapper> => of(responses[config.URL]));
 
     support = {
       getSupportedCrackerBinaryIds: vi.fn().mockName('CrackerHashtypeSupportService.getSupportedCrackerBinaryIds')
@@ -281,7 +281,7 @@ describe('ApplyHashlistComponent', () => {
 
     it('applies a hashlist chosen before the versions loaded once they arrive', () => {
       const versionsResponse = new Subject<ResponseWrapper>();
-      gs.getAll.mockImplementation((config: ServiceConfig): Observable<ResponseWrapper> =>
+      gs.getAll.mockImplementation((config: EndpointConfig): Observable<ResponseWrapper> =>
         config.URL === SERV.CRACKERS.URL ? versionsResponse : of(responses[config.URL])
       );
       support.getSupportedCrackerBinaryIds.mockReturnValue(of(new Set([10])));
@@ -298,7 +298,7 @@ describe('ApplyHashlistComponent', () => {
 
     it('fails closed when loading the versions fails', () => {
       vi.spyOn(console, 'error').mockReturnValue(undefined);
-      gs.getAll.mockImplementation((config: ServiceConfig): Observable<ResponseWrapper> =>
+      gs.getAll.mockImplementation((config: EndpointConfig): Observable<ResponseWrapper> =>
         config.URL === SERV.CRACKERS.URL ? throwError(() => new Error('down')) : of(responses[config.URL])
       );
 

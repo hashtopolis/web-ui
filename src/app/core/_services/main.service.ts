@@ -4,7 +4,8 @@ import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-import { HelperEndpoint, ServiceConfig } from '@services/main.config';
+import type { Allow, RelatedName, RelationshipDataOf, RelationshipName } from '@services/api.types';
+import { EndpointConfig, HelperEndpoint, ServiceConfig } from '@services/main.config';
 
 import type { RequestParams } from '@src/app/core/_models/request-params.model';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
@@ -16,10 +17,6 @@ import { environment } from '@src/environments/environment';
 
 /** The two methods the `helper` endpoints accept. */
 type HelperHttpMethod = typeof HttpMethod.GET | typeof HttpMethod.POST;
-
-interface JsonApiRelationshipData {
-  data: { type: string; id: number }[];
-}
 
 @Injectable({
   providedIn: 'root'
@@ -55,8 +52,8 @@ export class GlobalService {
    * @param httpOptions   Optional HTTP options (e.g., custom headers)
    * @returns An observable that emits the API response.
    */
-  getAll(
-    serviceConfig: ServiceConfig,
+  getAll<const U extends string>(
+    serviceConfig: EndpointConfig<U> & Allow<U, 'getAll'>,
     routerParams?: RequestParams,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
@@ -132,17 +129,21 @@ export class GlobalService {
    * Overloads keep backwards compatibility and allow passing custom headers.
    */
   // Overload 1 (compat)
-  get(serviceConfig: ServiceConfig, id: number, routerParams?: RequestParams): Observable<ResponseWrapper>;
+  get<const U extends string>(
+    serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
+    id: number,
+    routerParams?: RequestParams
+  ): Observable<ResponseWrapper>;
   // Overload 2 (with headers)
-  get(
-    serviceConfig: ServiceConfig,
+  get<const U extends string>(
+    serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
     id: number,
     routerParams: RequestParams | undefined,
     httpOptions: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper>;
   // Implementation
   get(
-    serviceConfig: ServiceConfig,
+    serviceConfig: EndpointConfig,
     id: number,
     routerParams?: RequestParams,
     httpOptions?: { headers?: HttpHeaders }
@@ -205,8 +206,8 @@ export class GlobalService {
    * @param serviceConfig Service config for the requested endpoint (URL and resource type)
    * @param item          Data of item to create
    */
-  create(
-    serviceConfig: ServiceConfig,
+  create<const U extends string>(
+    serviceConfig: ServiceConfig<U> & Allow<U, 'create'>,
     item: Record<string, unknown>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
@@ -220,11 +221,17 @@ export class GlobalService {
    * @param serviceConfig Service config for the requested endpoint (URL and resource type)
    * @param id            ID of object to delete
    */
-  delete(serviceConfig: ServiceConfig, id: number): Observable<object> {
+  delete<const U extends string>(
+    serviceConfig: EndpointConfig<U> & Allow<U, 'delete'>,
+    id: number
+  ): Observable<object> {
     return this.http.delete<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id);
   }
 
-  bulkDelete(serviceConfig: ServiceConfig, objects: { id: number }[]): Observable<object> {
+  bulkDelete<const U extends string>(
+    serviceConfig: ServiceConfig<U> & Allow<U, 'bulkDelete'>,
+    objects: { id: number }[]
+  ): Observable<object> {
     const objectdata: { id: number; type: string }[] = [];
 
     for (const object of objects) {
@@ -241,7 +248,11 @@ export class GlobalService {
    * @param arr - fields to be updated
    * @returns Object
    **/
-  update(serviceConfig: ServiceConfig, id: number, arr: Record<string, unknown>): Observable<object> {
+  update<const U extends string>(
+    serviceConfig: ServiceConfig<U> & Allow<U, 'update'>,
+    id: number,
+    arr: Record<string, unknown>
+  ): Observable<object> {
     const item = { type: serviceConfig.RESOURCE, id: id, ...arr };
     const serializedData = new JsonAPISerializer().serialize({ stuff: item });
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id, serializedData);
@@ -253,8 +264,8 @@ export class GlobalService {
    * @param objects the objects that needs to be updated
    * @param attributes the attributes that needs to be changed
    */
-  bulkUpdate(
-    serviceConfig: ServiceConfig,
+  bulkUpdate<const U extends string>(
+    serviceConfig: ServiceConfig<U> & Allow<U, 'bulkUpdate'>,
     objects: { id: number }[],
     attributes: Record<string, unknown>
   ): Observable<object> {
@@ -271,11 +282,18 @@ export class GlobalService {
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL, data);
   }
 
-  postRelationships(
-    serviceConfig: ServiceConfig,
+  /**
+   * Add resources to a to-many relationship
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
+   * @param data identifiers of the resources to add, typed with the JSON:API type of the related resource
+   */
+  postRelationships<const U extends string, const R extends RelationshipName<U, 'Post'>>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
-    data: JsonApiRelationshipData,
+    relType: R,
+    data: RelationshipDataOf<U, R>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<object> {
     return this.http.post<object>(
@@ -285,11 +303,18 @@ export class GlobalService {
     );
   }
 
-  deleteRelationships(
-    serviceConfig: ServiceConfig,
+  /**
+   * Remove resources from a to-many relationship
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
+   * @param data identifiers of the resources to remove, typed with the JSON:API type of the related resource
+   */
+  deleteRelationships<const U extends string, const R extends RelationshipName<U, 'Delete'>>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
-    data: JsonApiRelationshipData
+    relType: R,
+    data: RelationshipDataOf<U, R>
   ): Observable<object> {
     return this.http.delete<object>(
       this.cs.getEndpoint() + serviceConfig.URL + '/' + id + '/relationships/' + relType,
@@ -303,13 +328,13 @@ export class GlobalService {
    * Get the ids of a to-many relationship (the relationship link, without the related resources)
    * @param serviceConfig the serviceconfig of the API endpoint
    * @param id id of the base resource
-   * @param relType name of the relationship
+   * @param relType name of the relationship, checked against the spec for literal /ui URLs
    * @param httpOptions optional headers, e.g. to bypass the HTTP cache
    */
-  getRelationshipLink(
-    serviceConfig: ServiceConfig,
+  getRelationshipLink<const U extends string>(
+    serviceConfig: EndpointConfig<U>,
     id: number,
-    relType: string,
+    relType: RelationshipName<U, 'Get'>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
     return this.http.get<ResponseWrapper>(
@@ -318,7 +343,17 @@ export class GlobalService {
     );
   }
 
-  getRelationships(serviceConfig: ServiceConfig, id: number, relType: string): Observable<ResponseWrapper> {
+  /**
+   * Get the related resources of a resource
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param id id of the base resource
+   * @param relType name of the related resources, checked against the spec for literal /ui URLs
+   */
+  getRelationships<const U extends string>(
+    serviceConfig: EndpointConfig<U>,
+    id: number,
+    relType: RelatedName<U>
+  ): Observable<ResponseWrapper> {
     return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id + '/' + relType);
   }
 
@@ -328,7 +363,10 @@ export class GlobalService {
    * @param id - agent id
    * @returns Object
    **/
-  archive(serviceConfig: ServiceConfig, id: number): Observable<object> {
+  archive<const U extends string>(
+    serviceConfig: EndpointConfig<U> & Allow<U, 'update'>,
+    id: number
+  ): Observable<object> {
     return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id, { isArchived: true });
   }
 

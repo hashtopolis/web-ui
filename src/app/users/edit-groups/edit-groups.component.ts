@@ -23,7 +23,7 @@ import { AccessGroupsUserTableComponent } from '@components/tables/access-groups
 import { AGENT_MAPPING, DEFAULT_FIELD_MAPPING } from '@src/app/core/_constants/select.config';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
 import { JsonAPISerializer } from '@src/app/core/_services/api/serializer-service';
-import { RelationshipType, SERV } from '@src/app/core/_services/main.config';
+import { SERV } from '@src/app/core/_services/main.config';
 import { GlobalService } from '@src/app/core/_services/main.service';
 import { AlertService } from '@src/app/core/_services/shared/alert.service';
 import { AutoTitleService } from '@src/app/core/_services/shared/autotitle.service';
@@ -255,12 +255,12 @@ export class EditGroupsComponent implements OnInit {
     if (this.addUsersForm.valid) {
       this.isUpdatingLoading = true;
       const users = (this.addUsersForm.controls.userIds.value ?? []).map((id) => ({
-        type: RelationshipType.USERMEMBERS,
+        type: 'user' as const,
         id
       }));
       try {
         await firstValueFrom(
-          this.gs.postRelationships(SERV.ACCESS_GROUPS, this.editedAccessGroupIndex, RelationshipType.USERMEMBERS, {
+          this.gs.postRelationships(SERV.ACCESS_GROUPS, this.editedAccessGroupIndex, 'userMembers', {
             data: users
           })
         );
@@ -292,12 +292,12 @@ export class EditGroupsComponent implements OnInit {
     if (this.addAgentsForm.valid) {
       this.isUpdatingLoading = true;
       const agents = (this.addAgentsForm.controls.agentIds.value ?? []).map((id) => ({
-        type: RelationshipType.AGENTMEMBER,
+        type: 'agent' as const,
         id
       }));
       try {
         await firstValueFrom(
-          this.gs.postRelationships(SERV.ACCESS_GROUPS, this.editedAccessGroupIndex, RelationshipType.AGENTMEMBER, {
+          this.gs.postRelationships(SERV.ACCESS_GROUPS, this.editedAccessGroupIndex, 'agentMembers', {
             data: agents
           })
         );
