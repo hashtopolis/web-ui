@@ -1,4 +1,14 @@
-import type { MethodsOf, RelatedOf, RelatedTypeOf, RelationshipOf, ResourceTypeOf, UiUrl } from '@services/api.types';
+import type {
+  HelperEndpoint,
+  HelperFor,
+  IncludeOf,
+  MethodsOf,
+  RelatedOf,
+  RelatedTypeOf,
+  RelationshipOf,
+  ResourceTypeOf,
+  UiUrl
+} from '@services/api.types';
 
 /**
  * The types are checked when the specs compile; a mismatch fails the test build. The runtime assertion only keeps
@@ -38,6 +48,60 @@ describe('api types', () => {
     expectTypeOf<RelatedTypeOf<'/ui/accessgroups', 'agentMembers'>>().toEqualTypeOf<'agent'>();
     expectTypeOf<RelatedTypeOf<'/ui/supertasks', 'pretasks'>>().toEqualTypeOf<'preTask'>();
     expectTypeOf<RelatedTypeOf<'/ui/crackers', 'hashtypes'>>().toEqualTypeOf<'hashType'>();
+    expect(true).toBe(true);
+  });
+
+  it('lists every helper and the methods each accepts', () => {
+    type AllHelpers =
+      | 'abortChunk'
+      | 'assignAgent'
+      | 'bulkSupertaskBuilder'
+      | 'changeOwnPassword'
+      | 'createSuperHashlist'
+      | 'createSupertask'
+      | 'currentUser'
+      | 'exportCrackedHashes'
+      | 'exportLeftHashes'
+      | 'exportWordlist'
+      | 'getAccessGroups'
+      | 'getAgentBinary'
+      | 'getBestTasksAgent'
+      | 'getCompletedCount'
+      | 'getCracksOfTask'
+      | 'getCracksPerDay'
+      | 'getFile'
+      | 'getGlobalConfig'
+      | 'getTaskProgressImage'
+      | 'getUserPermission'
+      | 'importCrackedHashes'
+      | 'importFile'
+      | 'maskSupertaskBuilder'
+      | 'purgeTask'
+      | 'rebuildChunkCache'
+      | 'recomputeFileChecksum'
+      | 'recountFileLines'
+      | 'rescanCrackerBinary'
+      | 'rescanGlobalFiles'
+      | 'resetChunk'
+      | 'resetUserPassword'
+      | 'searchHashes'
+      | 'setUserPassword'
+      | 'unassignAgent';
+
+    expectTypeOf<HelperEndpoint>().toEqualTypeOf<AllHelpers>();
+    expectTypeOf<HelperFor<'Patch'>>().toEqualTypeOf<'currentUser'>();
+    expectTypeOf<'getCracksOfTask' extends HelperFor<'Get'> ? true : false>().toEqualTypeOf<true>();
+    expectTypeOf<'abortChunk' extends HelperFor<'Get'> ? true : false>().toEqualTypeOf<false>();
+    expectTypeOf<'importFile' extends HelperFor<'Get'> & HelperFor<'Post'> ? true : false>().toEqualTypeOf<true>();
+    expect(true).toBe(true);
+  });
+
+  it('lists the includes an operation accepts', () => {
+    expectTypeOf<IncludeOf<'/ui/hashlists'>>().toEqualTypeOf<
+      'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'
+    >();
+    expectTypeOf<IncludeOf<'/ui/apiTokens', 'get'>>().toEqualTypeOf<'user'>();
+    expectTypeOf<IncludeOf<'/ui/hashtypez'>>().toBeNever();
     expect(true).toBe(true);
   });
 });

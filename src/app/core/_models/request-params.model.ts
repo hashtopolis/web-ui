@@ -75,9 +75,26 @@ declare const TYPED_PARAMS_BRAND: unique symbol;
  *
  * `Inc` is the union of requested include keys; `Agg` is the union of requested aggregate field names (across
  * all entities — the deserializer intersects it with the target entity's aggregate set, so cross-entity names
- * are filtered out). The brand is a phantom (never present at runtime), so a `TypedRequestParams` is
- * structurally a plain `RequestParams` and is accepted anywhere one is.
+ * are filtered out). The brand is a phantom (never present at runtime), so a `TypedRequestParams` is accepted
+ * anywhere a plain `RequestParams` is.
+ *
+ * The brand is required, so only the builder's `create()` produces a `TypedRequestParams`. A plain params object
+ * does not match it; otherwise its include and aggregate names would be inferred as `string`, and the deserializer
+ * would type every relationship and aggregate as present.
  */
 export type TypedRequestParams<Inc extends string = never, Agg extends string = never> = RequestParams & {
-  readonly [TYPED_PARAMS_BRAND]?: { inc: Inc; agg: Agg };
+  readonly [TYPED_PARAMS_BRAND]: { inc: Inc; agg: Agg };
 };
+
+/** The literal include names of an inline include list, string when the list is not literal */
+type InlineIncludes<P> = P extends { include?: ReadonlyArray<infer Include> } ? Include : never;
+
+/**
+ * The include names a params object asks for: the includes recorded by the builder, or the literals of an inline
+ * include list. A builder without includes gives never; params typed as plain `RequestParams` give string.
+ */
+export type IncludesOfParams<P> = P extends { readonly [TYPED_PARAMS_BRAND]?: { inc: infer Inc } }
+  ? unknown extends Inc
+    ? InlineIncludes<P>
+    : Inc
+  : InlineIncludes<P>;

@@ -1,5 +1,5 @@
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { zAgentResponse, zGetBestTasksAgentResponse, zUserListResponse } from '@generated/api/zod';
+import { zAgentResponse, zGetHelperGetBestTasksAgentResponse, zUserListResponse } from '@generated/api/zod';
 import { Subject, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
@@ -203,7 +203,7 @@ describe('EditAgentComponent', () => {
     // Default service responses
     globalServiceSpy.get.mockReturnValue(of(mockValidResponse(zAgentResponse, { data: mockAgent })));
     globalServiceSpy.getAll.mockReturnValue(of(mockValidResponse(zUserListResponse, { data: [mockUser] })));
-    globalServiceSpy.ghelper.mockReturnValue(of(mockValidResponse(zGetBestTasksAgentResponse, { data: [] })));
+    globalServiceSpy.ghelper.mockReturnValue(of(mockValidResponse(zGetHelperGetBestTasksAgentResponse, { data: [] })));
     globalServiceSpy.chelper.mockReturnValue(of(mockResponse()));
     globalServiceSpy.update.mockReturnValue(of(mockResponse()));
     globalServiceSpy.create.mockReturnValue(of(mockResponse()));
@@ -292,7 +292,9 @@ describe('EditAgentComponent', () => {
   it('should load tasks when user has readAssignment role', async () => {
     // Create new fixture with updated role service
     agentRoleServiceSpy.hasRole.mockImplementation((role: string) => role === 'readAssignment');
-    globalServiceSpy.ghelper.mockReturnValue(of(mockValidResponse(zGetBestTasksAgentResponse, { data: [mockTask] })));
+    globalServiceSpy.ghelper.mockReturnValue(
+      of(mockValidResponse(zGetHelperGetBestTasksAgentResponse, { data: [mockTask] }))
+    );
     globalServiceSpy.get.mockReturnValue(of(mockValidResponse(zAgentResponse, { data: mockAgent })));
 
     fixture = TestBed.createComponent(EditAgentComponent);
@@ -430,7 +432,9 @@ describe('EditAgentComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    globalServiceSpy.ghelper.mockReturnValue(of(mockValidResponse(zGetBestTasksAgentResponse, { data: [mockTask] })));
+    globalServiceSpy.ghelper.mockReturnValue(
+      of(mockValidResponse(zGetHelperGetBestTasksAgentResponse, { data: [mockTask] }))
+    );
     component.updateForm.patchValue({ cpuOnly: false });
     component.onSubmit();
     await wait();
@@ -455,7 +459,7 @@ describe('EditAgentComponent', () => {
     expect(component.isUpdatingLoading).toBe(true);
     expect(component.assignTasks).toStrictEqual([]);
 
-    tasksLoaded$.next(mockValidResponse(zGetBestTasksAgentResponse, { data: [mockTask] }));
+    tasksLoaded$.next(mockValidResponse(zGetHelperGetBestTasksAgentResponse, { data: [mockTask] }));
     tasksLoaded$.complete();
     await wait();
 

@@ -4,10 +4,18 @@ import { Observable, catchError, forkJoin, map, of, switchMap, throwError } from
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 
-import type { Allow, RelatedName, RelationshipDataOf, RelationshipName } from '@services/api.types';
-import { EndpointConfig, HelperEndpoint, ServiceConfig } from '@services/main.config';
+import type {
+  Allow,
+  AllowIncludes,
+  HelperEndpoint,
+  HelperFor,
+  RelatedName,
+  RelationshipDataOf,
+  RelationshipName
+} from '@services/api.types';
+import { EndpointConfig, ServiceConfig } from '@services/main.config';
 
-import type { RequestParams } from '@src/app/core/_models/request-params.model';
+import type { IncludesOfParams, RequestParams } from '@src/app/core/_models/request-params.model';
 import { ResponseWrapper } from '@src/app/core/_models/response.model';
 import { AuthService } from '@src/app/core/_services/access/auth.service';
 import { JsonAPISerializer } from '@src/app/core/_services/api/serializer-service';
@@ -52,9 +60,9 @@ export class GlobalService {
    * @param httpOptions   Optional HTTP options (e.g., custom headers)
    * @returns An observable that emits the API response.
    */
-  getAll<const U extends string>(
+  getAll<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'getAll'>,
-    routerParams?: RequestParams,
+    routerParams?: P & AllowIncludes<U, IncludesOfParams<P>, 'getAll'>,
     httpOptions?: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper> {
     let queryParams = new HttpParams();
@@ -129,16 +137,16 @@ export class GlobalService {
    * Overloads keep backwards compatibility and allow passing custom headers.
    */
   // Overload 1 (compat)
-  get<const U extends string>(
+  get<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
     id: number,
-    routerParams?: RequestParams
+    routerParams?: P & AllowIncludes<U, IncludesOfParams<P>, 'get'>
   ): Observable<ResponseWrapper>;
   // Overload 2 (with headers)
-  get<const U extends string>(
+  get<const U extends string, const P extends RequestParams = RequestParams>(
     serviceConfig: EndpointConfig<U> & Allow<U, 'get'>,
     id: number,
-    routerParams: RequestParams | undefined,
+    routerParams: (P & AllowIncludes<U, IncludesOfParams<P>, 'get'>) | undefined,
     httpOptions: { headers?: HttpHeaders }
   ): Observable<ResponseWrapper>;
   // Implementation
@@ -373,32 +381,90 @@ export class GlobalService {
   /**
    * Helper get function
    * @param serviceConfig the serviceconfig of the API endpoint
-   * @param option        Method used, i.e. getUserPermission
+   * @param option        A helper that accepts GET, i.e. getUserPermission
    */
   ghelper(
     serviceConfig: ServiceConfig,
-    option: HelperEndpoint,
+    option: HelperFor<'Get'>,
     params?: Record<string, string | number>
   ): Observable<ResponseWrapper> {
-    let httpParams = new HttpParams();
-    if (params) {
-      for (const [key, value] of Object.entries(params)) {
-        httpParams = httpParams.set(key, String(value));
-      }
-    }
     return this.http.get<ResponseWrapper>(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
-      params: httpParams
+      params: this.helperParams(params)
     });
+  }
+
+  /**
+   * Get the binary answer of a GET helper as a Blob, e.g. an image to show
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param option        A helper that accepts GET, i.e. getTaskProgressImage
+   * @param params        Query parameters of the helper
+   * @param httpOptions   Optional headers
+   */
+  ghelperBlob(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    params?: Record<string, string | number>,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<Blob> {
+    return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
+      ...httpOptions,
+      params: this.helperParams(params),
+      responseType: 'blob'
+    });
+  }
+
+  /**
+   * Get the binary answer of a GET helper as raw bytes, e.g. a byte range of a file
+   * @param serviceConfig the serviceconfig of the API endpoint
+   * @param option        A helper that accepts GET, i.e. getFile
+   * @param params        Query parameters of the helper
+   * @param httpOptions   Optional headers, e.g. a Range header
+   */
+  ghelperArrayBuffer(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    params?: Record<string, string | number>,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<ArrayBuffer> {
+    return this.http.get(this.cs.getEndpoint() + serviceConfig.URL + '/' + option, {
+      ...httpOptions,
+      params: this.helperParams(params),
+      responseType: 'arraybuffer'
+    });
+  }
+
+  /** Query parameters of a GET helper */
+  private helperParams(params?: Record<string, string | number>): HttpParams {
+    let httpParams = new HttpParams();
+    for (const [key, value] of Object.entries(params ?? {})) {
+      httpParams = httpParams.set(key, String(value));
+    }
+
+    return httpParams;
   }
 
   /**
    * Helper Create function
    * @param serviceConfig the service config of the API endpoint
-   * @param option - method used. ie. /abort /reset /importFile
+   * @param option - a helper that accepts the method, ie. abortChunk, importFile
    * @param arr - fields to be updated (optional)
    * @param method - HTTP method: 'POST' (default) or 'GET'
    * @returns Observable<T>
    **/
+  chelper<T = ResponseWrapper>(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Post'>,
+    arr?: Record<string, unknown>,
+    method?: typeof HttpMethod.POST,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<T>;
+  chelper<T = ResponseWrapper>(
+    serviceConfig: ServiceConfig,
+    option: HelperFor<'Get'>,
+    arr: Record<string, unknown> | undefined,
+    method: typeof HttpMethod.GET,
+    httpOptions?: { headers?: HttpHeaders }
+  ): Observable<T>;
   chelper<T = ResponseWrapper>(
     serviceConfig: ServiceConfig,
     option: HelperEndpoint,
@@ -431,14 +497,14 @@ export class GlobalService {
   /**
    * Helper Update function
    * @param serviceConfig the serviceconfig of the API endpoint
-   * @param option - method used. ie. /abort /reset /importFile
+   * @param option - a helper that accepts PATCH, ie. currentUser
    * @param arr - fields to be updated
    * @returns Object
    **/
   uhelper(
     serviceConfig: ServiceConfig,
     id: number,
-    option: HelperEndpoint,
+    option: HelperFor<'Patch'>,
     arr: Record<string, unknown>
   ): Observable<object> {
     const item = { type: serviceConfig.RESOURCE, id: id, ...arr };

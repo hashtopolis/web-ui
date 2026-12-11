@@ -24,6 +24,7 @@ import type { TasksChunksTableComponent } from '@components/tables/tasks-chunks-
 
 import { StaticChunkingMode } from '@src/app/core/_constants/tasks.config';
 import { EditTasksComponent } from '@src/app/tasks/edit-tasks/edit-tasks.component';
+import { provideGlobalServiceWith } from '@src/app/testing/global-service';
 import { mockResponse } from '@src/app/testing/mock-response';
 import { wait } from '@src/app/testing/wait';
 
@@ -97,7 +98,6 @@ describe('EditTasksComponent', () => {
     } as MockedObject<AlertService>;
     globalServiceSpy = {
       getAll: vi.fn().mockName('GlobalService.getAll'),
-      get: vi.fn().mockName('GlobalService.get'),
       create: vi.fn().mockName('GlobalService.create'),
       update: vi.fn().mockName('GlobalService.update'),
       chelper: vi.fn().mockName('GlobalService.chelper')
@@ -127,7 +127,7 @@ describe('EditTasksComponent', () => {
         provideHttpClientTesting(),
         { provide: AutoTitleService, useValue: titleServiceSpy },
         { provide: AlertService, useValue: alertServiceSpy },
-        { provide: GlobalService, useValue: globalServiceSpy },
+        provideGlobalServiceWith(globalServiceSpy),
         { provide: Router, useValue: routerSpy },
         { provide: ConfirmDialogService, useValue: confirmDialogSpy },
         { provide: TasksRoleService, useValue: roleServiceSpy },
@@ -693,7 +693,6 @@ describe('EditTasksComponent (edit-task-cAll route)', () => {
     } as MockedObject<AlertService>;
     globalServiceSpy = {
       getAll: vi.fn().mockName('GlobalService.getAll'),
-      get: vi.fn().mockName('GlobalService.get'),
       create: vi.fn().mockName('GlobalService.create'),
       update: vi.fn().mockName('GlobalService.update'),
       chelper: vi.fn().mockName('GlobalService.chelper')
@@ -723,7 +722,7 @@ describe('EditTasksComponent (edit-task-cAll route)', () => {
         provideHttpClientTesting(),
         { provide: AutoTitleService, useValue: titleServiceSpy },
         { provide: AlertService, useValue: alertServiceSpy },
-        { provide: GlobalService, useValue: globalServiceSpy },
+        provideGlobalServiceWith(globalServiceSpy),
         { provide: Router, useValue: routerSpy },
         { provide: ConfirmDialogService, useValue: confirmDialogSpy },
         { provide: TasksRoleService, useValue: roleServiceSpy },

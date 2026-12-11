@@ -8,6 +8,7 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService } from '@services/access/auth.service';
 import { SERV, ServiceConfig } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
+import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 import { ConfigService } from '@services/shared/config.service';
 
 describe('GlobalService downloads', () => {
@@ -195,7 +196,7 @@ describe('GlobalService relationships', () => {
         12,
         {
           filter: [{ field: 'name', parent: 'user', operator: 'icontains', value: 'alice' }],
-          include: ['user', 'task'],
+          include: ['user', 'tasks'],
           aggregate: [{ field: 'task', values: ['searched', 'dispatched'] }],
           sort: ['-id'],
           include_total: true
@@ -205,7 +206,7 @@ describe('GlobalService relationships', () => {
     );
     const req = httpMock.expectOne((request) => request.url === 'http://localhost:8080/api/v2/ui/agents/12');
     expect(req.request.params.get('filter[user.name__icontains]')).toBe('alice');
-    expect(req.request.params.get('include')).toBe('user,task');
+    expect(req.request.params.get('include')).toBe('user,tasks');
     expect(req.request.params.get('aggregate[task]')).toBe('searched,dispatched');
     expect(req.request.params.get('sort')).toBe('-id');
     expect(req.request.params.get('include_total')).toBe('true');
@@ -297,11 +298,11 @@ describe('GlobalService relationships', () => {
     expect(getRequest.request.headers.get('X-Test')).toBe('yes');
     getRequest.flush({ data: [] });
     await expect(get).resolves.toStrictEqual({ data: [] });
-    const patch = firstValueFrom(service.uhelper(SERV.AGENTS, 3, 'importFile', { agentName: 'Worker' }));
-    const patchRequest = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/importFile');
+    const patch = firstValueFrom(service.uhelper(SERV.HELPER, 3, 'currentUser', { sessionLifetime: 7200 }));
+    const patchRequest = httpMock.expectOne('http://localhost:8080/api/v2/helper/currentUser');
     expect(patchRequest.request.method).toBe('PATCH');
     expect(patchRequest.request.body).toMatchObject({
-      data: { type: SERV.AGENTS.RESOURCE, id: 3, attributes: { agentName: 'Worker' } }
+      data: { type: SERV.HELPER.RESOURCE, id: 3, attributes: { sessionLifetime: 7200 } }
     });
     patchRequest.flush({});
     await expect(patch).resolves.toStrictEqual({});
@@ -364,7 +365,24 @@ describe('GlobalService operation types', () => {
       // @ts-expect-error supertasks have no hashtypes relationship
       () => gs.postRelationships(SERV.SUPER_TASKS, 1, 'hashtypes', { data: [] }),
       // @ts-expect-error relationship identifiers carry the type of the related resource
-      () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'userMembers', id: 1 }] })
+      () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'userMembers', id: 1 }] }),
+      () => gs.ghelper(SERV.HELPER, 'getCracksOfTask'),
+      () => gs.chelper(SERV.HELPER, 'abortChunk', {}),
+      () => gs.chelper(SERV.HELPER, 'getFile', {}, 'GET'),
+      () => gs.uhelper(SERV.HELPER, 1, 'currentUser', {}),
+      // @ts-expect-error abortChunk only accepts POST
+      () => gs.ghelper(SERV.HELPER, 'abortChunk'),
+      // @ts-expect-error getFile only accepts GET, and chelper posts by default
+      () => gs.chelper(SERV.HELPER, 'getFile', {}),
+      // @ts-expect-error a /ui collection is not a helper
+      () => gs.ghelper(SERV.HELPER, 'hashtypes'),
+      () => gs.get(SERV.API_TOKENS, 1, new RequestParamBuilder().addInclude('user').create()),
+      () => gs.getAll(SERV.HASHLISTS, { include: ['hashType', 'tasks'] }),
+      () => gs.getAll(config, { include: ['anything'] }),
+      // @ts-expect-error api tokens have a user, not users
+      () => gs.get(SERV.API_TOKENS, 1, new RequestParamBuilder().addInclude('users').create()),
+      // @ts-expect-error one comma-joined string is not an include name
+      () => gs.get(SERV.HASHLISTS, 1, { include: ['tasks,hashlists'] })
     ];
 
     expect(calls).toBeTypeOf('function');

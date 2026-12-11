@@ -1,7 +1,7 @@
 import { HttpStatus } from '@constants/http.config';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { faApple, faLinux, faWindows } from '@fortawesome/free-brands-svg-icons';
-import { zAgentResponse, zGetBestTasksAgentResponse, zUserListResponse } from '@generated/api/zod';
+import { zAgentResponse, zGetHelperGetBestTasksAgentResponse, zUserListResponse } from '@generated/api/zod';
 import { Observable, catchError, lastValueFrom, map, of, switchMap } from 'rxjs';
 
 import { HttpErrorResponse } from '@angular/common/http';
@@ -216,7 +216,7 @@ export class EditAgentComponent implements OnInit {
       const response = await lastValueFrom<ResponseWrapper>(
         this.gs.ghelper(SERV.HELPER, 'getBestTasksAgent', { agent: this.editedAgentIndex })
       );
-      const tasks = this.serializer.deserialize(response, zGetBestTasksAgentResponse);
+      const tasks = this.serializer.deserialize(response, zGetHelperGetBestTasksAgentResponse);
       this.assignTasks = transformSelectOptions(tasks, TASKS_FIELD_MAPPING);
     } catch (error) {
       console.error('Error loading assignable tasks:', error);
