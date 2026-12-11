@@ -8,6 +8,7 @@ on:
       - edited
       - reopened
       - ready_for_review
+      - synchronize
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
@@ -19,7 +20,7 @@ permissions:
 jobs:
   title:
     name: Check PR title
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     if: github.event.pull_request.draft == false
 
     steps:
