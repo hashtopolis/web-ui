@@ -120,7 +120,7 @@ export class ApplyHashlistComponent implements OnInit {
       supertaskTemplateId: new FormControl<number | null>(this.editedIndex),
       supertaskName: new FormControl<string | null>({ value: null, disabled: true }),
       crackerBinaryType: new FormControl<string | null>({ value: null, disabled: true }),
-      hashlistId: new FormControl<HashlistId | null>(null),
+      hashlistId: new FormControl<HashlistId | null>(null, [Validators.required]),
       crackerBinaryId: new FormControl<CrackerBinaryId | null>(null, [Validators.required])
     });
 
