@@ -4,6 +4,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnDestroy,
   OnInit,
   Output,
   ViewChild
@@ -19,12 +20,15 @@ import { HTTableColumn, HTTableEditable } from '@components/tables/ht-table/ht-t
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: false
 })
-export class HTTableTypeEditableComponent implements OnInit {
+export class HTTableTypeEditableComponent implements OnInit, OnDestroy {
   editable: HTTableEditable<BaseModel>;
   original: string;
+  private endEdit: (() => void) | undefined;
+  private focusTimer?: ReturnType<typeof setTimeout>;
 
   @Input() element: BaseModel;
   @Input() tableColumn: HTTableColumn;
+  @Input() beginEdit?: (row: BaseModel) => (() => void) | undefined;
 
   @Output() editableInputSaved: EventEmitter<HTTableEditable<BaseModel>> = new EventEmitter<
     HTTableEditable<BaseModel>
@@ -40,6 +44,10 @@ export class HTTableTypeEditableComponent implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.leaveEditMode();
+  }
+
   onActivationKey(event: Event): void {
     if (!this.editMode) {
       event.preventDefault();
@@ -49,22 +57,26 @@ export class HTTableTypeEditableComponent implements OnInit {
 
   onSelect(event: Event): void {
     event.stopPropagation();
+    if (this.beginEdit) {
+      this.endEdit = this.beginEdit(this.element);
+      if (!this.endEdit) {
+        return;
+      }
+    }
 
     this.editMode = true;
 
-    setTimeout(() => {
+    this.focusTimer = setTimeout(() => {
       if (this.editableInput) {
         this.editableInput.nativeElement.focus();
       }
     }, 100);
   }
 
-  onBlur(event: FocusEvent): void {
-    const targetElement = event.relatedTarget as HTMLElement;
-    if (!targetElement || targetElement.tagName.toLowerCase() !== 'button') {
-      event.stopPropagation();
-      this.editMode = false;
-      this.editable.value = this.original;
+  onEditorFocusOut(event: FocusEvent): void {
+    const editor = event.currentTarget as HTMLElement;
+    if (this.editMode && !editor.contains(event.relatedTarget as Node | null)) {
+      this.onClose(event);
     }
   }
 
@@ -74,20 +86,29 @@ export class HTTableTypeEditableComponent implements OnInit {
   }
 
   onEditableInputSaved(event: MouseEvent): void {
-    event.stopPropagation();
-    this.editableInputSaved.emit(this.editable);
-    this.editMode = false;
+    this.save(event);
   }
 
   onEditableInputEnter(event: Event): void {
-    event.stopPropagation();
-    this.editableInputSaved.emit(this.editable);
-    this.editMode = false;
+    this.save(event);
   }
 
-  onClose(event: MouseEvent): void {
+  private save(event: Event): void {
     event.stopPropagation();
-    this.editMode = false;
+    this.editableInputSaved.emit(this.editable);
+    this.leaveEditMode();
+  }
+
+  onClose(event: Event): void {
+    event.stopPropagation();
     this.editable.value = this.original;
+    this.leaveEditMode();
+  }
+
+  private leaveEditMode(): void {
+    this.editMode = false;
+    clearTimeout(this.focusTimer);
+    this.endEdit?.();
+    this.endEdit = undefined;
   }
 }

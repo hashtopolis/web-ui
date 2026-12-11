@@ -611,6 +611,20 @@ table.hashtopolis-table .mat-mdc-row.row-cracked .mat-mdc-cell.mat-mdc-table-sti
   background: linear-gradient(var(--card), var(--card)), var(--popover);
 }
 
+table.hashtopolis-table .mat-mdc-row.mat-mdc-row.row-inline-edited {
+  --inline-edit-highlight: color-mix(in srgb, var(--info) 25%, var(--background));
+  background: var(--inline-edit-highlight);
+
+  .mat-mdc-cell.mat-mdc-table-sticky,
+  &.row-cracked .mat-mdc-cell {
+    background: var(--inline-edit-highlight);
+  }
+
+  .mat-mdc-cell:first-child {
+    box-shadow: inset 4px 0 var(--info);
+  }
+}
+
 // Faint shadow cast from the frozen columns onto the scrollable region so the freeze boundary
 // reads as a soft edge. Material tags the boundary cells (last leading / first trailing frozen
 // column) with these `...-sticky-border-elem-{left,right}` classes. The negative blur spread
