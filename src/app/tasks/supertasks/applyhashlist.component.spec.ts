@@ -194,6 +194,15 @@ describe('ApplyHashlistComponent', () => {
     expect(gs.chelper).not.toHaveBeenCalled();
   });
 
+  it('does not submit without a hashlist', () => {
+    create();
+
+    component.onSubmit();
+
+    expect(component.form.controls.hashlistId.hasError('required')).toBe(true);
+    expect(gs.chelper).not.toHaveBeenCalled();
+  });
+
   it('submits the selected version of the supertask', () => {
     gs.chelper.mockReturnValue(of({}) as unknown as ReturnType<GlobalService['chelper']>);
     create();
