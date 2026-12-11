@@ -8,6 +8,7 @@ import { zTaskListResponse, zTaskResponse } from './task';
 export const zTaskWrapperPatch = z.object({
   data: z.object({
     type: z.literal('taskWrapper'),
+    id: z.int(),
     attributes: z.object({
       accessGroupId: z.int().optional(),
       isArchived: z.boolean().optional(),
@@ -197,7 +198,17 @@ export const zTaskWrapperResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -359,7 +370,17 @@ export const zTaskWrapperSingleResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -521,7 +542,17 @@ export const zTaskWrapperPostPatchResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -709,7 +740,17 @@ export const zTaskWrapperListResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -745,13 +786,6 @@ export const zTaskWrapperRelationAccessGroupGetResponse = z.object({
     .nullable()
 });
 
-export const zTaskWrapperRelationHashlist = z.object({
-  data: z.object({
-    type: z.literal('hashlist'),
-    id: z.int()
-  })
-});
-
 export const zTaskWrapperRelationHashlistGetResponse = z.object({
   data: z
     .object({
@@ -759,13 +793,6 @@ export const zTaskWrapperRelationHashlistGetResponse = z.object({
       id: z.int()
     })
     .nullable()
-});
-
-export const zTaskWrapperRelationHashType = z.object({
-  data: z.object({
-    type: z.literal('hashType'),
-    id: z.int()
-  })
 });
 
 export const zTaskWrapperRelationHashTypeGetResponse = z.object({
@@ -894,7 +921,17 @@ export const zTaskWrapperDisplayResponse = z.object({
           chunkSize: z.number(),
           forcePipe: z.boolean(),
           preprocessorId: z.int(),
-          preprocessorCommand: z.string()
+          preprocessorCommand: z.string(),
+          totalAssignedAgents: z.int().optional(),
+          dispatched: z.string().optional(),
+          searched: z.string().optional(),
+          status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+          totalNumberOfChunks: z.int().optional(),
+          currentSpeed: z.int().optional(),
+          estimatedTime: z.int().optional(),
+          cprogress: z.int().optional(),
+          timeSpent: z.int().optional(),
+          cracked: z.int().optional()
         })
       })
     )
@@ -1026,7 +1063,17 @@ export const zTaskWrapperDisplayListResponse = z.object({
           chunkSize: z.number(),
           forcePipe: z.boolean(),
           preprocessorId: z.int(),
-          preprocessorCommand: z.string()
+          preprocessorCommand: z.string(),
+          totalAssignedAgents: z.int().optional(),
+          dispatched: z.string().optional(),
+          searched: z.string().optional(),
+          status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+          totalNumberOfChunks: z.int().optional(),
+          currentSpeed: z.int().optional(),
+          estimatedTime: z.int().optional(),
+          cprogress: z.int().optional(),
+          timeSpent: z.int().optional(),
+          cracked: z.int().optional()
         })
       })
     )
@@ -1076,7 +1123,18 @@ export const zGetTaskwrappersQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['accessGroup', 'hashlist', 'hashType', 'task', 'tasks'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['accessGroup', 'hashlist', 'hashType', 'task', 'tasks'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -1106,6 +1164,18 @@ export const zGetTaskwrappersByIdAccessGroupPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrappersByIdAccessGroupQuery = z.object({
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -1143,6 +1213,20 @@ export const zGetTaskwrappersByIdHashlistPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetTaskwrappersByIdHashlistQuery = z.object({
+  include: z.array(z.enum(['accessGroup', 'hashType', 'hashes', 'hashlists', 'tasks'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -1160,22 +1244,15 @@ export const zGetTaskwrappersByIdRelationshipsHashlistPath = z.object({
  */
 export const zGetTaskwrappersByIdRelationshipsHashlistResponse = zTaskWrapperRelationHashlistGetResponse;
 
-export const zPatchTaskwrappersByIdRelationshipsHashlistBody = zTaskWrapperRelationHashlist;
-
-export const zPatchTaskwrappersByIdRelationshipsHashlistPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchTaskwrappersByIdRelationshipsHashlistResponse = z.void();
-
 export const zGetTaskwrappersByIdHashTypePath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrappersByIdHashTypeQuery = z.object({
+  include: z.array(z.enum(['crackerBinaries'])).optional()
 });
 
 /**
@@ -1195,22 +1272,31 @@ export const zGetTaskwrappersByIdRelationshipsHashTypePath = z.object({
  */
 export const zGetTaskwrappersByIdRelationshipsHashTypeResponse = zTaskWrapperRelationHashTypeGetResponse;
 
-export const zPatchTaskwrappersByIdRelationshipsHashTypeBody = zTaskWrapperRelationHashType;
-
-export const zPatchTaskwrappersByIdRelationshipsHashTypePath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchTaskwrappersByIdRelationshipsHashTypeResponse = z.void();
-
 export const zGetTaskwrappersByIdTaskPath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrappersByIdTaskQuery = z.object({
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -1235,6 +1321,41 @@ export const zGetTaskwrappersByIdTasksPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrappersByIdTasksQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -1271,7 +1392,17 @@ export const zGetTaskwrappersByIdPath = z.object({
 });
 
 export const zGetTaskwrappersByIdQuery = z.object({
-  include: z.array(z.enum(['accessGroup', 'hashlist', 'hashType', 'task', 'tasks'])).optional()
+  include: z.array(z.enum(['accessGroup', 'hashlist', 'hashType', 'task', 'tasks'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**

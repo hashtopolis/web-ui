@@ -14,9 +14,9 @@ export interface EditAgentForm {
   isActive: FormControl<boolean>;
   userId: FormControl<UserId | null>;
   agentName: FormControl<string>;
-  cpuOnly: FormControl<boolean | null>;
+  cpuOnly: FormControl<boolean>;
   cmdPars: FormControl<string>;
-  ignoreErrors: FormControl<IgnoreErrors | null>;
+  ignoreErrors: FormControl<IgnoreErrors>;
   isTrusted: FormControl<boolean>;
 }
 
@@ -42,9 +42,9 @@ export const getEditAgentForm = (readonly: boolean = false) => {
       { value: '', disabled: readonly },
       { nonNullable: true, validators: [Validators.required] }
     ),
-    cpuOnly: new FormControl<boolean | null>({ value: null, disabled: readonly }),
+    cpuOnly: new FormControl<boolean>({ value: false, disabled: readonly }, { nonNullable: true }),
     cmdPars: new FormControl<string>({ value: '', disabled: readonly }, { nonNullable: true }),
-    ignoreErrors: new FormControl<IgnoreErrors | null>({ value: null, disabled: readonly }),
+    ignoreErrors: new FormControl<IgnoreErrors>({ value: IgnoreErrors.NO, disabled: readonly }, { nonNullable: true }),
     isTrusted: new FormControl<boolean>({ value: false, disabled: readonly }, { nonNullable: true })
   });
 };

@@ -5,14 +5,14 @@ import { HashListFormat, HashSource, HashcatBrainFeature } from '@constants/hash
 
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { AccessGroupId } from '@models/id.types';
+import { AccessGroupId, HashTypeId } from '@models/id.types';
 
 /**
  * Form to create a new hashlist
  */
 export interface NewHashlistForm {
   name: FormControl<string>;
-  hashTypeId: FormControl<string>;
+  hashTypeId: FormControl<HashTypeId | null>;
   format: FormControl<HashListFormat>;
   separator: FormControl<string>;
   isSalted: FormControl<boolean>;
@@ -35,7 +35,7 @@ export interface NewHashlistForm {
 export const getNewHashlistForm = () => {
   return new FormGroup<NewHashlistForm>({
     name: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
-    hashTypeId: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
+    hashTypeId: new FormControl<HashTypeId | null>(null, [Validators.required]),
     format: new FormControl<HashListFormat>(HashListFormat.TEXT, { nonNullable: true }),
     separator: new FormControl<string>(':', { nonNullable: true }),
     isSalted: new FormControl<boolean>(false, { nonNullable: true }),

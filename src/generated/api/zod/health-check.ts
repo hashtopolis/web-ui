@@ -8,8 +8,8 @@ export const zHealthCheckCreate = z.object({
   data: z.object({
     type: z.literal('healthCheck'),
     attributes: z.object({
-      checkType: z.union([z.literal(0), z.literal(3200)]),
-      hashtypeId: z.int(),
+      checkType: z.literal(0),
+      hashtypeId: z.union([z.literal(0), z.literal(3200)]),
       crackerBinaryId: z.int()
     })
   })
@@ -18,8 +18,9 @@ export const zHealthCheckCreate = z.object({
 export const zHealthCheckPatch = z.object({
   data: z.object({
     type: z.literal('healthCheck'),
+    id: z.int(),
     attributes: z.object({
-      checkType: z.union([z.literal(0), z.literal(3200)]).optional()
+      checkType: z.literal(0).optional()
     })
   })
 });
@@ -30,7 +31,7 @@ export const zHealthCheckPatchMultiple = z.object({
       id: z.int(),
       type: z.literal('healthCheck'),
       attributes: z.object({
-        checkType: z.union([z.literal(0), z.literal(3200)]).optional()
+        checkType: z.literal(0).optional()
       })
     })
   )
@@ -59,8 +60,8 @@ export const zHealthCheckResponse = z.object({
     attributes: z.object({
       time: z.number(),
       status: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-      checkType: z.union([z.literal(0), z.literal(3200)]),
-      hashtypeId: z.int(),
+      checkType: z.literal(0),
+      hashtypeId: z.union([z.literal(0), z.literal(3200)]),
       crackerBinaryId: z.int(),
       expectedCracks: z.int(),
       attackCmd: z.string()
@@ -166,8 +167,8 @@ export const zHealthCheckPostPatchResponse = z.object({
     attributes: z.object({
       time: z.number(),
       status: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-      checkType: z.union([z.literal(0), z.literal(3200)]),
-      hashtypeId: z.int(),
+      checkType: z.literal(0),
+      hashtypeId: z.union([z.literal(0), z.literal(3200)]),
       crackerBinaryId: z.int(),
       expectedCracks: z.int(),
       attackCmd: z.string()
@@ -298,8 +299,8 @@ export const zHealthCheckListResponse = z.object({
       attributes: z.object({
         time: z.number(),
         status: z.union([z.literal(-1), z.literal(0), z.literal(1)]),
-        checkType: z.union([z.literal(0), z.literal(3200)]),
-        hashtypeId: z.int(),
+        checkType: z.literal(0),
+        hashtypeId: z.union([z.literal(0), z.literal(3200)]),
         crackerBinaryId: z.int(),
         expectedCracks: z.int(),
         attackCmd: z.string()
@@ -404,13 +405,6 @@ export const zHealthCheckCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zHealthCheckRelationCrackerBinary = z.object({
-  data: z.object({
-    type: z.literal('crackerBinary'),
-    id: z.int()
-  })
-});
-
 export const zHealthCheckRelationCrackerBinaryGetResponse = z.object({
   data: z
     .object({
@@ -418,13 +412,6 @@ export const zHealthCheckRelationCrackerBinaryGetResponse = z.object({
       id: z.int()
     })
     .nullable()
-});
-
-export const zHealthCheckRelationHashType = z.object({
-  data: z.object({
-    type: z.literal('hashType'),
-    id: z.int()
-  })
 });
 
 export const zHealthCheckRelationHashTypeGetResponse = z.object({
@@ -476,6 +463,7 @@ export const zGetHealthchecksQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['crackerBinary', 'hashType', 'healthCheckAgents'])).optional()
 });
 
@@ -515,6 +503,20 @@ export const zGetHealthchecksByIdCrackerBinaryPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetHealthchecksByIdCrackerBinaryQuery = z.object({
+  include: z.array(z.enum(['crackerBinaryType', 'accessGroup', 'tasks', 'hashtypes'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -532,22 +534,15 @@ export const zGetHealthchecksByIdRelationshipsCrackerBinaryPath = z.object({
  */
 export const zGetHealthchecksByIdRelationshipsCrackerBinaryResponse = zHealthCheckRelationCrackerBinaryGetResponse;
 
-export const zPatchHealthchecksByIdRelationshipsCrackerBinaryBody = zHealthCheckRelationCrackerBinary;
-
-export const zPatchHealthchecksByIdRelationshipsCrackerBinaryPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchHealthchecksByIdRelationshipsCrackerBinaryResponse = z.void();
-
 export const zGetHealthchecksByIdHashTypePath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetHealthchecksByIdHashTypeQuery = z.object({
+  include: z.array(z.enum(['crackerBinaries'])).optional()
 });
 
 /**
@@ -567,22 +562,38 @@ export const zGetHealthchecksByIdRelationshipsHashTypePath = z.object({
  */
 export const zGetHealthchecksByIdRelationshipsHashTypeResponse = zHealthCheckRelationHashTypeGetResponse;
 
-export const zPatchHealthchecksByIdRelationshipsHashTypeBody = zHealthCheckRelationHashType;
-
-export const zPatchHealthchecksByIdRelationshipsHashTypePath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchHealthchecksByIdRelationshipsHashTypeResponse = z.void();
-
 export const zGetHealthchecksByIdHealthCheckAgentsPath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetHealthchecksByIdHealthCheckAgentsQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['agent', 'healthCheck'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**

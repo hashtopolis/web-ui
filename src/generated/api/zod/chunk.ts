@@ -94,7 +94,8 @@ export const zChunkResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         }),
         z.object({
@@ -123,7 +124,17 @@ export const zChunkResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -248,7 +259,8 @@ export const zChunkListResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         }),
         z.object({
@@ -277,7 +289,17 @@ export const zChunkListResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -297,13 +319,6 @@ export const zChunkCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zChunkRelationAgent = z.object({
-  data: z.object({
-    type: z.literal('agent'),
-    id: z.int()
-  })
-});
-
 export const zChunkRelationAgentGetResponse = z.object({
   data: z
     .object({
@@ -311,13 +326,6 @@ export const zChunkRelationAgentGetResponse = z.object({
       id: z.int()
     })
     .nullable()
-});
-
-export const zChunkRelationTask = z.object({
-  data: z.object({
-    type: z.literal('task'),
-    id: z.int()
-  })
 });
 
 export const zChunkRelationTaskGetResponse = z.object({
@@ -344,7 +352,22 @@ export const zGetChunksQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['agent', 'task'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['agent', 'task'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -369,6 +392,32 @@ export const zGetChunksByIdAgentPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetChunksByIdAgentQuery = z.object({
+  include: z
+    .array(z.enum(['user', 'accessGroups', 'agentStats', 'agentErrors', 'chunks', 'tasks', 'assignments']))
+    .optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      assignment: z
+        .string()
+        .regex(
+          /^(crackingTime|cracked|currentSpeed|currentChunkId|searched)(,(crackingTime|cracked|currentSpeed|currentChunkId|searched))*$/
+        )
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -386,22 +435,31 @@ export const zGetChunksByIdRelationshipsAgentPath = z.object({
  */
 export const zGetChunksByIdRelationshipsAgentResponse = zChunkRelationAgentGetResponse;
 
-export const zPatchChunksByIdRelationshipsAgentBody = zChunkRelationAgent;
-
-export const zPatchChunksByIdRelationshipsAgentPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchChunksByIdRelationshipsAgentResponse = z.void();
-
 export const zGetChunksByIdTaskPath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetChunksByIdTaskQuery = z.object({
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -421,17 +479,6 @@ export const zGetChunksByIdRelationshipsTaskPath = z.object({
  */
 export const zGetChunksByIdRelationshipsTaskResponse = zChunkRelationTaskGetResponse;
 
-export const zPatchChunksByIdRelationshipsTaskBody = zChunkRelationTask;
-
-export const zPatchChunksByIdRelationshipsTaskPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchChunksByIdRelationshipsTaskResponse = z.void();
-
 export const zGetChunksByIdPath = z.object({
   id: z
     .int()
@@ -440,7 +487,21 @@ export const zGetChunksByIdPath = z.object({
 });
 
 export const zGetChunksByIdQuery = z.object({
-  include: z.array(z.enum(['agent', 'task'])).optional()
+  include: z.array(z.enum(['agent', 'task'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional(),
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**

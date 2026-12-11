@@ -235,27 +235,48 @@ describe('GlobalService relationships', () => {
   });
 
   it('encodes helper GET parameters and forwards helper POST payload and headers', async () => {
-    const get = firstValueFrom(service.ghelper(SERV.HELPER, 'getAccessGroups', { user: 3, name: 'A B' }));
-    const getRequest = httpMock.expectOne((request) => request.url.endsWith('/helper/getAccessGroups'));
-    expect(getRequest.request.params.get('user')).toBe('3');
-    expect(getRequest.request.params.get('name')).toBe('A B');
+    const get = firstValueFrom(service.ghelper(SERV.HELPER, 'getTaskProgressImage', { task: 3, supertask: 4 }));
+    const getRequest = httpMock.expectOne((request) => request.url.endsWith('/helper/getTaskProgressImage'));
+    expect(getRequest.request.params.get('task')).toBe('3');
+    expect(getRequest.request.params.get('supertask')).toBe('4');
     getRequest.flush({ data: [] });
     await expect(get).resolves.toStrictEqual({ data: [] });
     const post = firstValueFrom(
-      service.chelper(SERV.HELPER, 'importFile', { file: 'a.txt' }, 'POST', {
+      service.chelper(SERV.HELPER, 'abortChunk', { chunkId: 7 }, 'POST', {
         headers: new HttpHeaders({ 'X-Test': 'yes' })
       })
     );
-    const postRequest = httpMock.expectOne('http://localhost:8080/api/v2/helper/importFile');
+    const postRequest = httpMock.expectOne('http://localhost:8080/api/v2/helper/abortChunk');
     expect(postRequest.request.method).toBe('POST');
-    expect(postRequest.request.body).toStrictEqual({ file: 'a.txt' });
+    expect(postRequest.request.body).toStrictEqual({ chunkId: 7 });
     expect(postRequest.request.headers.get('X-Test')).toBe('yes');
     postRequest.flush({ data: [] });
     await expect(post).resolves.toStrictEqual({ data: [] });
   });
 
   it('creates, updates, archives and deletes individual tasks', async () => {
-    const created = firstValueFrom(service.create(SERV.TASKS, { taskName: 'Worker' }));
+    const task = {
+      taskName: 'Worker',
+      hashlistId: 1,
+      files: [],
+      attackCmd: '#HL# -a 3 ?d',
+      chunkTime: 600,
+      statusTimer: 5,
+      priority: 0,
+      maxAgents: 0,
+      isSmall: false,
+      isCpuTask: false,
+      useNewBench: true,
+      skipKeyspace: 0,
+      crackerBinaryId: 1,
+      notes: '',
+      staticChunks: 0,
+      chunkSize: 0,
+      forcePipe: false,
+      preprocessorId: 0,
+      preprocessorCommand: ''
+    };
+    const created = firstValueFrom(service.create(SERV.TASKS, task));
     const create = httpMock.expectOne('http://localhost:8080/api/v2/ui/tasks');
     expect(create.request.method).toBe('POST');
     expect(create.request.body).toMatchObject({
@@ -285,16 +306,16 @@ describe('GlobalService relationships', () => {
 
   it('sends helper GET query and serialized helper PATCH', async () => {
     const get = firstValueFrom(
-      service.chelper(SERV.HELPER, 'importFile', { limit: 3, file: 'a b', absent: null }, 'GET', {
+      // a null the types do not allow, as an untyped caller could send it, is left out of the query
+      service.chelper(SERV.HELPER, 'getTaskProgressImage', { task: 3, supertask: null as unknown as number }, 'GET', {
         headers: new HttpHeaders({ 'X-Test': 'yes' })
       })
     );
     const getRequest = httpMock.expectOne(
-      (request) => request.url === 'http://localhost:8080/api/v2/helper/importFile'
+      (request) => request.url === 'http://localhost:8080/api/v2/helper/getTaskProgressImage'
     );
-    expect(getRequest.request.params.get('limit')).toBe('3');
-    expect(getRequest.request.params.get('file')).toBe('a b');
-    expect(getRequest.request.params.has('absent')).toBe(false);
+    expect(getRequest.request.params.get('task')).toBe('3');
+    expect(getRequest.request.params.has('supertask')).toBe(false);
     expect(getRequest.request.headers.get('X-Test')).toBe('yes');
     getRequest.flush({ data: [] });
     await expect(get).resolves.toStrictEqual({ data: [] });
@@ -352,7 +373,7 @@ describe('GlobalService relationships', () => {
 describe('GlobalService operation types', () => {
   it('accepts only the operations the spec allows on a literal /ui URL', () => {
     const calls = (gs: GlobalService, config: ServiceConfig) => [
-      () => gs.create(SERV.HASHTYPES, {}),
+      () => gs.create(SERV.HASHTYPES, { hashTypeId: 1, description: 'MD5', isSalted: false, isSlowHash: false }),
       () => gs.getAll(SERV.AGENTS_COUNT),
       () => gs.update(config, 1, {}),
       () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'user', id: 1 }] }),
@@ -367,8 +388,8 @@ describe('GlobalService operation types', () => {
       // @ts-expect-error relationship identifiers carry the type of the related resource
       () => gs.postRelationships(SERV.ACCESS_GROUPS, 1, 'userMembers', { data: [{ type: 'userMembers', id: 1 }] }),
       () => gs.ghelper(SERV.HELPER, 'getCracksOfTask'),
-      () => gs.chelper(SERV.HELPER, 'abortChunk', {}),
-      () => gs.chelper(SERV.HELPER, 'getFile', {}, 'GET'),
+      () => gs.chelper(SERV.HELPER, 'abortChunk', { chunkId: 1 }),
+      () => gs.chelper(SERV.HELPER, 'getFile', { file: 1 }, 'GET'),
       () => gs.uhelper(SERV.HELPER, 1, 'currentUser', {}),
       // @ts-expect-error abortChunk only accepts POST
       () => gs.ghelper(SERV.HELPER, 'abortChunk'),
@@ -383,6 +404,43 @@ describe('GlobalService operation types', () => {
       () => gs.get(SERV.API_TOKENS, 1, new RequestParamBuilder().addInclude('users').create()),
       // @ts-expect-error one comma-joined string is not an include name
       () => gs.get(SERV.HASHLISTS, 1, { include: ['tasks,hashlists'] })
+    ];
+
+    expect(calls).toBeTypeOf('function');
+  });
+
+  it('checks request bodies and helper queries against the spec', () => {
+    const calls = (gs: GlobalService) => [
+      () => gs.update(SERV.TASKS, 1, { priority: 5 }),
+      () => gs.bulkUpdate(SERV.AGENTS, [{ id: 1 }], { isActive: true }),
+      () =>
+        gs.chelper(SERV.HELPER, 'importCrackedHashes', {
+          hashlistId: 1,
+          sourceType: 'paste',
+          sourceData: '',
+          separator: ':'
+        }),
+      () => gs.uhelper(SERV.HELPER, 1, 'currentUser', { email: 'admin@example.org' }),
+      // @ts-expect-error hashTypeId is a number
+      () => gs.create(SERV.HASHTYPES, { hashTypeId: '1', description: 'MD5', isSalted: false, isSlowHash: false }),
+      // @ts-expect-error a create has to send every required attribute
+      () => gs.create(SERV.HASHTYPES, { hashTypeId: 1 }),
+      // @ts-expect-error tasks have no such attribute
+      () => gs.update(SERV.TASKS, 1, { unknownAttribute: 1 }),
+      // @ts-expect-error the chunk time cannot be null
+      () => gs.update(SERV.TASKS, 1, { chunkTime: null }),
+      () =>
+        gs.chelper(SERV.HELPER, 'importCrackedHashes', {
+          hashlistId: 1,
+          // @ts-expect-error the source type is one of the spec's choices
+          sourceType: 'upload',
+          sourceData: '',
+          separator: ':'
+        }),
+      // @ts-expect-error abortChunk needs a chunkId
+      () => gs.chelper(SERV.HELPER, 'abortChunk', {}),
+      // @ts-expect-error getCracksOfTask takes a task, not a hashlist
+      () => gs.ghelper(SERV.HELPER, 'getCracksOfTask', { hashlist: 1 })
     ];
 
     expect(calls).toBeTypeOf('function');

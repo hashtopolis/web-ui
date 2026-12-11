@@ -30,7 +30,7 @@ import {
 } from '@src/app/core/_constants/notifications.config';
 
 export interface NewNotificationForm {
-  action: FormControl<string>;
+  action: FormControl<ACTION | null>;
   actionFilter: FormControl<string>;
   notification: FormControl<string>;
   receiver: FormControl<string>;
@@ -117,7 +117,7 @@ export class NewNotificationComponent implements OnInit {
    */
   createForm(): void {
     this.form = new FormGroup<NewNotificationForm>({
-      action: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
+      action: new FormControl<ACTION | null>(null, [Validators.required]),
       actionFilter: new FormControl<string>('', { nonNullable: true }),
       notification: new FormControl<string>('ChatBot', { nonNullable: true, validators: [Validators.required] }),
       receiver: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
@@ -125,8 +125,10 @@ export class NewNotificationComponent implements OnInit {
     });
 
     //subscribe to changes to handle select trigger actions
-    this.form.controls.action.valueChanges.subscribe((newvalue: string) => {
-      this.changeAction(newvalue);
+    this.form.controls.action.valueChanges.subscribe((newvalue) => {
+      if (newvalue !== null) {
+        this.changeAction(newvalue);
+      }
     });
   }
 
@@ -212,10 +214,12 @@ export class NewNotificationComponent implements OnInit {
     this.form.patchValue({
       actionFilter: String(this.form.controls.actionFilter.value)
     });
-    if (this.form.valid) {
+    const { action, ...attributes } = this.form.getRawValue();
+
+    if (this.form.valid && action !== null) {
       this.isCreatingLoading = true;
       this.gs
-        .create(SERV.NOTIFICATIONS, this.form.value)
+        .create(SERV.NOTIFICATIONS, { ...attributes, action })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: () => {

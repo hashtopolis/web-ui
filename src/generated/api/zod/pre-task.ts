@@ -17,7 +17,7 @@ export const zPreTaskCreate = z.object({
       useNewBench: z.boolean(),
       priority: z.int(),
       maxAgents: z.int(),
-      isMaskImport: z.boolean(),
+      isMaskImport: z.boolean().optional().default(false),
       crackerBinaryTypeId: z.int()
     })
   })
@@ -26,6 +26,7 @@ export const zPreTaskCreate = z.object({
 export const zPreTaskPatch = z.object({
   data: z.object({
     type: z.literal('preTask'),
+    id: z.int(),
     attributes: z.object({
       attackCmd: z.string().optional(),
       chunkTime: z.int().optional(),
@@ -348,8 +349,16 @@ export const zGetPretasksQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['pretaskFiles'])).optional(),
-  aggregate: z.record(z.string(), z.string()).optional()
+  aggregate: z
+    .object({
+      pretask: z
+        .string()
+        .regex(/^(auxiliaryKeyspace)(,(auxiliaryKeyspace))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -386,6 +395,25 @@ export const zGetPretasksByIdPretaskFilesPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetPretasksByIdPretaskFilesQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['accessGroup'])).optional()
 });
 
 /**
@@ -455,7 +483,15 @@ export const zGetPretasksByIdPath = z.object({
 });
 
 export const zGetPretasksByIdQuery = z.object({
-  include: z.array(z.enum(['pretaskFiles'])).optional()
+  include: z.array(z.enum(['pretaskFiles'])).optional(),
+  aggregate: z
+    .object({
+      pretask: z
+        .string()
+        .regex(/^(auxiliaryKeyspace)(,(auxiliaryKeyspace))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**

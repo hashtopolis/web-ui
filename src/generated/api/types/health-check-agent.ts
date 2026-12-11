@@ -69,6 +69,7 @@ export type HealthCheckAgentResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -77,8 +78,11 @@ export type HealthCheckAgentResponse = {
         attributes: {
           time: number;
           status: -1 | 0 | 1;
-          checkType: 0 | 3200;
-          hashtypeId: number;
+          /**
+           * Brute-Force
+           */
+          checkType: 0;
+          hashtypeId: 0 | 3200;
           crackerBinaryId: number;
           expectedCracks: number;
           attackCmd: string;
@@ -163,6 +167,7 @@ export type HealthCheckAgentListResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -171,8 +176,11 @@ export type HealthCheckAgentListResponse = {
         attributes: {
           time: number;
           status: -1 | 0 | 1;
-          checkType: 0 | 3200;
-          hashtypeId: number;
+          /**
+           * Brute-Force
+           */
+          checkType: 0;
+          hashtypeId: 0 | 3200;
           crackerBinaryId: number;
           expectedCracks: number;
           attackCmd: string;
@@ -204,25 +212,11 @@ export type HealthCheckAgentCountResponse = {
   }>;
 };
 
-export type HealthCheckAgentRelationAgent = {
-  data: {
-    type: 'agent';
-    id: number;
-  };
-};
-
 export type HealthCheckAgentRelationAgentGetResponse = {
   data: {
     type: 'agent';
     id: number;
   } | null;
-};
-
-export type HealthCheckAgentRelationHealthCheck = {
-  data: {
-    type: 'healthCheck';
-    id: number;
-  };
 };
 
 export type HealthCheckAgentRelationHealthCheckGetResponse = {
@@ -267,9 +261,22 @@ export type GetHealthcheckagentsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: agent, healthCheck
      */
     include?: Array<'agent' | 'healthCheck'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
   };
   url: '/api/v2/ui/healthcheckagents';
 };
@@ -350,7 +357,29 @@ export type GetHealthcheckagentsByIdAgentData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
+     */
+    include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+      /**
+       * Comma separated, any of: totalAssignedAgents, dispatched, searched, status, totalNumberOfChunks, currentSpeed, estimatedTime, cprogress, timeSpent, cracked
+       */
+      task?: string;
+      /**
+       * Comma separated, any of: crackingTime, cracked, currentSpeed, currentChunkId, searched
+       */
+      assignment?: string;
+    };
+  };
   url: '/api/v2/ui/healthcheckagents/{id}/agent';
 };
 
@@ -427,57 +456,17 @@ export type GetHealthcheckagentsByIdRelationshipsAgentResponses = {
 export type GetHealthcheckagentsByIdRelationshipsAgentResponse =
   GetHealthcheckagentsByIdRelationshipsAgentResponses[keyof GetHealthcheckagentsByIdRelationshipsAgentResponses];
 
-export type PatchHealthcheckagentsByIdRelationshipsAgentData = {
-  body: HealthCheckAgentRelationAgent;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/healthcheckagents/{id}/relationships/agent';
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsAgentErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsAgentError =
-  PatchHealthcheckagentsByIdRelationshipsAgentErrors[keyof PatchHealthcheckagentsByIdRelationshipsAgentErrors];
-
-export type PatchHealthcheckagentsByIdRelationshipsAgentResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsAgentResponse =
-  PatchHealthcheckagentsByIdRelationshipsAgentResponses[keyof PatchHealthcheckagentsByIdRelationshipsAgentResponses];
-
 export type GetHealthcheckagentsByIdHealthCheckData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, hashType, healthCheckAgents
+     */
+    include?: Array<'crackerBinary' | 'hashType' | 'healthCheckAgents'>;
+  };
   url: '/api/v2/ui/healthcheckagents/{id}/healthCheck';
 };
 
@@ -554,51 +543,6 @@ export type GetHealthcheckagentsByIdRelationshipsHealthCheckResponses = {
 export type GetHealthcheckagentsByIdRelationshipsHealthCheckResponse =
   GetHealthcheckagentsByIdRelationshipsHealthCheckResponses[keyof GetHealthcheckagentsByIdRelationshipsHealthCheckResponses];
 
-export type PatchHealthcheckagentsByIdRelationshipsHealthCheckData = {
-  body: HealthCheckAgentRelationHealthCheck;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/healthcheckagents/{id}/relationships/healthCheck';
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsHealthCheckErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsHealthCheckError =
-  PatchHealthcheckagentsByIdRelationshipsHealthCheckErrors[keyof PatchHealthcheckagentsByIdRelationshipsHealthCheckErrors];
-
-export type PatchHealthcheckagentsByIdRelationshipsHealthCheckResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchHealthcheckagentsByIdRelationshipsHealthCheckResponse =
-  PatchHealthcheckagentsByIdRelationshipsHealthCheckResponses[keyof PatchHealthcheckagentsByIdRelationshipsHealthCheckResponses];
-
 export type GetHealthcheckagentsByIdData = {
   body?: never;
   path: {
@@ -609,6 +553,15 @@ export type GetHealthcheckagentsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: agent, healthCheck
      */
     include?: Array<'agent' | 'healthCheck'>;
+    /**
+     * Computed fields to add, per resource type: `aggregate[<type>]=<field>,<field>`. They are added to every resource of that type in the response, included resources as well.
+     */
+    aggregate?: {
+      /**
+       * Comma separated, any of: crackingTime
+       */
+      agent?: string;
+    };
   };
   url: '/api/v2/ui/healthcheckagents/{id}';
 };

@@ -521,9 +521,9 @@ describe('EditAgentComponent', () => {
       agentName: 'Test',
       isActive: true,
       userId: null,
-      cpuOnly: null,
+      cpuOnly: false,
       cmdPars: '',
-      ignoreErrors: null,
+      ignoreErrors: 0,
       isTrusted: false
     });
 

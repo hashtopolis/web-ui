@@ -173,7 +173,7 @@ export class NewPreconfiguredTasksComponent implements OnInit {
     if (this.createForm.valid) {
       this.isCreatingLoading = true;
       this.gs
-        .create(SERV.PRETASKS, this.createForm.value)
+        .create(SERV.PRETASKS, this.createForm.getRawValue())
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: () => {

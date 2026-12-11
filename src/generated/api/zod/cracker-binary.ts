@@ -23,6 +23,7 @@ export const zCrackerBinaryCreate = z.object({
 export const zCrackerBinaryPatch = z.object({
   data: z.object({
     type: z.literal('crackerBinary'),
+    id: z.int(),
     attributes: z.object({
       accessGroupId: z.int().optional(),
       binaryName: z.string().optional(),
@@ -177,7 +178,17 @@ export const zCrackerBinaryResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         }),
         z.object({
@@ -315,7 +326,17 @@ export const zCrackerBinarySingleResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         }),
         z.object({
@@ -453,7 +474,17 @@ export const zCrackerBinaryPostPatchResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         }),
         z.object({
@@ -617,7 +648,17 @@ export const zCrackerBinaryListResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         }),
         z.object({
@@ -644,13 +685,6 @@ export const zCrackerBinaryCountResponse = z.object({
     total_count: z.int().optional()
   }),
   data: z.array(z.record(z.string(), z.unknown())).max(0)
-});
-
-export const zCrackerBinaryRelationCrackerBinaryType = z.object({
-  data: z.object({
-    type: z.literal('crackerBinaryType'),
-    id: z.int()
-  })
 });
 
 export const zCrackerBinaryRelationCrackerBinaryTypeGetResponse = z.object({
@@ -736,7 +770,18 @@ export const zGetCrackersQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['crackerBinaryType', 'accessGroup', 'tasks', 'hashtypes'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['crackerBinaryType', 'accessGroup', 'tasks', 'hashtypes'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -775,6 +820,20 @@ export const zGetCrackersByIdCrackerBinaryTypePath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetCrackersByIdCrackerBinaryTypeQuery = z.object({
+  include: z.array(z.enum(['crackerVersions', 'tasks'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -793,22 +852,23 @@ export const zGetCrackersByIdRelationshipsCrackerBinaryTypePath = z.object({
 export const zGetCrackersByIdRelationshipsCrackerBinaryTypeResponse =
   zCrackerBinaryRelationCrackerBinaryTypeGetResponse;
 
-export const zPatchCrackersByIdRelationshipsCrackerBinaryTypeBody = zCrackerBinaryRelationCrackerBinaryType;
-
-export const zPatchCrackersByIdRelationshipsCrackerBinaryTypePath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchCrackersByIdRelationshipsCrackerBinaryTypeResponse = z.void();
-
 export const zGetCrackersByIdAccessGroupPath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetCrackersByIdAccessGroupQuery = z.object({
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  aggregate: z
+    .object({
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -844,6 +904,41 @@ export const zGetCrackersByIdTasksPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetCrackersByIdTasksQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional(),
+      agent: z
+        .string()
+        .regex(/^(crackingTime)(,(crackingTime))*$/)
+        .optional()
+    })
+    .optional()
 });
 
 /**
@@ -901,6 +996,25 @@ export const zGetCrackersByIdHashtypesPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetCrackersByIdHashtypesQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['crackerBinaries'])).optional()
 });
 
 /**
@@ -970,7 +1084,17 @@ export const zGetCrackersByIdPath = z.object({
 });
 
 export const zGetCrackersByIdQuery = z.object({
-  include: z.array(z.enum(['crackerBinaryType', 'accessGroup', 'tasks', 'hashtypes'])).optional()
+  include: z.array(z.enum(['crackerBinaryType', 'accessGroup', 'tasks', 'hashtypes'])).optional(),
+  aggregate: z
+    .object({
+      task: z
+        .string()
+        .regex(
+          /^(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked)(,(totalAssignedAgents|dispatched|searched|status|totalNumberOfChunks|currentSpeed|estimatedTime|cprogress|timeSpent|cracked))*$/
+        )
+        .optional()
+    })
+    .optional()
 });
 
 /**
