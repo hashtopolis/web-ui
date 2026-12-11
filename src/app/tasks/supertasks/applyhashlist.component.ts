@@ -287,13 +287,14 @@ export class ApplyHashlistComponent implements OnInit {
    * OnSubmit save changes
    */
   onSubmit(): void {
-    if (this.form.valid) {
-      const formValue = this.form.value;
+    const { supertaskTemplateId, hashlistId, crackerBinaryId } = this.form.getRawValue();
+
+    if (this.form.valid && supertaskTemplateId !== null && hashlistId !== null && crackerBinaryId !== null) {
       this.isCreatingLoading = true;
       const adaptedFormValue = {
-        supertaskTemplateId: formValue.supertaskTemplateId,
-        hashlistId: formValue.hashlistId,
-        crackerVersionId: formValue.crackerBinaryId
+        supertaskTemplateId,
+        hashlistId,
+        crackerVersionId: crackerBinaryId
       };
       this.gs
         .chelper(SERV.HELPER, 'createSupertask', adaptedFormValue)

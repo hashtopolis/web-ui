@@ -36,7 +36,7 @@ export interface UpdateUserPassword {
 export interface AccSettingsForm {
   name: FormControl<string | null>;
   registeredSince: FormControl<string | null>;
-  email: FormControl<string | null>;
+  email: FormControl<string>;
   sessionLifetime: FormControl<number | null>;
 }
 
@@ -127,7 +127,7 @@ export class AccountSettingsComponent implements OnInit {
     this.form = new FormGroup<AccSettingsForm>({
       name: new FormControl({ value: '', disabled: true }), // disabled, no validators needed
       registeredSince: new FormControl({ value: '', disabled: true }), // disabled, no validators needed
-      email: new FormControl('', [Validators.required, emailValidator]),
+      email: new FormControl('', { nonNullable: true, validators: [Validators.required, emailValidator] }),
       sessionLifetime: new FormControl<number | null>(null, Validators.required)
     });
   }
@@ -220,7 +220,10 @@ export class AccountSettingsComponent implements OnInit {
       /* The server checks a lifetime it is sent against the current maximum. Sending only a changed one
          keeps an email-only save from failing on a lifetime the user did not touch, such as their stored
          one when the administrator has lowered the maximum below it since the settings were cached. */
-      const payload = { email: this.form.controls.email.value, ...(lifetimeChanged ? { sessionLifetime } : {}) };
+      const payload = {
+        email: this.form.controls.email.value,
+        ...(lifetimeChanged && sessionLifetime !== null ? { sessionLifetime } : {})
+      };
 
       this.gs
         .uhelper(SERV.HELPER, this.gs.userId!, 'currentUser', payload)
@@ -326,7 +329,7 @@ export class AccountSettingsComponent implements OnInit {
         this.form.patchValue({
           name: user.name,
           registeredSince: this.datePipe.transform(user.registeredSince),
-          email: user.email ?? null,
+          email: user.email ?? '',
           sessionLifetime
         });
       });

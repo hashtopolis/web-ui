@@ -581,12 +581,33 @@ export class NewTasksComponent implements OnInit {
    * Submits the form data and creates a new Task.
    */
   protected onSubmit(): void {
-    if (this.form.valid) {
+    // The required validators keep these set on a valid form. The cracker type only filters the version select.
+    const {
+      crackerBinaryTypeId: _crackerBinaryTypeId,
+      hashlistId,
+      chunkTime,
+      statusTimer,
+      crackerBinaryId,
+      ...attributes
+    } = this.form.getRawValue();
+
+    if (
+      this.form.valid &&
+      hashlistId !== null &&
+      chunkTime !== null &&
+      statusTimer !== null &&
+      crackerBinaryId !== null
+    ) {
       this.isCreatingLoading = true;
 
-      const payload = { ...this.form.value };
-      delete payload.crackerBinaryTypeId;
-      payload.files = [...new Set([...(payload.files ?? []), ...this.preprocessorFiles])];
+      const payload = {
+        ...attributes,
+        hashlistId,
+        chunkTime,
+        statusTimer,
+        crackerBinaryId,
+        files: [...new Set([...attributes.files, ...this.preprocessorFiles])]
+      };
 
       this.gs.create(SERV.TASKS, payload).subscribe({
         next: () => {
