@@ -1,4 +1,4 @@
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay } from 'rxjs';
 
 import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -33,7 +33,16 @@ import { FilterType } from '@src/app/core/_models/request-params.model';
 })
 export class NotificationsTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
   private readonly notificationOptions = inject(NotificationOptionsService);
-  private readonly actions$ = this.notificationOptions.getActions();
+
+  /**
+   * Cached for the component's lifetime, a failure included: the link cell resubscribes on every check, and a
+   * failed helper request would otherwise be retried on each of them.
+   */
+  private readonly actions$ = this.notificationOptions.getActions().pipe(
+    catchError(() => of([])),
+    shareReplay(1)
+  );
+
   tableColumns: HTTableColumn[] = [];
   dataSource: NotificationsDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -289,8 +298,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
         };
         const route = objectType && routes[objectType];
         return [{ label: objectType && route ? `${objectType}: ${id}` : String(id), routerLink: route || null }];
-      }),
-      catchError(() => of([{ label: String(notification.objectId), routerLink: null }]))
+      })
     );
   }
 }

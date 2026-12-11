@@ -1,4 +1,4 @@
-import { firstValueFrom, of } from 'rxjs';
+import { defer, firstValueFrom, of, throwError } from 'rxjs';
 import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -101,6 +101,38 @@ describe('NotificationsTableComponent', () => {
     await expect(firstValueFrom(result)).resolves.toStrictEqual([
       { label: 'Agent: 7', routerLink: ['/agents', 'show-agents', 7, 'edit'] }
     ]);
+  });
+
+  it('keeps the plain object id without requesting the actions again when the helper fails', async () => {
+    let requests = 0;
+    mockOptions.getActions.mockReturnValue(
+      defer(() => {
+        requests++;
+        return throwError(() => new Error('helper failed'));
+      })
+    );
+
+    const failingFixture = TestBed.createComponent(TestNotificationsTableComponent);
+    failingFixture.detectChanges();
+    const column = failingFixture.componentInstance.tableColumns.find((item) => item.dataKey === 'appliedTo')!;
+    const notification: JNotification = {
+      id: 1,
+      type: 'notificationSetting',
+      action: 'newAgent',
+      objectId: 7,
+      isActive: true,
+      notification: 'Email',
+      receiver: 'test@example.com',
+      userId: 1
+    };
+
+    // The link cell builds a new observable on every check, so a second call models the re-check after the fallback.
+    const first = await firstValueFrom(column.routerLink!(notification));
+    const second = await firstValueFrom(column.routerLink!(notification));
+
+    expect(first).toStrictEqual([{ label: '7', routerLink: null }]);
+    expect(second).toStrictEqual(first);
+    expect(requests).toBe(1);
   });
 
   describe('table columns', () => {
