@@ -19,8 +19,7 @@
           <button-submit name="Delete" (click)="onDelete()" type="delete"></button-submit>
         }
         @if (roleService.hasRole('edit')) {
-          <button-submit name="Update" (click)="onUpdate()" [loading]="isUpdatingSupertask">
-          </button-submit>
+          <button-submit name="Update" (click)="onUpdate()" [loading]="isUpdatingSupertask"> </button-submit>
         }
         @if (roleService.hasRole('editSupertaskApplyHashlist')) {
           <button-submit [name]="'Apply to Hashlist'" [routerLink]="['/tasks/', editedSTIndex, 'applyhashlist']">

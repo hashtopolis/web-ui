@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer';
 
-import { Subject, of } from 'rxjs';
+import { Subject, firstValueFrom, of } from 'rxjs';
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -155,6 +155,38 @@ describe('AuthService.autoLogin', () => {
     permSubject.next({}); // emit without completing
 
     expect(completed).toBe(true);
+  });
+
+  it('restores a missing canonical username from the user endpoint', async () => {
+    const storage = TestBed.inject(LocalStorageService);
+    const stored: AuthData = {
+      _token: 'stored-access-token',
+      _expires: new Date(Date.now() + 3_600_000),
+      userId: 17,
+      canonicalUsername: ''
+    };
+    storage.setItem('userData', stored, 0);
+    const http = TestBed.inject(HttpTestingController);
+
+    const restored = firstValueFrom(service.autoLogin(), { defaultValue: null });
+    const request = http.expectOne('http://localhost/ui/users/17');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer stored-access-token');
+    request.flush({ data: { id: 17, attributes: { name: 'Ada' } } });
+    permSubject.next({});
+    await restored;
+
+    expect(service.canonicalUsername).toBe('Ada');
+    expect(storage.getItem('userData')).toStrictEqual({ ...stored, canonicalUsername: 'Ada' });
+    http.verify();
+  });
+
+  it('checks whether an authentication session is stored', async () => {
+    service.checkStatus();
+    await expect(firstValueFrom(service.isLogged)).resolves.toBe(true);
+    TestBed.inject(LocalStorageService).removeItem('userData');
+
+    service.checkStatus();
+    await expect(firstValueFrom(service.isLogged)).resolves.toBe(false);
   });
 
   it('completes synchronously when no userData is present', () => {

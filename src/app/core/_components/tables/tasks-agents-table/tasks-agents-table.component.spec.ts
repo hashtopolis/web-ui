@@ -201,6 +201,17 @@ describe('TasksAgentsTableComponent', () => {
     });
   });
 
+  it('exports the agent status and owner and renders last activity', async () => {
+    const agent = { id: 17, type: 'agent', isActive: true, user: { name: 'Ada' }, lastTime: 1704067200 };
+    const status = component.tableColumns.find((column) => column.dataKey === 'status')!;
+    const owner = component.tableColumns.find((column) => column.dataKey === 'userId')!;
+    const activity = component.tableColumns.find((column) => column.dataKey === 'lastTime')!;
+
+    await expect(status.export!(agent)).resolves.toBe('Active');
+    await expect(owner.export!(agent)).resolves.toBe('Ada');
+    expect(activity.render!(agent)).toMatch(/2024/);
+  });
+
   describe('exportActionClicked', () => {
     it('should delegate to exportService with the correct file name', () => {
       const items = [{ id: 1, agentName: 'A1' }] as JAgent[];

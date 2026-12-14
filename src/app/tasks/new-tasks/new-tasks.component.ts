@@ -56,6 +56,7 @@ import {
 } from '@src/app/core/_constants/tasks.config';
 import { CheatsheetComponent } from '@src/app/shared/alert/cheatsheet/cheatsheet.component';
 import { SelectOption, transformSelectOptions } from '@src/app/shared/utils/forms';
+import { sortByVersion } from '@src/app/shared/utils/version';
 import { AttackCommandData, NewTaskForm, getNewTaskForm } from '@src/app/tasks/new-tasks/new-tasks.form';
 import { NewTaskRouteKind } from '@src/app/tasks/tasks-routing.constants';
 import { environment } from '@src/environments/environment';
@@ -408,7 +409,9 @@ export class NewTasksComponent implements OnInit {
                 response,
                 zCrackerBinaryListResponse
               );
-              return { request, crackers: filterSupportedCrackerVersions(crackers, this.supportedCrackerBinaryIds) };
+              // sorted by version, not by id, so the highest version is preselected even if it was added first
+              const supported = filterSupportedCrackerVersions(crackers, this.supportedCrackerBinaryIds);
+              return { request, crackers: sortByVersion(supported) };
             }),
             catchError((error: unknown) => {
               console.error('Error loading cracker versions:', error);
@@ -469,7 +472,7 @@ export class NewTasksComponent implements OnInit {
   }
 
   /**
-   * Offer the loaded versions and select the preferred one if it is available, else the last version.
+   * Offer the loaded versions and select the preferred one if it is available, else the highest version.
    */
   private applyCrackerVersions(request: CrackerVersionRequest, crackers: JCrackerBinary[]): void {
     this.selectCrackerversions = transformSelectOptions(crackers, CRACKER_VERSION_FIELD_MAPPING);

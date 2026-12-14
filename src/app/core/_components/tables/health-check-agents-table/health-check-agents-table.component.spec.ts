@@ -1,4 +1,5 @@
-import type { MockedObject } from 'vitest';
+import { firstValueFrom } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,6 +8,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { BaseModel } from '@models/base.model';
 import { JHealthCheckAgent } from '@models/health-check.model';
+
+import { UiSettingsService } from '@services/shared/ui-settings.service';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HealthCheckAgentsTableComponent } from '@components/tables/health-check-agents-table/health-check-agents-table.component';
@@ -106,5 +109,75 @@ describe('HealthCheckAgentsTableComponent', () => {
         'hashtopolis-health-checks-view'
       );
     });
+  });
+});
+
+describe('HealthCheckAgentsTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<HealthCheckAgentsTableComponent>;
+  let component: HealthCheckAgentsTableComponent;
+  let loadAllMock: MockInstance<HealthCheckAgentsDataSource['loadAll']>;
+  const row = {
+    id: 17,
+    type: 'health-check-agents',
+    agentId: 19,
+    agent: { agentName: 'Worker' },
+    status: 0,
+    start: 1704067200,
+    numGpus: 2,
+    errors: 3
+  };
+  const timestamp = '2024-01-01 01:00:00';
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(HealthCheckAgentsDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [HealthCheckAgentsTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(HealthCheckAgentsTableComponent, '');
+    vi.spyOn(TestBed.inject(UiSettingsService), 'getDateTimeFormat').mockReturnValue('yyyy-MM-dd HH:mm:ss');
+    fixture = TestBed.createComponent(HealthCheckAgentsTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('healthCheckId', 23);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it.each([
+    ['id', '17'],
+    ['agentName', 'Worker'],
+    ['start', timestamp],
+    ['numGpus', '2'],
+    ['errors', '3']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it.each([['start', timestamp]])('renders %s', (key, expected) => {
+    expect(column(key).render!(row)).toBe(expected);
+  });
+  it('links the agentName column to the associated record', async () => {
+    const links = await firstValueFrom(column('agentName').routerLink!(row));
+
+    expect(links).toStrictEqual([{ routerLink: ['/agents', 'show-agents', 19, 'edit'], label: 'Worker' }]);
+  });
+
+  it('shows and exports a running status and matches searches for it', async () => {
+    expect(column('status').render!(row)).toBe('Running');
+    await expect(column('status').export!(row)).resolves.toBe('Running');
+
+    const { agent: _agent, ...attributes } = row;
+    const agent: JHealthCheckAgent = { ...attributes, healthCheckId: 23, status: 0, cracked: 4, end: 0, errors: '0' };
+    expect(component.filter(agent, '0')).toBe(true);
+    expect(component.filter(agent, 'unknown')).toBe(false);
   });
 });

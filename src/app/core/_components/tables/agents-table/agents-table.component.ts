@@ -438,8 +438,20 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
    * @todo Implement error handling.
    */
   private bulkActionDelete(agents: JAgent[]): void {
+    const unassign = this.assignAgents;
+    const targets = unassign
+      ? agents.flatMap(({ assignmentId }) => (assignmentId ? [{ id: assignmentId }] : []))
+      : agents;
+    if (targets.length !== agents.length) {
+      this.alertService.showErrorMessage('Failed to unassign agents!');
+      return;
+    }
+    if (targets.length === 0) {
+      return;
+    }
+
     this.gs
-      .bulkDelete(SERV.AGENTS, agents)
+      .bulkDelete(unassign ? SERV.AGENT_ASSIGN : SERV.AGENTS, targets)
       .pipe(
         catchError((error) => {
           console.error('Error during deletion: ', error);
@@ -448,7 +460,9 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => {
-        this.alertService.showSuccessMessage(`Successfully deleted agents!`);
+        this.alertService.showSuccessMessage(
+          unassign ? 'Successfully unassigned agents!' : 'Successfully deleted agents!'
+        );
         this.dataSource.reload();
       });
   }
@@ -489,7 +503,12 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
       return;
     }
 
-    const request$ = this.gs.update(SERV.AGENT_ASSIGN, agent.id, {
+    if (!agent.assignmentId) {
+      this.alertService.showErrorMessage('Failed to update benchmark!');
+      return;
+    }
+
+    const request$ = this.gs.update(SERV.AGENT_ASSIGN, agent.assignmentId, {
       benchmark: benchmark
     });
     request$
