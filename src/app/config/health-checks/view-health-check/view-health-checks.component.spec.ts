@@ -106,7 +106,7 @@ describe('ViewHealthChecksComponent', () => {
     const detailFields = fixture.debugElement.queryAll(By.directive(StubInputTextComponent));
 
     expect(page.title).toBe('Health Check 27');
-    expect(detailFields.map((field) => (field.componentInstance as StubInputTextComponent).title)).toEqual([
+    expect(detailFields.map((field) => (field.componentInstance as StubInputTextComponent).title)).toStrictEqual([
       'Created',
       'Status'
     ]);

@@ -2,15 +2,17 @@ import { zSupertaskResponse } from '@generated/api/zod';
 import { Subject, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { JPretask } from '@models/pretask.model';
 import { ResponseWrapper } from '@models/response.model';
 
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { CrackerBinaryTypesService } from '@services/crackers/cracker-binary-types.service';
-import { SERV } from '@services/main.config';
+import { RelationshipType, SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { SupertasksRoleService } from '@services/roles/tasks/supertasks-role.service';
 import { AlertService } from '@services/shared/alert.service';
@@ -141,5 +143,46 @@ describe('EditSupertasksComponent', () => {
     expect(component.isUpdatingSupertask).toBe(false);
     expect(component.editName).toBe('BF set');
     expect(component.viewForm.get('supertaskName')?.value).toBe('Renamed');
+  });
+
+  it('posts the selected pretask relationships with the current supertask ID', () => {
+    const api = TestBed.inject(GlobalService);
+    const post = vi.mocked(api.postRelationships).mockReturnValue(of({}));
+    const feedback = TestBed.inject(AlertService);
+    const pretask = { id: 17 } as JPretask;
+
+    component.onPretaskAdd([pretask]);
+
+    expect(post).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 5, RelationshipType.PRETASKS, {
+      data: [{ id: 17, type: RelationshipType.PRETASKS }]
+    });
+    expect(feedback.showSuccessMessage).toHaveBeenCalledExactlyOnceWith('1 pretask(s) added to Supertask');
+  });
+
+  it('shows an error and stops the spinner when saving fails', () => {
+    const api = TestBed.inject(GlobalService);
+    vi.mocked(api.update).mockReturnValue(throwError(() => new Error('Rejected')));
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+    component.viewForm.get('supertaskName')?.setValue('Rejected name');
+
+    component.onUpdate();
+
+    expect(component.isUpdatingSupertask).toBe(false);
+    expect(component.editName).toBe('BF set');
+    expect(TestBed.inject(AlertService).showErrorMessage).toHaveBeenCalledExactlyOnceWith('Error updating Supertask');
+  });
+
+  it.each([
+    [403, '/forbidden'],
+    [404, '/not-found']
+  ])('redirects to the appropriate page for status %s', async (status, target) => {
+    const api = TestBed.inject(GlobalService);
+    vi.mocked(api.get).mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+    const navigateByUrl = vi.mocked(TestBed.inject(Router).navigateByUrl).mockResolvedValue(true);
+    const fresh = TestBed.createComponent(EditSupertasksComponent);
+
+    await fresh.componentInstance.ngOnInit();
+
+    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith(target);
   });
 });

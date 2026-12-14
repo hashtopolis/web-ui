@@ -7,6 +7,13 @@ import { RuntimeThemeOption, ThemeCatalogService } from '@services/shared/theme-
 
 const BUILT_IN_THEMES: RuntimeThemeOption[] = [
   {
+    value: 'system',
+    description: 'System',
+    icon: 'brightness_6',
+    source: 'builtin',
+    isDark: false
+  },
+  {
     value: 'light',
     description: 'Light Mode',
     icon: 'light_mode',

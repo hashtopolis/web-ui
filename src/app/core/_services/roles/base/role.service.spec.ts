@@ -54,4 +54,10 @@ describe('RoleService', () => {
     expect(emptyRoleResult).toBe(false);
     expect(permissionService.hasPermissionSync).not.toHaveBeenCalled();
   });
+
+  it('normalizes the concrete service class name for permission messages', () => {
+    const { service } = createService({});
+
+    expect(service.scopeName).toBe('Test');
+  });
 });

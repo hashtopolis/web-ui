@@ -1,8 +1,9 @@
+import { of } from 'rxjs';
+
 import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
 
 import { FileType } from '@models/file.model';
 import { FilesRouteKind } from '@models/routes.schema';

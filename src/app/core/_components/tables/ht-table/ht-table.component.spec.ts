@@ -1,11 +1,21 @@
+import { Subject, of } from 'rxjs';
 import type { Mock } from 'vitest';
 
+import { FocusMonitor } from '@angular/cdk/a11y';
+import { Clipboard } from '@angular/cdk/clipboard';
 import { SelectionModel } from '@angular/cdk/collections';
+import { TestBed } from '@angular/core/testing';
+import { FormControl, FormGroup } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
 
 import { BaseModel } from '@models/base.model';
 
+import { AlertService } from '@services/shared/alert.service';
+import { UiSettingsService } from '@services/shared/ui-settings.service';
+
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
+import { COL_ROW_ACTION, COL_SELECT } from '@components/tables/ht-table/ht-table.models';
 
 import { BaseDataSource } from '@datasources/base.datasource';
 
@@ -35,6 +45,455 @@ function makeComponent() {
 }
 
 describe('HTTableComponent', () => {
+  it('clears selection and cursors before emitting a backend filter', () => {
+    const { component } = makeComponent();
+    const clearSelection = vi.fn().mockName('clearSelection');
+    const emit = vi.fn().mockName('backendSqlFilter.emit');
+    component.dataSource.clearSelection = clearSelection;
+    component.dataSource.pageAfter = 10;
+    component.dataSource.pageBefore = 20;
+    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('worker') });
+    component.filterMode = 'backend';
+    component.backendSqlFilter = { emit } as never;
+
+    component.emitFilterValue();
+
+    expect(clearSelection).toHaveBeenCalledOnce();
+    expect(component.dataSource.pageAfter).toBeNull();
+    expect(component.dataSource.pageBefore).toBeNull();
+    expect(emit).toHaveBeenCalledExactlyOnceWith('worker');
+  });
+
+  it('updates sorting and reloads the backend', () => {
+    const { component } = makeComponent();
+    const reload = vi.fn().mockName('reload');
+    const updateTableSettings = vi.fn().mockName('updateTableSettings');
+    component.dataSource.sort = { _direction: 'desc' } as never;
+    component.dataSource.reload = reload;
+    component['uiSettings'] = { updateTableSettings } as never;
+    component.filterMode = 'backend';
+    component.isDetailPage = false;
+    const column = { id: 2, dataKey: 'name', isSortable: true };
+
+    component.onColumnHeaderClick(column);
+
+    const sorting = { id: 2, dataKey: 'name', isSortable: true, direction: 'desc' };
+    expect(component.dataSource.sortingColumn).toStrictEqual(sorting);
+    expect(updateTableSettings).toHaveBeenCalledExactlyOnceWith(component.name, { order: sorting });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('resets cursor pagination when the page size changes', () => {
+    const { component } = makeComponent();
+    const setPaginationConfig = vi.fn().mockName('setPaginationConfig');
+    const reload = vi.fn().mockName('reload');
+    component.dataSource.pageAfter = 10;
+    component.dataSource.pageBefore = null;
+    component.dataSource.index = 2;
+    component.dataSource.pageSize = 25;
+    component.dataSource.totalItems = 100;
+    component.dataSource.setPaginationConfig = setPaginationConfig;
+    component.dataSource.reload = reload;
+    component.isDetailPage = true;
+
+    component.onPageChange({ pageIndex: 2, previousPageIndex: 2, pageSize: 50, length: 100 });
+
+    expect(setPaginationConfig).toHaveBeenCalledExactlyOnceWith(50, 100, null, null, 0);
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('only toggles rows when selection is enabled', () => {
+    const { component } = makeComponent();
+    const toggleRow = vi.fn().mockName('toggleRow');
+    component.dataSource.toggleRow = toggleRow;
+    const row = { id: 1, type: 'task', name: 'Task' };
+    component.isSelectable = false;
+    component.toggleSelect(row);
+    expect(toggleRow).not.toHaveBeenCalled();
+    component.isSelectable = true;
+    component.toggleSelect(row);
+    expect(toggleRow).toHaveBeenCalledExactlyOnceWith(row);
+  });
+
+  it('restores saved table settings and initializes filter columns', () => {
+    const { component } = makeComponent();
+    const getTableSettings = vi.fn().mockName('getTableSettings').mockReturnValue([2, 1]);
+    const getTableConfig = vi
+      .fn()
+      .mockName('getTableConfig')
+      .mockReturnValue({ page: 50, start: 5, before: 9, index: 2 });
+    component['uiSettings'] = { getTableSettings, getTableConfig } as never;
+    component['leadingStickyIds'] = new Set();
+    component.tableColumns = [
+      { id: 1, dataKey: 'id', isSearchable: true },
+      { id: 2, dataKey: 'name', isSearchable: true }
+    ];
+    component.selectedFilterColumnChanged = { emit: vi.fn().mockName('emit') } as never;
+    component.filterMode = 'backend';
+    component.stickyLeadingColumns = 2;
+    component.ngOnInit();
+    expect(component.displayedColumns).toStrictEqual(['2', '1']);
+    expect([
+      component.defaultPageSize,
+      component.defaultStartPage,
+      component.defaultBeforePage,
+      component.defaultIndex
+    ]).toStrictEqual([50, 5, 9, 2]);
+    expect(component.selectedFilterColumn).toBe(component.tableColumns[1]);
+    expect(component.selectedFilterColumnChanged.emit).toHaveBeenCalledExactlyOnceWith(component.tableColumns[1]);
+  });
+
+  it('reloads using stored pagination, clears search, and refreshes the bulk menu', () => {
+    const { component } = makeComponent();
+    component.dataSource.reset = vi.fn().mockName('reset');
+    component.dataSource.forceReload = vi.fn().mockName('forceReload');
+    component['uiSettings'] = {
+      getTableConfig: vi.fn().mockName('getTableConfig').mockReturnValue({ page: 50, start: 5, before: 9, index: 2 })
+    } as never;
+    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+    const bulkReload = vi.fn().mockName('bulkMenu.reload');
+    component.bulkMenu = { reload: bulkReload } as never;
+    component.reload();
+    expect(component.dataSource.reset).toHaveBeenCalledExactlyOnceWith(false);
+    expect([
+      component.dataSource.pageSize,
+      component.dataSource.pageAfter,
+      component.dataSource.pageBefore,
+      component.dataSource.index
+    ]).toStrictEqual([50, 5, 9, 2]);
+    expect(component.dataSource.forceReload).toHaveBeenCalledOnce();
+    expect(bulkReload).toHaveBeenCalledOnce();
+    expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+  });
+
+  describe('Angular table lifecycle', () => {
+    it('restores pagination, sorting and search, then resets cursors when sorting changes', () => {
+      const sortChanges = new Subject<void>();
+      const sort = { sort: vi.fn().mockName('sort'), sortChange: sortChanges.asObservable() };
+      const settings = {
+        getTableConfig: vi
+          .fn()
+          .mockName('getTableConfig')
+          .mockReturnValue({ order: { id: 2, dataKey: 'name', direction: 'asc' }, search: 'alice' }),
+        updateTableSettings: vi.fn().mockName('updateTableSettings')
+      };
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: MatDialog, useValue: {} },
+          { provide: Clipboard, useValue: {} },
+          { provide: FocusMonitor, useValue: {} },
+          { provide: AlertService, useValue: {} },
+          { provide: UiSettingsService, useValue: settings }
+        ]
+      });
+      TestBed.overrideComponent(HTTableComponent, { set: { template: '' } });
+      const fixture = TestBed.createComponent(HTTableComponent<TestModel>);
+      const component = fixture.componentInstance;
+      const setPaginationConfig = vi.fn().mockName('setPaginationConfig');
+      component.dataSource = { setPaginationConfig, totalItems: 100 } as never;
+      component.matSort = sort as never;
+      component.matPaginator = {} as never;
+      component.isPageable = true;
+      component.defaultPageSize = 25;
+      component.defaultStartPage = 10;
+      component.defaultBeforePage = 20;
+      component.defaultIndex = 2;
+      component.ngAfterViewInit();
+      expect(component.dataSource.filter).toBe('alice');
+      expect(component.dataSource.pageAfter).toBe(10);
+      expect(component.dataSource.pageBefore).toBe(20);
+      expect(sort.sort).toHaveBeenCalledExactlyOnceWith({ id: '2', start: 'asc', disableClear: false });
+      sortChanges.next();
+      expect(setPaginationConfig).toHaveBeenCalledExactlyOnceWith(25, 100, null, null, 0);
+      expect(settings.updateTableSettings).toHaveBeenCalledExactlyOnceWith(component.name, {
+        start: undefined,
+        before: undefined,
+        page: 25,
+        index: 2
+      });
+      fixture.destroy();
+      sortChanges.next();
+      expect(setPaginationConfig).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('forwards row, editable, and checkbox events to their outputs', () => {
+    const { component } = makeComponent();
+    const row = { id: 2, type: 'task', name: 'Task' };
+    const event = { data: row, menuItem: { label: 'Edit', action: 'edit' } };
+    const editable = { data: row, action: 'edit', value: 'yes' };
+    const rowEmit = vi.fn().mockName('rowAction.emit');
+    const inputEmit = vi.fn().mockName('editableSaved.emit');
+    const checkboxEmit = vi.fn().mockName('editableCheckbox.emit');
+    const linkEmit = vi.fn().mockName('linkClicked.emit');
+    component.rowActionClicked = { emit: rowEmit } as never;
+    component.editableSaved = { emit: inputEmit } as never;
+    component.editableCheckbox = { emit: checkboxEmit } as never;
+    component.linkClicked = { emit: linkEmit } as never;
+    component.rowAction(event);
+    component.editableInputSaved(editable);
+    component.editableCheckboxSaved(editable);
+    component.onLinkClicked();
+    expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
+    expect(inputEmit).toHaveBeenCalledExactlyOnceWith(editable);
+    expect(checkboxEmit).toHaveBeenCalledExactlyOnceWith(editable);
+    expect(linkEmit).toHaveBeenCalledOnce();
+  });
+
+  it('delegates selection state and bulk selection to the data source', () => {
+    const { component } = makeComponent();
+    component.dataSource.isAllSelected = vi.fn().mockName('isAllSelected').mockReturnValue(true);
+    component.dataSource.hasSelected = vi.fn().mockName('hasSelected').mockReturnValue(true);
+    component.dataSource.indeterminate = vi.fn().mockName('indeterminate').mockReturnValue(false);
+    component.dataSource.toggleAll = vi.fn().mockName('toggleAll');
+    expect(component.isAllSelected()).toBe(true);
+    expect(component.hasSelected()).toBe(true);
+    expect(component.indeterminate()).toBe(false);
+    component.toggleAll();
+    expect(component.dataSource.toggleAll).toHaveBeenCalledOnce();
+  });
+
+  it('uses the task color before a row color, and tolerates missing colors', () => {
+    const { component } = makeComponent();
+    const row = { id: 1, type: 'task', name: 'row', color: '#123456', tasks: [{ color: 'abcdef' }] };
+    expect(component.colorBarStyle(row)).toStrictEqual({ 'box-shadow': 'inset 8px 0 0 #abcdef' });
+    const withoutTasks = { ...row, tasks: [] };
+    expect(component.colorBarStyle(withoutTasks)).toStrictEqual({ 'box-shadow': 'inset 8px 0 0 #123456' });
+    expect(component.colorBarStyle({ id: 2, type: 'task', name: 'empty' })).toStrictEqual({});
+  });
+
+  it('synchronizes the table and scrollbar and exposes scroll commands', () => {
+    const { component } = makeComponent();
+    const table = document.createElement('div');
+    const bar = document.createElement('div');
+    const scrollTo = vi.fn().mockName('scrollTo');
+    table.scrollTo = scrollTo;
+    Object.defineProperty(table, 'scrollWidth', { value: 500 });
+    Object.defineProperty(table, 'clientWidth', { value: 100 });
+    component.tableScroll = { nativeElement: table } as never;
+    component.tableXScroll = { nativeElement: bar } as never;
+    component['cd'] = { markForCheck: vi.fn().mockName('markForCheck') } as never;
+    component.atScrollStart = true;
+    component.atScrollEnd = false;
+    table.scrollLeft = 30;
+    component.onTableScroll();
+    expect(bar.scrollLeft).toBe(30);
+    expect(component.atScrollStart).toBe(false);
+    bar.scrollLeft = 40;
+    component.onXScroll();
+    expect(table.scrollLeft).toBe(40);
+    component.scrollToStart();
+    component.scrollToEnd();
+    expect(scrollTo).toHaveBeenNthCalledWith(1, { left: 0, behavior: 'smooth' });
+    expect(scrollTo).toHaveBeenNthCalledWith(2, { left: 500, behavior: 'smooth' });
+  });
+
+  it('emits checkbox and temperature actions', () => {
+    const { component } = makeComponent();
+    const emit = vi.fn().mockName('checkboxChanged.emit');
+    const temperature = vi.fn().mockName('temperatureInformationClicked.emit');
+    component.checkboxChanged = { emit } as never;
+    component.temperatureInformationClicked = { emit: temperature } as never;
+    const row = { id: 2, type: 'task', name: 'Task' };
+    component.toggleAttack({ checked: true } as never, row, 'cmd' as never);
+    component.temperatureInformationEmit();
+    expect(emit).toHaveBeenCalledExactlyOnceWith({ row, columnType: 'cmd', checked: true });
+    expect(temperature).toHaveBeenCalledOnce();
+  });
+
+  it('sorts locally on detail pages without saving settings or reloading', () => {
+    const { component } = makeComponent();
+    const applyClientFilter = vi.fn().mockName('applyClientFilter');
+    const reload = vi.fn().mockName('reload');
+    const updateTableSettings = vi.fn().mockName('updateTableSettings');
+    component.dataSource.sort = { _direction: 'asc' } as never;
+    component.dataSource.applyClientFilter = applyClientFilter;
+    component.dataSource.reload = reload;
+    component['uiSettings'] = { updateTableSettings } as never;
+    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+    component.selectedFilterColumn = { id: 1, dataKey: 'name' };
+    component.isDetailPage = true;
+    component.filterMode = 'client';
+    component.onColumnHeaderClick({ id: 2, dataKey: 'name', parent: 'user', isSortable: true });
+    expect(component.dataSource.sortingColumn).toMatchObject({
+      id: 2,
+      dataKey: 'name',
+      parent: 'user',
+      direction: 'asc'
+    });
+    expect(applyClientFilter).toHaveBeenCalledExactlyOnceWith('alice', component.selectedFilterColumn);
+    expect(reload).not.toHaveBeenCalled();
+    expect(updateTableSettings).not.toHaveBeenCalled();
+  });
+
+  describe('column settings and filtering', () => {
+    it('keeps only available columns in saved order and freezes the first visible data column', () => {
+      const { component } = makeComponent();
+      component.tableColumns = [{ id: 1 }, { id: 2 }, { id: 3 }];
+      component['leadingStickyIds'] = new Set();
+      component.isSelectable = true;
+      component.stickyLeadingColumns = 1;
+      component.contextMenuService = { getHasContextMenu: () => true } as never;
+
+      component.setDisplayedColumns([3, 99, 1]);
+
+      expect(component.displayedColumns).toStrictEqual([COL_SELECT + '', '3', '1', COL_ROW_ACTION + '']);
+      expect(component.isLeadingSticky(component.tableColumns[2])).toBe(true);
+      expect(component.isLeadingSticky(component.tableColumns[0])).toBe(false);
+      expect(component.stickyTrailingEnabled).toBe(true);
+      component.setDisplayedColumns([2]);
+      expect(component.isLeadingSticky(component.tableColumns[2])).toBe(false);
+      expect(component.isLeadingSticky(component.tableColumns[1])).toBe(true);
+    });
+
+    it('persists selected columns after confirmation, but leaves settings unchanged on cancellation', () => {
+      const { component } = makeComponent();
+      component.tableColumns = [{ id: 1 }, { id: 2 }];
+      component.columnLabels = { 1: 'Name', 2: 'Status', 3: 'Unavailable' };
+      component.displayedColumns = ['1'];
+      component['leadingStickyIds'] = new Set();
+      component.stickyLeadingColumns = 1;
+      const updateTableSettings = vi.fn().mockName('updateTableSettings');
+      const detectChanges = vi.fn().mockName('detectChanges');
+      const open = vi
+        .fn()
+        .mockName('dialog.open')
+        .mockReturnValueOnce({ afterClosed: () => of(undefined) })
+        .mockReturnValueOnce({ afterClosed: () => of(['2', '1']) });
+      component.dialog = { open } as never;
+      component['uiSettings'] = { updateTableSettings } as never;
+      component['cd'] = { detectChanges } as never;
+
+      component.openColumnSelectionDialog();
+      expect(updateTableSettings).not.toHaveBeenCalled();
+      expect(open).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          data: {
+            availableColumns: { 1: 'Name', 2: 'Status' },
+            selectedColumns: ['1']
+          }
+        })
+      );
+      component.openColumnSelectionDialog();
+      expect(component.displayedColumns).toStrictEqual(['2', '1']);
+      expect(updateTableSettings).toHaveBeenCalledExactlyOnceWith(component.name, { columns: [2, 1] });
+      expect(detectChanges).toHaveBeenCalledOnce();
+    });
+
+    it('chooses searchable columns and reapplies a client filter when the column changes', () => {
+      const { component } = makeComponent();
+      const columns = [
+        { id: 1, dataKey: 'id', isSearchable: true },
+        { id: 2, dataKey: 'name', isSearchable: true },
+        { id: 3, dataKey: 'secret' }
+      ];
+      const emit = vi.fn().mockName('selectedFilterColumnChanged.emit');
+      const applyClientFilter = vi.fn().mockName('applyClientFilter');
+      component.tableColumns = columns;
+      component.selectedFilterColumnChanged = { emit } as never;
+      component.dataSource.applyClientFilter = applyClientFilter;
+      component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+      component.filterMode = 'client';
+      component.initFilterableColumns();
+      component.onFilterColumnChange();
+      expect(component.filterableColumns).toStrictEqual(columns.slice(0, 2));
+      expect(emit).toHaveBeenCalledExactlyOnceWith(columns[1]);
+      expect(applyClientFilter).toHaveBeenCalledExactlyOnceWith('alice', columns[1]);
+      component.tableColumns = [columns[0], columns[2]];
+      component.initFilterableColumns();
+      expect(component.selectedFilterColumn).toBe(columns[0]);
+    });
+
+    it('applies and clears client filters without emitting backend requests', () => {
+      const { component } = makeComponent();
+      const applyClientFilter = vi.fn().mockName('applyClientFilter');
+      const emit = vi.fn().mockName('backendSqlFilter.emit');
+      component.dataSource.clearSelection = vi.fn().mockName('clearSelection');
+      component.dataSource.applyClientFilter = applyClientFilter;
+      component.backendSqlFilter = { emit } as never;
+      component['cd'] = { markForCheck: vi.fn().mockName('markForCheck') } as never;
+      component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+      component.selectedFilterColumn = { id: 1, dataKey: 'name' };
+      component.filterMode = 'client';
+      component.emitFilterValue();
+      component.clearSearchBox();
+      expect(applyClientFilter).toHaveBeenNthCalledWith(1, 'alice', component.selectedFilterColumn);
+      expect(applyClientFilter).toHaveBeenNthCalledWith(2, '', null);
+      expect(emit).not.toHaveBeenCalled();
+      expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+    });
+
+    it.each([
+      ['not valid integer', 'Only numeric values allowed'],
+      ['not valid', 'Invalid filter value'],
+      ['Server unavailable', 'Server unavailable']
+    ])('shows and clears filter error %s', (error, expected) => {
+      const { component } = makeComponent();
+      component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('bad') });
+      const markForCheck = vi.fn().mockName('markForCheck');
+      component['cd'] = { markForCheck } as never;
+      component.setFilterError(error);
+      expect(component.filterError).toBe(expected);
+      expect(component.filterQueryFormGroup.controls.textFilter.errors).toStrictEqual({ filterError: expected });
+      expect(component.filterQueryFormGroup.controls.textFilter.touched).toBe(true);
+      component.clearFilterError();
+      expect(component.filterError).toBeNull();
+      expect(component.filterQueryFormGroup.controls.textFilter.errors).toBeNull();
+      expect(markForCheck).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('pagination and selection', () => {
+    it.each([
+      [3, 10, null, 3],
+      [1, null, 20, 1],
+      [0, null, null, 0]
+    ])('sets cursor for page %i', (pageIndex, after, before, expectedIndex) => {
+      const { component } = makeComponent();
+      component.dataSource.pageAfter = 10;
+      component.dataSource.pageBefore = 20;
+      component.dataSource.index = 2;
+      component.dataSource.pageSize = 25;
+      component.dataSource.totalItems = 100;
+      component.dataSource.setPaginationConfig = vi.fn().mockName('setPaginationConfig');
+      component.dataSource.reload = vi.fn().mockName('reload');
+      const updateTableSettings = vi.fn().mockName('updateTableSettings');
+      component['uiSettings'] = { updateTableSettings } as never;
+      component.isDetailPage = false;
+      component.onPageChange({ pageIndex, previousPageIndex: 2, pageSize: 25, length: 100 });
+      expect(component.dataSource.setPaginationConfig).toHaveBeenCalledExactlyOnceWith(
+        25,
+        100,
+        after,
+        before,
+        expectedIndex
+      );
+      expect(updateTableSettings).toHaveBeenCalledExactlyOnceWith(component.name, {
+        start: after ?? undefined,
+        before: before ?? undefined,
+        page: 25,
+        index: expectedIndex
+      });
+      expect(component.dataSource.reload).toHaveBeenCalledOnce();
+    });
+
+    it('uses explicit file selection when present and otherwise asks the data source', () => {
+      const { component } = makeComponent();
+      const row = { id: 2, type: 'task', name: 'Selected' };
+      const isSelected = vi.fn().mockName('isSelected').mockReturnValue(false);
+      component.dataSource.isSelected = isSelected;
+      component.isCmdFiles = [2];
+      expect(component.isSelected(row)).toBe(true);
+      expect(isSelected).not.toHaveBeenCalled();
+      component.isCmdFiles = [];
+      expect(component.isSelected(row)).toBe(false);
+      expect(isSelected).toHaveBeenCalledExactlyOnceWith(row);
+      component.isCmdPreproFiles = [2];
+      expect(component.isPreproSelected(row)).toBe(true);
+    });
+  });
+
   describe('bulkAction', () => {
     it('should emit bulkActionClicked with selected rows as data', () => {
       const { component, mockSelection } = makeComponent();

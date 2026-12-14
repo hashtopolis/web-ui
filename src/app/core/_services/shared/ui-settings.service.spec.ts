@@ -94,6 +94,15 @@ describe('UiSettingsService', () => {
 
       expect(themeService.theme).toBe(BuiltInTheme.DARK);
     });
+
+    it('uses the system preference when no theme is stored', () => {
+      const stored = cloneDefault();
+      delete (stored as Partial<UIConfig>).theme;
+      const service = setup(stored);
+
+      expect(service.theme()).toBe(BuiltInTheme.SYSTEM);
+      expect(themeService.theme).toBe(BuiltInTheme.SYSTEM);
+    });
   });
 
   describe('updateSettings', () => {
@@ -196,5 +205,18 @@ describe('UiSettingsService', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
 
     expect(service.getSetting('refreshInterval')).toBe(42);
+  });
+
+  it('re-applies the theme from another browser tab only when it changed', () => {
+    setup();
+    themeService.theme = 'untouched';
+
+    storage.write({ ...cloneDefault(), refreshInterval: 42 });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe('untouched');
+
+    storage.write({ ...cloneDefault(), theme: BuiltInTheme.DARK });
+    window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+    expect(themeService.theme).toBe(BuiltInTheme.DARK);
   });
 });

@@ -1,7 +1,8 @@
 // echarts-config.ts
 import { HeatmapChart, LineChart } from 'echarts/charts';
 import {
-  CalendarComponent, DataZoomComponent,
+  CalendarComponent,
+  DataZoomComponent,
   GridComponent,
   LegendComponent,
   MarkLineComponent,

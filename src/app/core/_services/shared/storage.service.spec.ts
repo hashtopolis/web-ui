@@ -1,13 +1,15 @@
-import { of } from 'rxjs';
+import { zGetGlobalConfigHelperApiResponse } from '@generated/api/zod';
+import { of, throwError } from 'rxjs';
 
 import { TestBed } from '@angular/core/testing';
 
 import { UiSettings, uisSettingsSchema } from '@models/config-ui.schema';
 
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { UIConfigService } from '@services/shared/storage.service';
 
-import { mockResponse } from '@src/app/testing/mock-response';
+import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
 
 /** Helper to create a minimal valid UiSettings object for tests. */
 function makeUiSettings(overrides: Partial<UiSettings> = {}): UiSettings {
@@ -147,5 +149,28 @@ describe('UIConfigService', () => {
 
       expect(storeDefaultSpy).not.toHaveBeenCalled();
     });
+  });
+
+  it('persists parsed defaults when a tracked server config changes', () => {
+    const config = { id: 21, type: 'config', attributes: { configSectionId: 1, item: 'chunktime', value: '921' } };
+    const helper = vi.mocked(TestBed.inject(GlobalService).ghelper);
+    helper.mockReturnValue(of(mockValidResponse(zGetGlobalConfigHelperApiResponse, { data: [config] })));
+
+    service.onUpdatingCheck('chunktime');
+
+    expect(helper).toHaveBeenCalledExactlyOnceWith(SERV.HELPER, 'getGlobalConfig');
+    expect(service.getUISettings()?.chunktime).toBe(921);
+    expect(service.getUISettings()?._expiresin).toBe(service.cexprity);
+  });
+
+  it('preserves stored settings when the defaults request fails', () => {
+    localStorage.setItem('uis', makeUiSettings({ chunktime: 625 }), uisSettingsSchema);
+    vi.mocked(TestBed.inject(GlobalService).ghelper).mockReturnValue(throwError(() => new Error('Unavailable')));
+    const error = vi.spyOn(console, 'error').mockReturnValue(undefined);
+
+    service.storeDefault();
+
+    expect(service.getUISettings()?.chunktime).toBe(625);
+    expect(error).toHaveBeenCalledExactlyOnceWith('Failed to fetch UI config defaults:', expect.any(Error));
   });
 });

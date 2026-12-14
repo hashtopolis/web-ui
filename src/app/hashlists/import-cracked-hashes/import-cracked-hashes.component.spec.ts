@@ -8,12 +8,12 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ActivatedRoute } from '@angular/router';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { ResponseWrapper } from '@models/response.model';
 
 import { UploadTUSService } from '@services/files/files_tus.service';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
@@ -24,6 +24,7 @@ import { ButtonsModule } from '@src/app/shared/buttons/buttons.module';
 import { ComponentsModule } from '@src/app/shared/components.module';
 import { InputModule } from '@src/app/shared/input/input.module';
 import { mockResponse } from '@src/app/testing/mock-response';
+import { wait } from '@src/app/testing/wait';
 
 const mockServerImportFiles: ResponseWrapper = mockResponse({
   data: [],
@@ -481,5 +482,55 @@ describe('ImportCrackedHashesComponent', () => {
     it('should have uploadProgress as 0', () => {
       expect(component.uploadProgress).toBe(0);
     });
+  });
+
+  it('imports cracked hashes from a URL and returns to the list', () => {
+    gsSpy.chelper.mockReturnValue(
+      of(
+        mockResponse({
+          meta: { totalLines: 5, newCracked: 2, alreadyCracked: 1, invalid: 1, notFound: 1 }
+        })
+      )
+    );
+    component.form.patchValue({
+      sourceType: HashSource.URL,
+      sourceData: 'https://example.test/fixture.txt',
+      fieldSeparator: ':'
+    });
+
+    component.onSubmit();
+
+    expect(gsSpy.chelper.mock.lastCall?.slice(0, 3)).toStrictEqual([
+      SERV.HELPER,
+      'importCrackedHashes',
+      {
+        sourceType: HashSource.URL,
+        sourceData: 'https://example.test/fixture.txt',
+        hashlistId: 42,
+        separator: ':',
+        overwrite: 0
+      }
+    ]);
+    expect(alertSpy.showSuccessMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('5 total lines, 2 new')
+    );
+    expect(routerSpy.navigate).toHaveBeenCalledExactlyOnceWith(['/hashlists/hashlist']);
+    expect(component.isCreatingLoading).toBe(false);
+  });
+
+  it('reports a failed upload without submitting an import', async () => {
+    const file = new File(['sample:value'], 'unlisted.txt');
+    const files: FileList = Object.assign([file], { item: (index: number) => (index === 0 ? file : null) });
+    uploadSpy.uploadFile.mockReturnValue(throwError(() => new Error('Upload rejected')));
+    component.form.patchValue({ sourceType: HashSource.UPLOAD, fieldSeparator: ':' });
+    component.onFilesSelected(files);
+
+    component.onSubmit();
+    await wait();
+
+    expect(uploadSpy.uploadFile).toHaveBeenCalledExactlyOnceWith(file, 'unlisted.txt', SERV.HASHLISTS);
+    expect(alertSpy.showErrorMessage).toHaveBeenCalledExactlyOnceWith('Failed to upload file.');
+    expect(component.isCreatingLoading).toBe(false);
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
   });
 });

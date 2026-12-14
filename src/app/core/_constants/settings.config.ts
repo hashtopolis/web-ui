@@ -21,6 +21,7 @@ export const Layout = {
 export type Layout = (typeof Layout)[keyof typeof Layout];
 
 export const BuiltInTheme = {
+  SYSTEM: 'system',
   LIGHT: 'light',
   DARK: 'dark'
 } as const;
@@ -97,6 +98,7 @@ export const layouts: Setting[] = [
 ];
 
 export const themes: Setting[] = [
+  { value: BuiltInTheme.SYSTEM, description: 'System' },
   { value: BuiltInTheme.LIGHT, description: 'Light Mode' },
   { value: BuiltInTheme.DARK, description: 'Dark Mode' }
 ];

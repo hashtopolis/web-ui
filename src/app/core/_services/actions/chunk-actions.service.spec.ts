@@ -1,5 +1,5 @@
 import { ChunkState } from '@constants/chunks.config';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { TestBed } from '@angular/core/testing';
@@ -48,5 +48,18 @@ describe('ChunkActionsService', () => {
 
       expect(gsSpy.chelper).toHaveBeenCalledExactlyOnceWith(SERV.HELPER, 'resetChunk', { chunkId: 5 });
     });
+  });
+
+  it('reports a rejected reset and completes without a response', async () => {
+    gsSpy.chelper.mockReturnValue(throwError(() => new Error('Unavailable')));
+    vi.spyOn(console, 'error').mockReturnValue(undefined);
+
+    await expect(
+      firstValueFrom(service.resetChunk({ id: 8, state: ChunkState.INIT } as JChunk), {
+        defaultValue: null
+      })
+    ).resolves.toBeNull();
+
+    expect(TestBed.inject(AlertService).showErrorMessage).toHaveBeenCalledExactlyOnceWith('Error during resetting');
   });
 });
