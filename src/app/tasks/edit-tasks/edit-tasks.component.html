@@ -1,7 +1,7 @@
 @if (!isLoading) {
   <app-page [title]="pageTitle">
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
+    <div class="tier-split @container grid grid-cols-12 gap-4">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <form [formGroup]="updateForm" class="flex flex-col gap-3">
             <app-form-row [columns]="2">
@@ -51,7 +51,7 @@
       </div>
 
       <!-- Task Information -->
-      <div class="col-span-12 md:col-span-6">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <div [formGroup]="updateForm" class="flex flex-col gap-3">
             <app-form-row [columns]="2">

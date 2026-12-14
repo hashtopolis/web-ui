@@ -1,7 +1,7 @@
 @if (!isLoading) {
   <app-page [title]="(isSuperhashlist ? 'Superhashlist ' : 'Hashlist ') + (editedHashlist?.name ?? '')">
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
+    <div class="tier-split @container grid grid-cols-12 gap-4">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <form [formGroup]="updateForm" (ngSubmit)="onSubmit()">
             <app-form-row [columns]="2">
@@ -82,7 +82,7 @@
       </div>
 
       <!-- If its cracked or partially cracked then show additional actions -->
-      <div class="col-span-12 md:col-span-6">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <app-page-subtitle subtitle="Actions"></app-page-subtitle>
 

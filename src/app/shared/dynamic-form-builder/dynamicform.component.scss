@@ -13,7 +13,7 @@
   grid-template-columns: 1fr;
   gap: 20px;
 
-  @media (min-width: 768px) {
+  @container (min-width: 900px) {
     &:has(> :nth-child(2)) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: start;
@@ -22,16 +22,20 @@
 }
 
 .custom-form__section {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-sm) 20px;
-  align-items: start;
+  container-type: inline-size;
   background: var(--card);
   border: 1px solid var(--border-faint);
   border-radius: var(--radius-md);
   padding: 18px 20px;
+}
 
-  @media (max-width: 640px) {
+.custom-form__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm) 20px;
+  align-items: start;
+
+  @container (max-width: 480px) {
     grid-template-columns: 1fr;
   }
 

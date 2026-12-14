@@ -1,7 +1,7 @@
 @if (!isLoading) {
   <app-page [title]="'Preconfigured Task ' + pretaskName">
-    <div class="grid grid-cols-12 gap-4">
-      <div class="col-span-12 md:col-span-6">
+    <div class="tier-split @container grid grid-cols-12 gap-4">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <form [formGroup]="updateForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-3">
             <app-form-row [columns]="2">
@@ -57,7 +57,7 @@
         </grid-main>
       </div>
 
-      <div class="col-span-12 md:col-span-6">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <app-page-subtitle subtitle="Files"></app-page-subtitle>
           <app-files-table

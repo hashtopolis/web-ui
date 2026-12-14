@@ -28,7 +28,7 @@
   align-items: stretch;
 }
 
-@media (max-width: 640px) {
+@container (max-width: 480px) {
   :host {
     grid-template-columns: 1fr;
   }

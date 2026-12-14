@@ -46,6 +46,7 @@ export class AgentStatGraphComponent implements OnChanges, OnDestroy {
   @ViewChild('chartContainer', { static: true }) chartContainer: ElementRef;
 
   private chartInstance: EChartsType | null = null;
+  private resizeObserver?: ResizeObserver;
   hasData: boolean = false;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -56,6 +57,7 @@ export class AgentStatGraphComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
     this.chartInstance?.dispose();
   }
 
@@ -67,6 +69,12 @@ export class AgentStatGraphComponent implements OnChanges, OnDestroy {
 
     if (!this.chartInstance) {
       this.chartInstance = init(this.chartContainer.nativeElement);
+
+      // The container's width now follows its card, not the window, so redraw when it changes.
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => this.chartInstance?.resize());
+        this.resizeObserver.observe(this.chartContainer.nativeElement);
+      }
     }
 
     const option = this.buildOption(this.agentStats, this.statType);

@@ -2,8 +2,8 @@
   <app-table>
     <horizontalnav [menuItems]="menuItems"></horizontalnav>
     <!-- Body -->
-    <div class="grid grid-cols-12">
-      <div class="col-span-12 md:col-span-6">
+    <div class="@container grid grid-cols-12">
+      <div class="col-span-12 @5xl:col-span-6">
         <grid-main>
           <app-page-subtitle [subtitle]="'Masks'"></app-page-subtitle>
           <form [formGroup]="createForm" (ngSubmit)="onSubmit()">

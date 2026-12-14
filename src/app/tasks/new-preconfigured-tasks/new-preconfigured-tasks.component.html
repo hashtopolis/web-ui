@@ -8,8 +8,8 @@
         : ''
   "
 >
-  <div class="grid grid-cols-12 gap-4">
-    <div class="col-span-12 md:col-span-6">
+  <div class="tier-split @container grid grid-cols-12 gap-4">
+    <div class="col-span-12 @5xl:col-span-6">
       <grid-main>
         <form [formGroup]="createForm" (ngSubmit)="onSubmit()">
           <app-form-row>
@@ -77,7 +77,7 @@
         </form>
       </grid-main>
     </div>
-    <div class="col-span-12 md:col-span-6">
+    <div class="col-span-12 @5xl:col-span-6">
       <mat-accordion multi>
         <mat-expansion-panel>
           <mat-expansion-panel-header>

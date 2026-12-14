@@ -1,7 +1,8 @@
 <app-page title="Settings">
-  <horizontalnav [menuItems]="menuItems"></horizontalnav>
+  <horizontalnav class="tier-split" [menuItems]="menuItems"></horizontalnav>
   @if (isloaded) {
     <app-dynamic-form
+      class="tier-split"
       [title]="title"
       [showPageWrapper]="false"
       [formMetadata]="formMetadata"
