@@ -327,7 +327,7 @@ describe('NewFilesComponent', () => {
     });
   });
 
-  it('keeps the upload loading until progress reaches 100', () => {
+  it('keeps the upload loading until the upload has completed', () => {
     setup('wordlist-new');
     const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
     const progress = new Subject<number>();
@@ -348,7 +348,10 @@ describe('NewFilesComponent', () => {
     expect(component.isCreatingLoading).toBe(true);
     expect(component.uploadProgress).toBe(42);
     progress.next(100);
+    expect(component.isCreatingLoading).toBe(true);
+    progress.complete();
     expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(100);
   });
 
   it('clears loading and displays the backend upload error', () => {
