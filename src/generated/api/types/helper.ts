@@ -1,6 +1,7 @@
 import type { AccessGroupResourceObject } from './access-group';
 import type { ErrorResponse, Token } from './common';
 import type { ConfigResourceObject } from './config';
+import type { CrackerBinarySingleResponse } from './cracker-binary';
 import type { FileSingleResponse } from './file';
 import type { GlobalPermissionGroupResourceObject } from './global-permission-group';
 import type { HashResourceObject } from './hash';
@@ -190,6 +191,66 @@ export type GetGlobalConfigHelperApiResponse = {
   data: Array<ConfigResourceObject>;
 };
 
+export type GetNotificationActionsHelperApiResponse = {
+  jsonapi: {
+    version: string;
+    ext?: Array<string>;
+  };
+  meta: {
+    /**
+     * All notification actions available on this server, in the order they are defined in.
+     */
+    actions: Array<{
+      /**
+       * Action to create a notification for, to be used as the 'action' attribute of a notification setting.
+       */
+      action: string;
+      /**
+       * Type of the objects the action can be tied to via the 'actionFilter' of a notification setting, 'NONE' for actions which are only available for all objects.
+       */
+      objectType: 'Hashlist' | 'Agent' | 'User' | 'Task' | 'NONE';
+      /**
+       * Legacy permission(s), any of which grants the use of the action.
+       */
+      requiredPermission: Array<string>;
+      /**
+       * Whether the requesting user holds one of the required permissions and is allowed to create a notification for this action.
+       */
+      allowed: boolean;
+    }>;
+  };
+  /**
+   * Always empty: a helper answers with meta only.
+   */
+  data: Array<{
+    [key: string]: unknown;
+  }>;
+};
+
+export type GetNotificationChannelsHelperApiResponse = {
+  jsonapi: {
+    version: string;
+    ext?: Array<string>;
+  };
+  meta: {
+    /**
+     * All notification channels (delivery implementations) available on this server.
+     */
+    channels: Array<{
+      /**
+       * Channel name, to be used as the 'notification' attribute of a notification setting.
+       */
+      name: string;
+    }>;
+  };
+  /**
+   * Always empty: a helper answers with meta only.
+   */
+  data: Array<{
+    [key: string]: unknown;
+  }>;
+};
+
 export type GetUserPermissionHelperApiResponse = {
   jsonapi: {
     version: string;
@@ -306,6 +367,10 @@ export type RecomputeFileChecksumHelperApi = {
 
 export type RecountFileLinesHelperApi = {
   fileId?: number;
+};
+
+export type RescanCrackerBinaryHelperApi = {
+  crackerBinaryId?: number;
 };
 
 export type RescanGlobalFilesHelperApi = {
@@ -1428,6 +1493,82 @@ export type GetGetGlobalConfigResponses = {
 
 export type GetGetGlobalConfigResponse = GetGetGlobalConfigResponses[keyof GetGetGlobalConfigResponses];
 
+export type GetGetNotificationActionsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v2/helper/getNotificationActions';
+};
+
+export type GetGetNotificationActionsErrors = {
+  /**
+   * Invalid request
+   */
+  400: ErrorResponse;
+  /**
+   * Authentication failed
+   */
+  401: ErrorResponse;
+  /**
+   * Permission denied
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+};
+
+export type GetGetNotificationActionsError = GetGetNotificationActionsErrors[keyof GetGetNotificationActionsErrors];
+
+export type GetGetNotificationActionsResponses = {
+  /**
+   * successful operation
+   */
+  200: GetNotificationActionsHelperApiResponse;
+};
+
+export type GetGetNotificationActionsResponse =
+  GetGetNotificationActionsResponses[keyof GetGetNotificationActionsResponses];
+
+export type GetGetNotificationChannelsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: '/api/v2/helper/getNotificationChannels';
+};
+
+export type GetGetNotificationChannelsErrors = {
+  /**
+   * Invalid request
+   */
+  400: ErrorResponse;
+  /**
+   * Authentication failed
+   */
+  401: ErrorResponse;
+  /**
+   * Permission denied
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+};
+
+export type GetGetNotificationChannelsError = GetGetNotificationChannelsErrors[keyof GetGetNotificationChannelsErrors];
+
+export type GetGetNotificationChannelsResponses = {
+  /**
+   * successful operation
+   */
+  200: GetNotificationChannelsHelperApiResponse;
+};
+
+export type GetGetNotificationChannelsResponse =
+  GetGetNotificationChannelsResponses[keyof GetGetNotificationChannelsResponses];
+
 export type GetGetTaskProgressImageData = {
   body?: never;
   path?: never;
@@ -1973,6 +2114,46 @@ export type PostRecountFileLinesResponses = {
 };
 
 export type PostRecountFileLinesResponse = PostRecountFileLinesResponses[keyof PostRecountFileLinesResponses];
+
+export type PostRescanCrackerBinaryData = {
+  /**
+   * crackerBinaryId is the id of the cracker binary which should be scanned again.
+   */
+  body: RescanCrackerBinaryHelperApi;
+  path?: never;
+  query?: never;
+  url: '/api/v2/helper/rescanCrackerBinary';
+};
+
+export type PostRescanCrackerBinaryErrors = {
+  /**
+   * Invalid request
+   */
+  400: ErrorResponse;
+  /**
+   * Authentication failed
+   */
+  401: ErrorResponse;
+  /**
+   * Permission denied
+   */
+  403: ErrorResponse;
+  /**
+   * Not Found
+   */
+  404: ErrorResponse;
+};
+
+export type PostRescanCrackerBinaryError = PostRescanCrackerBinaryErrors[keyof PostRescanCrackerBinaryErrors];
+
+export type PostRescanCrackerBinaryResponses = {
+  /**
+   * successful operation
+   */
+  200: CrackerBinarySingleResponse;
+};
+
+export type PostRescanCrackerBinaryResponse = PostRescanCrackerBinaryResponses[keyof PostRescanCrackerBinaryResponses];
 
 export type PostRescanGlobalFilesData = {
   body: RescanGlobalFilesHelperApi;

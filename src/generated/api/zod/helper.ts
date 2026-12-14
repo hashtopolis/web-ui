@@ -3,6 +3,7 @@ import * as z from 'zod';
 import { zAccessGroupResourceObject } from './access-group';
 import { zToken } from './common';
 import { zConfigResourceObject } from './config';
+import { zCrackerBinarySingleResponse } from './cracker-binary';
 import { zFileSingleResponse } from './file';
 import { zGlobalPermissionGroupResourceObject } from './global-permission-group';
 import { zHashResourceObject } from './hash';
@@ -162,6 +163,39 @@ export const zGetGlobalConfigHelperApiResponse = z.object({
   data: z.array(zConfigResourceObject)
 });
 
+export const zGetNotificationActionsHelperApiResponse = z.object({
+  jsonapi: z.object({
+    version: z.string().default('1.1'),
+    ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
+  }),
+  meta: z.object({
+    actions: z.array(
+      z.object({
+        action: z.string(),
+        objectType: z.enum(['Hashlist', 'Agent', 'User', 'Task', 'NONE']),
+        requiredPermission: z.array(z.string()),
+        allowed: z.boolean()
+      })
+    )
+  }),
+  data: z.array(z.record(z.string(), z.unknown())).max(0)
+});
+
+export const zGetNotificationChannelsHelperApiResponse = z.object({
+  jsonapi: z.object({
+    version: z.string().default('1.1'),
+    ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
+  }),
+  meta: z.object({
+    channels: z.array(
+      z.object({
+        name: z.string()
+      })
+    )
+  }),
+  data: z.array(z.record(z.string(), z.unknown())).max(0)
+});
+
 export const zGetUserPermissionHelperApiResponse = z.object({
   jsonapi: z.object({
     version: z.string().default('1.1'),
@@ -254,6 +288,10 @@ export const zRecomputeFileChecksumHelperApi = z.object({
 
 export const zRecountFileLinesHelperApi = z.object({
   fileId: z.int().optional()
+});
+
+export const zRescanCrackerBinaryHelperApi = z.object({
+  crackerBinaryId: z.int().optional()
 });
 
 export const zRescanGlobalFilesHelperApi = z.record(z.string(), z.unknown());
@@ -635,6 +673,16 @@ export const zGetGetFileQuery = z.object({
  */
 export const zGetGetGlobalConfigResponse = zGetGlobalConfigHelperApiResponse;
 
+/**
+ * successful operation
+ */
+export const zGetGetNotificationActionsResponse = zGetNotificationActionsHelperApiResponse;
+
+/**
+ * successful operation
+ */
+export const zGetGetNotificationChannelsResponse = zGetNotificationChannelsHelperApiResponse;
+
 export const zGetGetTaskProgressImageQuery = z.object({
   supertask: z
     .int()
@@ -753,6 +801,16 @@ export const zPostRecountFileLinesBody = zRecountFileLinesHelperApi;
  * successful operation
  */
 export const zPostRecountFileLinesResponse = zFileSingleResponse;
+
+/**
+ * crackerBinaryId is the id of the cracker binary which should be scanned again.
+ */
+export const zPostRescanCrackerBinaryBody = zRescanCrackerBinaryHelperApi;
+
+/**
+ * successful operation
+ */
+export const zPostRescanCrackerBinaryResponse = zCrackerBinarySingleResponse;
 
 export const zPostRescanGlobalFilesBody = zRescanGlobalFilesHelperApi;
 

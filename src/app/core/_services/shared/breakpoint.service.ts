@@ -1,6 +1,7 @@
+import { Observable, map } from 'rxjs';
+
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
 
 /**
  * Service for detecting the current screen breakpoint using Angular's CDK BreakpointObserver.
@@ -17,18 +18,17 @@ import { Observable, map } from 'rxjs';
  * }
  */
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class BreakpointService {
-
-  constructor(private breakpointObserver: BreakpointObserver) { }
+  constructor(private breakpointObserver: BreakpointObserver) {}
 
   /**
    * Observes the XSmall breakpoint.
    * @returns An Observable that emits a boolean value indicating whether the XSmall breakpoint is active.
    */
   isXSmall(): Observable<boolean> {
-    return this.is(Breakpoints.XSmall)
+    return this.is(Breakpoints.XSmall);
   }
 
   /**
@@ -36,7 +36,7 @@ export class BreakpointService {
    * @returns An Observable that emits a boolean value indicating whether the Small breakpoint is active.
    */
   isSmall(): Observable<boolean> {
-    return this.is(Breakpoints.Small)
+    return this.is(Breakpoints.Small);
   }
 
   /**
@@ -44,7 +44,7 @@ export class BreakpointService {
    * @returns An Observable that emits a boolean value indicating whether the Medium breakpoint is active.
    */
   isMedium(): Observable<boolean> {
-    return this.is(Breakpoints.Medium)
+    return this.is(Breakpoints.Medium);
   }
 
   /**
@@ -52,7 +52,7 @@ export class BreakpointService {
    * @returns An Observable that emits a boolean value indicating whether the Large breakpoint is active.
    */
   isLarge(): Observable<boolean> {
-    return this.is(Breakpoints.Large)
+    return this.is(Breakpoints.Large);
   }
 
   /**
@@ -60,7 +60,7 @@ export class BreakpointService {
    * @returns An Observable that emits a boolean value indicating whether the XLarge breakpoint is active.
    */
   isXLarge(): Observable<boolean> {
-    return this.is(Breakpoints.XLarge)
+    return this.is(Breakpoints.XLarge);
   }
 
   /**
@@ -69,7 +69,6 @@ export class BreakpointService {
    * @returns An Observable that emits a boolean value indicating whether the specified breakpoint is active.
    */
   private is(breakpoint: string): Observable<boolean> {
-    return this.breakpointObserver.observe(breakpoint)
-      .pipe(map(result => result.matches));
+    return this.breakpointObserver.observe(breakpoint).pipe(map((result) => result.matches));
   }
 }

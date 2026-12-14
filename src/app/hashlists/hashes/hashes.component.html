@@ -1,5 +1,7 @@
 <grid-main>
-  @if (whichView === HashesViewType.CHUNKS || whichView === HashesViewType.TASKS || whichView === HashesViewType.HASHLISTS) {
+  @if (
+    whichView === HashesViewType.CHUNKS || whichView === HashesViewType.TASKS || whichView === HashesViewType.HASHLISTS
+  ) {
     <h2 class="text-lg font-medium text-heading-foreground mb-4">
       Hashes of
       @switch (whichView) {

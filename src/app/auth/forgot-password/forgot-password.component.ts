@@ -1,14 +1,20 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  inject
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 
-import { BuiltInTheme } from '@models/config-ui.model';
-
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
-import { UiSettingsService } from '@services/shared/ui-settings.service';
+import { ThemeService } from '@services/shared/theme.service';
 
 import { emailValidator } from '@src/app/core/_validators/email.validator';
 import { HeaderConfig } from '@src/config/default/app/config.model';
@@ -26,16 +32,16 @@ export interface ForgotPasswordForm {
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class ForgotPasswordComponent implements AfterViewInit {
+export class ForgotPasswordComponent implements OnInit, AfterViewInit {
   private destroyRef = inject(DestroyRef);
   private gs = inject(GlobalService);
   private alert = inject(AlertService);
   private router = inject(Router);
   private host = inject(ElementRef);
+  private themeService = inject(ThemeService);
 
   forgotForm: FormGroup<ForgotPasswordForm>;
 
-  protected uiSettings = inject(UiSettingsService);
   headerConfig: HeaderConfig;
   isDarkMode = false;
 
@@ -44,8 +50,13 @@ export class ForgotPasswordComponent implements AfterViewInit {
 
   constructor() {
     this.headerConfig = environment.config.header;
-    this.isDarkMode = this.uiSettings.getSetting('theme') === BuiltInTheme.DARK;
     this.buildForm();
+  }
+
+  ngOnInit(): void {
+    this.themeService.isDarkMode$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((isDark) => {
+      this.isDarkMode = isDark;
+    });
   }
 
   /**

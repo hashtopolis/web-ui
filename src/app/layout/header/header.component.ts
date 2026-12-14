@@ -131,7 +131,8 @@ export class HeaderComponent implements OnInit {
   }
 
   getCurrentThemeIcon(): string {
-    const option = this.themeOptions.find((themeOption) => themeOption.value === this.currentTheme);
+    const selectedTheme = this.uiSettings.getSetting('theme');
+    const option = this.themeOptions.find((themeOption) => themeOption.value === selectedTheme);
     if (option?.icon) {
       return option.icon;
     }

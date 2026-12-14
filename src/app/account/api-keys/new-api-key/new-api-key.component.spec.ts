@@ -247,4 +247,37 @@ describe('NewApiKeyComponent', () => {
       expect(component.form.errors?.['validityRange']).toBe(true);
     });
   });
+
+  it('initializes with granted scopes and marks a changed selection dirty', async () => {
+    mockPermission.loadPermissions.mockReturnValue(
+      of({
+        [Perm.JwtApiKey.READ]: true,
+        [Perm.JwtApiKey.CREATE]: false
+      })
+    );
+    component.ngOnInit();
+    await fixture.whenStable();
+
+    expect(mockTitle.set).toHaveBeenCalledExactlyOnceWith(['New API Key']);
+    expect(component.form.controls.scopes.value).toStrictEqual([Perm.JwtApiKey.READ]);
+    expect(component.loadingScopes).toBe(false);
+
+    component.onSelectionChange([]);
+
+    expect(component.form.controls.scopes.value).toStrictEqual([]);
+    expect(component.form.controls.scopes.dirty).toBe(true);
+  });
+
+  it('reports a scope loading failure and clears the loading state', async () => {
+    mockPermission.loadPermissions.mockReturnValue(throwError(() => new Error('Unavailable')));
+
+    component.ngOnInit();
+    await fixture.whenStable();
+
+    expect(mockAlert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      'Could not load available scopes for this user.'
+    );
+    expect(component.form.controls.scopes.value).toStrictEqual([]);
+    expect(component.loadingScopes).toBe(false);
+  });
 });

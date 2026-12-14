@@ -1,4 +1,5 @@
-import type { MockedObject } from 'vitest';
+import { firstValueFrom } from 'rxjs';
+import type { MockInstance, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -18,6 +19,7 @@ import {
 
 import { SearchHashDataSource } from '@datasources/search-hash.datasource';
 
+import { FilterType } from '@src/app/core/_models/request-params.model';
 import { ExportService } from '@src/app/core/_services/export/export.service';
 
 class MockSearchHashDataSource {
@@ -118,5 +120,97 @@ describe('SearchHashTableComponent', () => {
         'hashtopolis-search-hash'
       );
     });
+  });
+});
+
+describe('SearchHashTableComponent lifecycle and interactions', () => {
+  let fixture: ComponentFixture<SearchHashTableComponent>;
+  let component: SearchHashTableComponent;
+  let loadAllMock: MockInstance<SearchHashDataSource['loadAll']>;
+  const row = {
+    id: 17,
+    type: 'search-hash',
+    hash: 'fixture-hash',
+    plaintext: 'example',
+    hashInfo: 'Source',
+    hashlists: [
+      { id: 18, name: 'Staging' },
+      { id: 20, name: 'QA' }
+    ]
+  };
+
+  beforeEach(() => {
+    const loadAll = vi.spyOn(SearchHashDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({
+      declarations: [SearchHashTableComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).overrideTemplate(SearchHashTableComponent, '');
+    fixture = TestBed.createComponent(SearchHashTableComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('search', ['fixture-hash']);
+    fixture.detectChanges();
+    loadAllMock = loadAll;
+  });
+
+  function column(key: string) {
+    const result = component.tableColumns.find((candidate) => candidate.dataKey === key);
+    if (!result) {
+      throw new Error(`Missing table column: ${key}`);
+    }
+    return result;
+  }
+
+  it('loads rows on initialization', () => {
+    expect(loadAllMock).toHaveBeenCalledTimes(1);
+  });
+  it('requests a case-insensitive search on the selected column', () => {
+    component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
+    loadAllMock.mockClear();
+
+    component.filter('Sample');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith({
+      value: 'Sample',
+      field: 'name',
+      operator: FilterType.ICONTAINS,
+      parent: 'group'
+    });
+  });
+  it('loads all rows when no search value is supplied', () => {
+    loadAllMock.mockClear();
+
+    component.filter('');
+
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it.each([
+    ['hash', 'fixture-hash'],
+    ['plaintext', 'example'],
+    ['hashinfo', 'Source'],
+    ['hashlists', 'Staging|QA']
+  ])('exports %s', async (key, expected) => {
+    await expect(column(key).export!(row)).resolves.toBe(expected);
+  });
+  it('links the hashlists column to the associated record', async () => {
+    const links = await firstValueFrom(column('hashlists').routerLink!(row));
+
+    expect(links).toStrictEqual([
+      { routerLink: ['/hashlists', 'hashlist', 18, 'edit'], label: 'Staging' },
+      { routerLink: ['/hashlists', 'hashlist', 20, 'edit'], label: 'QA' }
+    ]);
+  });
+  it('loads again when the search terms change', () => {
+    const search = vi.spyOn(component.dataSource, 'setSearch').mockImplementation(() => {});
+    loadAllMock.mockClear();
+
+    fixture.componentRef.setInput('search', ['other-hash']);
+    fixture.detectChanges();
+
+    expect(search).toHaveBeenCalledExactlyOnceWith(['other-hash']);
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
+  it('exports an empty value when no hashlists match', async () => {
+    const unmatched = { ...row, hashlists: [] };
+    await expect(column('hashlists').export!(unmatched)).resolves.toBe('');
   });
 });

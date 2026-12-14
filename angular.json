@@ -17,6 +17,16 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "allowedCommonJsDependencies": [
+              "buffer",
+              "exceljs",
+              "jsona",
+              "papaparse",
+              "pdfmake/build/pdfmake",
+              "pdfmake/build/vfs_fonts",
+              "url-parse",
+              "wordpolis"
+            ],
             "outputPath": {
               "base": "dist",
               "browser": ""

@@ -1,6 +1,6 @@
 import { Buffer } from 'buffer';
 
-import { Subject, of } from 'rxjs';
+import { Subject, firstValueFrom, of } from 'rxjs';
 
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -155,6 +155,38 @@ describe('AuthService.autoLogin', () => {
     permSubject.next({}); // emit without completing
 
     expect(completed).toBe(true);
+  });
+
+  it('restores a missing canonical username from the user endpoint', async () => {
+    const storage = TestBed.inject(LocalStorageService);
+    const stored: AuthData = {
+      _token: 'stored-access-token',
+      _expires: new Date(Date.now() + 3_600_000),
+      userId: 17,
+      canonicalUsername: ''
+    };
+    storage.setItem('userData', stored, 0);
+    const http = TestBed.inject(HttpTestingController);
+
+    const restored = firstValueFrom(service.autoLogin(), { defaultValue: null });
+    const request = http.expectOne('http://localhost/ui/users/17');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer stored-access-token');
+    request.flush({ data: { id: 17, attributes: { name: 'Ada' } } });
+    permSubject.next({});
+    await restored;
+
+    expect(service.canonicalUsername).toBe('Ada');
+    expect(storage.getItem('userData')).toStrictEqual({ ...stored, canonicalUsername: 'Ada' });
+    http.verify();
+  });
+
+  it('checks whether an authentication session is stored', async () => {
+    service.checkStatus();
+    await expect(firstValueFrom(service.isLogged)).resolves.toBe(true);
+    TestBed.inject(LocalStorageService).removeItem('userData');
+
+    service.checkStatus();
+    await expect(firstValueFrom(service.isLogged)).resolves.toBe(false);
   });
 
   it('completes synchronously when no userData is present', () => {
@@ -368,6 +400,36 @@ describe('AuthService refresh token', () => {
     expect(received!._token).toBe(fresh._token);
   });
 
+  it('renews on request even when another tab already did', async () => {
+    storage._store[AuthService.STORAGE_KEY] = storedSession(3_600_000);
+    let renewed = false;
+
+    service.refreshToken({ force: true }).subscribe(() => (renewed = true));
+    await wait();
+    httpMock.expectOne(REFRESH_URL).flush({ token: tokenForUser1(), expires: Math.floor(Date.now() / 1000) + 3600 });
+    await wait();
+
+    expect(renewed).toBe(true);
+  });
+
+  it('lets a forced renewal wait for the one already under way', async () => {
+    // Both would send the same single-use cookie if they ran side by side
+    let forcedRenewed = false;
+
+    service.refreshToken().subscribe();
+    service.refreshToken({ force: true }).subscribe(() => (forcedRenewed = true));
+    await wait();
+    httpMock.expectOne(REFRESH_URL).flush({ token: tokenForUser1(), expires: Math.floor(Date.now() / 1000) + 3600 });
+    await wait();
+
+    expect(forcedRenewed).toBe(false);
+
+    httpMock.expectOne(REFRESH_URL).flush({ token: tokenForUser1(), expires: Math.floor(Date.now() / 1000) + 3600 });
+    await wait();
+
+    expect(forcedRenewed).toBe(true);
+  });
+
   it('falls back to renewing directly where Web Locks is unavailable', async () => {
     // Blank rather than delete: deleting the stub would uncover the browser's real implementation
     Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
@@ -386,6 +448,10 @@ describe('AuthService refresh token', () => {
     expect(service.isAccessTokenExpiring()).toBe(true);
 
     storage._store[AuthService.STORAGE_KEY] = storedSession(30_000);
+    expect(service.isAccessTokenExpired()).toBe(false);
+    expect(service.isAccessTokenExpiring()).toBe(true);
+
+    storage._store[AuthService.STORAGE_KEY] = storedSession(4 * 60_000);
     expect(service.isAccessTokenExpired()).toBe(false);
     expect(service.isAccessTokenExpiring()).toBe(true);
 

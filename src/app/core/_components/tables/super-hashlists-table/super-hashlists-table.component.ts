@@ -110,7 +110,7 @@ export class SuperHashlistsTableComponent extends BaseTableComponent implements 
         dataKey: 'hashlists',
         routerLink: (superHashlist: JHashlist) => this.renderHashlistLinks(superHashlist),
         isSortable: false,
-        export: async (superHashlist: JHashlist) => superHashlist.hashTypeDescription ?? ''
+        export: async (superHashlist: JHashlist) => superHashlist.hashlists?.map(({ name }) => name).join('|') ?? ''
       }
     ];
   }

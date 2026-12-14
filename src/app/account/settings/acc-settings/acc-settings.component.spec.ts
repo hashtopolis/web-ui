@@ -1,9 +1,9 @@
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { of } from 'rxjs';
-import type { MockedObject } from 'vitest';
+import { Subject, of, throwError } from 'rxjs';
+import type { Mock, MockedObject } from 'vitest';
 
 import { CommonModule } from '@angular/common';
-import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,8 +14,13 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
 
+import { AuthData } from '@models/auth-user.model';
+import { UiSettings } from '@models/config-ui.schema';
+
+import { AuthService } from '@services/access/auth.service';
 import { JsonAPISerializer } from '@services/api/serializer-service';
 import { AlertService } from '@services/shared/alert.service';
+import { UIConfigService } from '@services/shared/storage.service';
 
 import { AccountSettingsComponent } from '@src/app/account/settings/acc-settings/acc-settings.component';
 import { SERV } from '@src/app/core/_services/main.config';
@@ -29,6 +34,9 @@ describe('AccountSettingsComponent', () => {
   let fixture: ComponentFixture<AccountSettingsComponent>;
 
   let alertSpy: MockedObject<AlertService>;
+  let authSpy: MockedObject<AuthService>;
+  let deserializeSpy: Mock;
+  let uiSettings: Partial<UiSettings>;
 
   const userResponse = {
     type: 'user',
@@ -40,7 +48,7 @@ describe('AccountSettingsComponent', () => {
       isComputedPassword: true,
       lastLoginDate: 1752647017,
       registeredSince: 1744086356,
-      sessionLifetime: 3600,
+      sessionLifetime: 3 * 3600,
       globalPermissionGroupId: 1
     }
   };
@@ -86,10 +94,18 @@ describe('AccountSettingsComponent', () => {
   beforeEach(async () => {
     alertSpy = {
       showSuccessMessage: vi.fn().mockName('AlertService.showSuccessMessage'),
-      showErrorMessage: vi.fn().mockName('AlertService.showErrorMessage')
+      showErrorMessage: vi.fn().mockName('AlertService.showErrorMessage'),
+      showInfoMessage: vi.fn().mockName('AlertService.showInfoMessage')
     } as MockedObject<AlertService>;
+    uiSettings = { maxSessionLength: 48 };
 
-    vi.spyOn(JsonAPISerializer.prototype, 'deserialize').mockReturnValue(mockUser);
+    authSpy = {
+      refreshToken: vi.fn().mockName('AuthService.refreshToken'),
+      logOut: vi.fn().mockName('AuthService.logOut')
+    } as MockedObject<AuthService>;
+    authSpy.refreshToken.mockReturnValue(of({} as AuthData));
+
+    deserializeSpy = vi.spyOn(JsonAPISerializer.prototype, 'deserialize').mockReturnValue(mockUser);
 
     await TestBed.configureTestingModule({
       declarations: [AccountSettingsComponent],
@@ -116,6 +132,14 @@ describe('AccountSettingsComponent', () => {
           provide: AlertService,
           useValue: alertSpy
         },
+        {
+          provide: AuthService,
+          useValue: authSpy
+        },
+        {
+          provide: UIConfigService,
+          useValue: { getUISettings: () => uiSettings }
+        },
         provideHttpClient(withInterceptorsFromDi())
       ]
     }).compileComponents();
@@ -135,6 +159,44 @@ describe('AccountSettingsComponent', () => {
       // loadUserSettings() is called in ngOnInit, so the form should already be populated.
       expect(component.form.controls.name.value).toBe('admin');
       expect(component.form.controls.email.value).toBe('admin@localhost');
+    });
+
+    it('preselects the session lifetime of the user', () => {
+      expect(component.form.controls.sessionLifetime.value).toBe(3 * 3600);
+    });
+
+    it('offers the presets up to the maximum and the current session lifetime', () => {
+      const names = component.sessionLifetimeOptions.map((option) => option.name);
+
+      expect(names).toStrictEqual(['2 hours', '3 hours', '4 hours', '8 hours', '12 hours', '1 day', '2 days']);
+    });
+
+    it('shows the preselected session lifetime in the select', async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const select = fixture.debugElement.query(By.css('[data-testid="input-session-lifetime"] mat-select'));
+
+      expect(select.nativeElement.textContent).toContain('3 hours');
+    });
+
+    it('caps the offered session lifetimes at the maximum session length', () => {
+      uiSettings = { maxSessionLength: 6 };
+      deserializeSpy.mockReturnValue({ ...mockUser, sessionLifetime: 24 * 3600 });
+
+      component['loadUserSettings']();
+
+      const names = component.sessionLifetimeOptions.map((option) => option.name);
+      expect(names).toStrictEqual(['2 hours', '4 hours', '6 hours']);
+    });
+
+    it('preselects the maximum when the stored session lifetime exceeds it', () => {
+      uiSettings = { maxSessionLength: 6 };
+      deserializeSpy.mockReturnValue({ ...mockUser, sessionLifetime: 24 * 3600 });
+
+      component['loadUserSettings']();
+
+      expect(component.form.controls.sessionLifetime.value).toBe(6 * 3600);
     });
 
     it('populates registeredSince as a formatted date', () => {
@@ -197,13 +259,77 @@ describe('AccountSettingsComponent', () => {
       btnDebugEl.nativeElement.click();
       fixture.detectChanges();
 
-      expect(component['gs'].uhelper).toHaveBeenCalledWith(
+      expect(component['gs'].uhelper).toHaveBeenCalledExactlyOnceWith(
         SERV.HELPER,
         Number(component['gs'].userId),
         'currentUser',
-        component.form.value
+        { email: 'test@example.com' }
       );
       expect(component['alert'].showSuccessMessage).toHaveBeenCalled();
+    });
+
+    it('requires a session lifetime', () => {
+      component.form.controls.sessionLifetime.patchValue(null);
+
+      expect(component.form.controls.sessionLifetime.hasError('required')).toBe(true);
+    });
+
+    it('submits the chosen session lifetime', () => {
+      const uhelperSpy = vi.spyOn(component['gs'], 'uhelper').mockReturnValue(of({}));
+      component.form.patchValue({ email: 'test@example.com', sessionLifetime: 8 * 3600 });
+
+      component.onSubmit();
+
+      expect(uhelperSpy).toHaveBeenCalledExactlyOnceWith(SERV.HELPER, Number(component['gs'].userId), 'currentUser', {
+        email: 'test@example.com',
+        sessionLifetime: 8 * 3600
+      });
+    });
+
+    it('keeps a stored session lifetime above the maximum when only the email changes', () => {
+      uiSettings = { maxSessionLength: 6 };
+      deserializeSpy.mockReturnValue({ ...mockUser, sessionLifetime: 24 * 3600 });
+      component['loadUserSettings']();
+
+      const uhelperSpy = vi.spyOn(component['gs'], 'uhelper').mockReturnValue(of({}));
+      component.form.patchValue({ email: 'changed@example.com' });
+
+      component.onSubmit();
+
+      expect(uhelperSpy).toHaveBeenCalledExactlyOnceWith(SERV.HELPER, Number(component['gs'].userId), 'currentUser', {
+        email: 'changed@example.com'
+      });
+      expect(authSpy.refreshToken).not.toHaveBeenCalled();
+    });
+
+    it('renews the session once the session lifetime changed', () => {
+      vi.spyOn(component['gs'], 'uhelper').mockReturnValue(of({}));
+      component.form.patchValue({ email: 'test@example.com', sessionLifetime: 8 * 3600 });
+
+      component.onSubmit();
+      component.onSubmit();
+
+      expect(authSpy.refreshToken).toHaveBeenCalledExactlyOnceWith({ force: true });
+    });
+
+    it('does not renew the session when the session lifetime is unchanged', () => {
+      vi.spyOn(component['gs'], 'uhelper').mockReturnValue(of({}));
+      component.form.patchValue({ email: 'changed@example.com' });
+
+      component.onSubmit();
+
+      expect(authSpy.refreshToken).not.toHaveBeenCalled();
+    });
+
+    it('tells the user and logs out when renewing the session fails', () => {
+      vi.spyOn(component['gs'], 'uhelper').mockReturnValue(of({}));
+      authSpy.refreshToken.mockReturnValue(throwError(() => new Error('Refresh token has expired')));
+      component.form.patchValue({ email: 'test@example.com', sessionLifetime: 8 * 3600 });
+
+      component.onSubmit();
+
+      expect(alertSpy.showInfoMessage).toHaveBeenCalledExactlyOnceWith('Session expired, please log in again.');
+      expect(authSpy.logOut).toHaveBeenCalledExactlyOnceWith();
     });
 
     it('does not submit form with invalid email', () => {
@@ -374,6 +500,61 @@ describe('AccountSettingsComponent', () => {
       });
       expect(component['alert'].showSuccessMessage).toHaveBeenCalledExactlyOnceWith('Password changed successfully');
       expect(resetSpy).toHaveBeenCalled();
+      expect(component.isUpdatingPassLoading).toBe(false);
+    });
+
+    it('marks the old password invalid after the server rejects it and clears the error on edit', () => {
+      vi.spyOn(component['gs'], 'chelper').mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 400, error: { title: 'Your old password is wrong!' } }))
+      );
+      component.changepasswordFormGroup.patchValue({
+        oldPassword: 'wrong',
+        newPassword: 'newPass456',
+        confirmNewPassword: 'newPass456'
+      });
+
+      component.onSubmitPass();
+      fixture.detectChanges();
+
+      const host = fixture.debugElement.query(By.css('[data-testid="input-oldPassword"]'));
+      expect(host.query(By.css('.field-stack')).nativeElement.classList).toContain('is-invalid');
+      expect(host.nativeElement.textContent).toContain('Old password is incorrect');
+      expect(component.isUpdatingPassLoading).toBe(false);
+
+      const input = host.query(By.css('input')).nativeElement as HTMLInputElement;
+      input.value = 'corrected';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(host.query(By.css('.field-stack')).nativeElement.classList).not.toContain('is-invalid');
+    });
+
+    it('does not mark the old password invalid for unrelated server errors', () => {
+      vi.spyOn(component['gs'], 'chelper').mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 500, error: { title: 'Server failure' } }))
+      );
+      component.changepasswordFormGroup.patchValue({
+        oldPassword: 'oldPass123',
+        newPassword: 'newPass456',
+        confirmNewPassword: 'newPass456'
+      });
+      component.onSubmitPass();
+      expect(component.changepasswordFormGroup.controls.oldPassword.valid).toBe(true);
+      expect(component.isUpdatingPassLoading).toBe(false);
+    });
+
+    it('does not mark a corrected old password invalid when an earlier request fails', () => {
+      const response = new Subject<never>();
+      vi.spyOn(component['gs'], 'chelper').mockReturnValue(response);
+      component.changepasswordFormGroup.patchValue({
+        oldPassword: 'wrong',
+        newPassword: 'newPass456',
+        confirmNewPassword: 'newPass456'
+      });
+      component.onSubmitPass();
+      component.changepasswordFormGroup.controls.oldPassword.setValue('corrected');
+      response.error(new HttpErrorResponse({ status: 400, error: { title: 'Your old password is wrong!' } }));
+
+      expect(component.changepasswordFormGroup.controls.oldPassword.valid).toBe(true);
       expect(component.isUpdatingPassLoading).toBe(false);
     });
 

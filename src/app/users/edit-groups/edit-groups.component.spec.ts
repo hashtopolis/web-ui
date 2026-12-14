@@ -1,12 +1,20 @@
-import { zAccessGroupListResponse, zAccessGroupResponse, zUserListResponse } from '@generated/api/zod';
-import { of } from 'rxjs';
+import {
+  zAccessGroupListResponse,
+  zAccessGroupResponse,
+  zAgentListResponse,
+  zUserListResponse
+} from '@generated/api/zod';
+import { of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { JAgent } from '@models/agent.model';
+import { FilterType } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
+import { JUser } from '@models/user.model';
 
 import { ConfirmDialogService } from '@services/confirm/confirm-dialog.service';
 import { RelationshipType, SERV } from '@services/main.config';
@@ -20,17 +28,21 @@ import { AccessGroupsUserTableComponent } from '@components/tables/access-groups
 
 import { JsonAPISerializer } from '@src/app/core/_services/api/serializer-service';
 import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
+import { wait } from '@src/app/testing/wait';
 import { EditGroupsComponent } from '@src/app/users/edit-groups/edit-groups.component';
 
-const mockAccessGroupResponse: ResponseWrapper = mockValidResponse(zAccessGroupResponse, {
-  data: {
-    id: 1,
-    type: 'accessGroup',
-    attributes: {
-      groupName: 'Test Group'
+const accessGroupResponse = (groupName: string): ResponseWrapper =>
+  mockValidResponse(zAccessGroupResponse, {
+    data: {
+      id: 1,
+      type: 'accessGroup',
+      attributes: {
+        groupName
+      }
     }
-  }
-});
+  });
+
+const mockAccessGroupResponse = accessGroupResponse('Test Group');
 
 /**
  * Focused tests for the deserialization bug in EditGroupsComponent.loadSelectUsers().
@@ -175,6 +187,51 @@ describe('EditGroupsComponent', () => {
     component.agentTable = mockAgentTable;
   });
 
+  describe('saving', () => {
+    it('should rename the group and show the reloaded group on the page instead of navigating', async () => {
+      await wait();
+
+      mockGlobalService.update.mockReturnValue(of({}));
+      mockGlobalService.get.mockReturnValue(of(accessGroupResponse('Renamed Group')));
+      component.updateForm.patchValue({ groupName: 'Renamed Group' });
+      component.onSubmit();
+      await wait();
+
+      expect(mockGlobalService.update).toHaveBeenCalledWith(SERV.ACCESS_GROUPS, 1, { groupName: 'Renamed Group' });
+      expect(mockAlertService.showSuccessMessage).toHaveBeenCalledWith('Access Group saved');
+      expect(mockGlobalService.get).toHaveBeenCalledTimes(2);
+      expect(component.editName).toBe('Renamed Group');
+      expect(component.updateForm.value.groupName).toBe('Renamed Group');
+      expect(component.isUpdatingLoading).toBe(false);
+      expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    });
+
+    it('should keep the saved name in the form when the reload after saving fails', async () => {
+      await wait();
+
+      vi.spyOn(console, 'error').mockReturnValue(undefined);
+      mockGlobalService.update.mockReturnValue(of({}));
+      mockGlobalService.get.mockReturnValue(throwError(() => ({ status: 500 })));
+      component.updateForm.patchValue({ groupName: 'Renamed Group' });
+      component.onSubmit();
+      await wait();
+
+      expect(component.updateForm.value.groupName).toBe('Renamed Group');
+      expect(component.isUpdatingLoading).toBe(false);
+    });
+
+    it('should stop the save spinner when saving fails', async () => {
+      await wait();
+
+      mockGlobalService.update.mockReturnValue(throwError(() => ({ status: 500 })));
+      component.updateForm.patchValue({ groupName: 'Renamed Group' });
+      component.onSubmit();
+
+      expect(component.isUpdatingLoading).toBe(false);
+      expect(mockGlobalService.get).toHaveBeenCalledOnce();
+    });
+  });
+
   describe('adding members', () => {
     it('should reload the user table after successfully adding users', async () => {
       mockGlobalService.postRelationships.mockReturnValue(of({}));
@@ -248,5 +305,69 @@ describe('EditGroupsComponent', () => {
         }
       );
     });
+  });
+
+  it('excludes current members from the selectable user and agent options', async () => {
+    await wait();
+    component.accessGroup.userMembers = [{ id: 17 } as JUser];
+    component.accessGroup.agentMembers = [{ id: 21 } as JAgent];
+    mockGlobalService.getAll.mockClear();
+    mockGlobalService.getAll
+      .mockReturnValueOnce(
+        of(
+          mockValidResponse(zUserListResponse, {
+            data: [{ id: 29, type: 'user', attributes: { name: 'Ada' } }]
+          })
+        )
+      )
+      .mockReturnValueOnce(
+        of(
+          mockValidResponse(zAgentListResponse, {
+            data: [
+              {
+                id: 32,
+                type: 'agent',
+                attributes: {
+                  agentName: 'Worker',
+                  uid: 'worker-32',
+                  os: 0,
+                  devices: 'GPU',
+                  cmdPars: '',
+                  ignoreErrors: 0,
+                  isActive: true,
+                  isTrusted: true,
+                  token: 'test-token',
+                  lastAct: 'idle',
+                  lastTime: 1704067200,
+                  lastIp: '192.0.2.1',
+                  userId: null,
+                  cpuOnly: false,
+                  clientSignature: 'generic'
+                }
+              }
+            ]
+          })
+        )
+      );
+
+    await component.loadSelectUsers();
+    await component.loadSelectAgents();
+
+    expect(mockGlobalService.getAll).toHaveBeenNthCalledWith(
+      1,
+      SERV.USERS,
+      expect.objectContaining({
+        filter: [{ field: 'id', operator: FilterType.NOTIN, value: [17] }]
+      })
+    );
+    expect(mockGlobalService.getAll).toHaveBeenNthCalledWith(
+      2,
+      SERV.AGENTS,
+      expect.objectContaining({
+        filter: [{ field: 'id', operator: FilterType.NOTIN, value: [21] }]
+      })
+    );
+    expect(component.selectUsers).toStrictEqual([{ id: 29, name: 'Ada' }]);
+    expect(component.selectAgents).toStrictEqual([{ id: 32, name: 'Worker' }]);
   });
 });
