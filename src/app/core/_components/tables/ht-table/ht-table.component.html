@@ -356,7 +356,7 @@
                   [element]="element"
                   [beginEdit]="beginInlineEdit"
                   [isEditDisabled]="dataSource.autoRefreshEnabled && isLoading"
-                  (editableInputSaved)="editableInputSaved(element, $event)"
+                  (editableInputSaved)="editableInputSaved($event)"
                 ></ht-table-editable>
                 <ht-table-editable-checkbox
                   [tableColumn]="tableColumn"

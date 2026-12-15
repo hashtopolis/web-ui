@@ -104,7 +104,8 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   private focusMonitor = inject(FocusMonitor);
   private alertService = inject(AlertService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private activeEdits: { rowKey: string }[] = [];
+  private activeEditCount = 0;
+  /** Last row opened for inline editing, no matter whether the edit was saved, cancelled or failed. */
   private lastEditedRow?: { key: string; label?: string | undefined };
 
   /** Stringified column enum IDs for mat-table binding, built by {@link setDisplayedColumns}. */
@@ -851,7 +852,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   }
 
   protected get hasActiveInlineEdit(): boolean {
-    return this.activeEdits.length > 0;
+    return this.activeEditCount > 0;
   }
 
   protected get lastEditedRowOutsidePage(): string | undefined {
@@ -871,29 +872,27 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
       return undefined;
     }
 
-    const edit = { rowKey: this.inlineEditRowKey(row) };
+    this.lastEditedRow = { key: this.inlineEditRowKey(row), label: this.inlineEditRowLabel?.(row as T) };
     const resumeAutoRefresh = dataSource.pauseAutoRefreshForInlineEdit();
-    this.activeEdits.push(edit);
+    this.activeEditCount++;
     this.cd.markForCheck();
 
     return () => {
-      this.activeEdits.splice(this.activeEdits.indexOf(edit), 1);
+      this.activeEditCount--;
       resumeAutoRefresh();
       this.cd.markForCheck();
     };
   };
 
   protected isInlineEditHighlighted(row: BaseModel): boolean {
-    const highlightedRowKey = this.activeEdits.at(-1)?.rowKey ?? this.lastEditedRow?.key;
-    return highlightedRowKey === this.inlineEditRowKey(row);
+    return this.lastEditedRow?.key === this.inlineEditRowKey(row);
   }
 
   private inlineEditRowKey(row: BaseModel): string {
     return `${row.type}:${row.id}`;
   }
 
-  editableInputSaved(row: T, editable: HTTableEditable<BaseModel>): void {
-    this.lastEditedRow = { key: this.inlineEditRowKey(row), label: this.inlineEditRowLabel?.(row) };
+  editableInputSaved(editable: HTTableEditable<BaseModel>): void {
     this.editableSaved.emit(editable as HTTableEditable<T>);
   }
 

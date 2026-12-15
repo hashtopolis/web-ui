@@ -363,7 +363,7 @@ describe('HTTableComponent', () => {
       return saved;
     }
 
-    it('highlights the active row and hides the refresh countdown until the edit closes', () => {
+    it('keeps the row highlighted after cancelling and hides the refresh countdown until the edit closes', () => {
       const countdown: LastUpdatedComponent = fixture.debugElement.query(
         By.directive(LastUpdatedComponent)
       ).componentInstance;
@@ -377,8 +377,17 @@ describe('HTTableComponent', () => {
       root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
       fixture.detectChanges();
 
-      expect(highlightedRow()).toBeNull();
+      expect(highlightedRow()).toBe(rowAt(0));
       expect(countdown.nextRefreshTimestamp).toBe(nextRefreshTimestamp);
+    });
+
+    it('keeps the row highlighted when the edit closes because the focus moves elsewhere', () => {
+      openEditor(0);
+      root.querySelector('ht-table-editable mat-form-field')!.dispatchEvent(new FocusEvent('focusout'));
+      fixture.detectChanges();
+
+      expect(root.querySelector('.editable-input')).toBeNull();
+      expect(highlightedRow()).toBe(rowAt(0));
     });
 
     it('follows a saved task when it reorders and identifies it when it moves off the page', async () => {
@@ -386,12 +395,6 @@ describe('HTTableComponent', () => {
       dataSource.setData([secondRow, { ...firstRow }]);
       expect(highlightedRow()).toBe(rowAt(1));
       expect(editStatus()).toBe('');
-
-      openEditor(0);
-      expect(highlightedRow()).toBe(rowAt(0));
-      root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
-      fixture.detectChanges();
-      expect(highlightedRow()).toBe(rowAt(1));
 
       dataSource.loading = true;
       dataSource.setData([secondRow, { ...firstRow, type: 'supertask' }]);
@@ -511,7 +514,7 @@ describe('HTTableComponent', () => {
     component.editableCheckbox = { emit: checkboxEmit } as never;
     component.linkClicked = { emit: linkEmit } as never;
     component.rowAction(event);
-    component.editableInputSaved(row, editable);
+    component.editableInputSaved(editable);
     component.editableCheckboxSaved(row, editable);
     component.onLinkClicked();
     expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
