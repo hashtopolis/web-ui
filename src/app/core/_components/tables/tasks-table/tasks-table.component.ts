@@ -882,6 +882,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Changed name to '${val}' on Task #${task.id}!`);
+        this.table.updateLastEditedRowLabel({ ...wrapper, displayName: val } as JTaskWrapperDisplayOverview);
         this.reload();
       });
   }

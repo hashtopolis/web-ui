@@ -429,6 +429,15 @@ describe('HTTableComponent', () => {
       expect(editStatus()).toBe('');
     });
 
+    it('reports a renamed row by its new name and ignores updates to other rows', async () => {
+      await saveFirstRow();
+      fixture.componentInstance.updateLastEditedRowLabel({ ...firstRow, name: 'Renamed task' });
+      fixture.componentInstance.updateLastEditedRowLabel({ ...secondRow, name: 'Other task' });
+      reloadWith([secondRow]);
+
+      expect(editStatus()).toBe('Last selected for editing: task #1 (Renamed task), not shown on this page.');
+    });
+
     it.each(['emitFilterValue', 'clearSearchBox'] as const)(
       'stops reporting the row after %s but highlights it while visible',
       async (changeFilter) => {

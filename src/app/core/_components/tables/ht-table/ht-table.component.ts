@@ -904,6 +904,18 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     }
   }
 
+  /**
+   * Rebuilds the label of the last edited row after a confirmed change. Needed because the change itself can move
+   * the row off the page, so the reloaded data may not contain it.
+   */
+  updateLastEditedRowLabel(row: T): void {
+    const lastEdited = this.lastEditedRow;
+    if (lastEdited?.label && lastEdited.key === this.inlineEditRowKey(row)) {
+      this.lastEditedRow = { key: lastEdited.key, label: this.inlineEditRowLabel?.(row) };
+      this.cd.markForCheck();
+    }
+  }
+
   private inlineEditRowKey(row: BaseModel): string {
     return `${row.type}:${row.id}`;
   }

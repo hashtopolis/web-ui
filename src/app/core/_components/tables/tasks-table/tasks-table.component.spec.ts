@@ -1,4 +1,4 @@
-import { Subject, firstValueFrom, of } from 'rxjs';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -136,6 +136,7 @@ describe('TasksTableComponent', () => {
     ).table = {
       clearFilterError: vi.fn().mockName('clearFilterError'),
       clearLastEditedRowLabel: vi.fn().mockName('clearLastEditedRowLabel'),
+      updateLastEditedRowLabel: vi.fn().mockName('updateLastEditedRowLabel'),
       reload: vi.fn().mockName('reload')
     };
   });
@@ -1138,6 +1139,28 @@ describe('TasksTableComponent', () => {
         expect(component.table.clearLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith(rows);
       }
     );
+
+    it('uses the new name once a rename is confirmed', () => {
+      const data = { ...task, taskName: 'Alpha', displayName: 'Alpha' } as JTaskWrapperDisplay;
+
+      component.editableSaved({ data, value: 'Zulu', action: TaskTableEditableAction.CHANGE_NAME });
+
+      expect(component.table.updateLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith({
+        ...data,
+        displayName: 'Zulu'
+      });
+    });
+
+    it('keeps the old name when a rename fails', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockGlobalService.update.mockReturnValue(throwError(() => new Error('offline')));
+      const data = { ...task, taskName: 'Alpha', displayName: 'Alpha' } as JTaskWrapperDisplay;
+
+      component.editableSaved({ data, value: 'Zulu', action: TaskTableEditableAction.CHANGE_NAME });
+
+      expect(mockAlertService.showErrorMessage).toHaveBeenCalledExactlyOnceWith('Failed to update task name!');
+      expect(component.table.updateLastEditedRowLabel).not.toHaveBeenCalled();
+    });
 
     it('is cleared when the archive view changes', () => {
       component.setIsArchived(true);
