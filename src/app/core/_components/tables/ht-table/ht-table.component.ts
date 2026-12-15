@@ -319,6 +319,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     if (this.filterMode === 'client') {
       const currentValue = this.filterQueryFormGroup.controls.textFilter.value;
       if (currentValue) {
+        this.clearLastEditedRowLabel();
         this.dataSource.applyClientFilter(currentValue, this.selectedFilterColumn);
       }
     }
@@ -654,6 +655,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   emitFilterValue(): void {
     this.filterError = null;
+    this.clearLastEditedRowLabel();
     const value = this.filterQueryFormGroup.controls.textFilter.value ?? '';
     this.dataSource.clearSelection();
     this.dataSource.pageAfter = null;
@@ -790,6 +792,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   clearSearchBox(): void {
     this.filterQueryFormGroup.controls.textFilter.setValue('');
     this.clearFilterError();
+    this.clearLastEditedRowLabel();
     if (this.filterMode === 'client') {
       this.dataSource.applyClientFilter('', null);
     } else {
@@ -886,6 +889,19 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   protected isInlineEditHighlighted(row: BaseModel): boolean {
     return this.lastEditedRow?.key === this.inlineEditRowKey(row);
+  }
+
+  /**
+   * Stops reporting the last edited row as not shown on this page. The row stays highlighted while it is visible.
+   *
+   * @param rows - Only clear the message if the last edited row is one of these. Omit to always clear it.
+   */
+  clearLastEditedRowLabel(rows?: BaseModel[]): void {
+    const lastEdited = this.lastEditedRow;
+    if (lastEdited && (!rows || rows.some((row) => this.inlineEditRowKey(row) === lastEdited.key))) {
+      this.lastEditedRow = { key: lastEdited.key };
+      this.cd.markForCheck();
+    }
   }
 
   private inlineEditRowKey(row: BaseModel): string {

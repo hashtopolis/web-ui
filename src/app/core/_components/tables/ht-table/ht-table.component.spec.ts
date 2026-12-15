@@ -363,6 +363,13 @@ describe('HTTableComponent', () => {
       return saved;
     }
 
+    function reloadWith(rows: TestModel[]): void {
+      dataSource.loading = true;
+      dataSource.setData(rows);
+      dataSource.loading = false;
+      fixture.detectChanges();
+    }
+
     it('keeps the row highlighted after cancelling and hides the refresh countdown until the edit closes', () => {
       const countdown: LastUpdatedComponent = fixture.debugElement.query(
         By.directive(LastUpdatedComponent)
@@ -403,12 +410,37 @@ describe('HTTableComponent', () => {
 
       dataSource.loading = false;
       fixture.detectChanges();
-      expect(editStatus()).toBe('Last edited task #1 (First task) is off this page.');
+      expect(editStatus()).toBe('Last selected for editing: task #1 (First task), not shown on this page.');
 
       dataSource.setData([{ ...firstRow }]);
       expect(highlightedRow()).toBe(rowAt(0));
       expect(editStatus()).toBe('');
     });
+
+    it('stops reporting the row only when it is among the removed rows', async () => {
+      await saveFirstRow();
+      reloadWith([secondRow]);
+      fixture.componentInstance.clearLastEditedRowLabel([secondRow]);
+      fixture.detectChanges();
+      expect(editStatus()).not.toBe('');
+
+      fixture.componentInstance.clearLastEditedRowLabel([{ ...firstRow }]);
+      fixture.detectChanges();
+      expect(editStatus()).toBe('');
+    });
+
+    it.each(['emitFilterValue', 'clearSearchBox'] as const)(
+      'stops reporting the row after %s but highlights it while visible',
+      async (changeFilter) => {
+        await saveFirstRow();
+        fixture.componentInstance[changeFilter]();
+        fixture.detectChanges();
+        expect(highlightedRow()).toBe(rowAt(0));
+
+        reloadWith([secondRow]);
+        expect(editStatus()).toBe('');
+      }
+    );
 
     it('only moves the highlight for checkbox columns that allow it', async () => {
       await saveFirstRow();

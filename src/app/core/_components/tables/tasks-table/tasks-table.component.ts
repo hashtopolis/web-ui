@@ -544,6 +544,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
    */
   setIsArchived(isArchived: boolean): void {
     this.isArchived = isArchived;
+    this.table.clearLastEditedRowLabel();
     const archiveState = this.includeArchived ? null : this.isArchived;
     this.dataSource.reset(true);
     this.dataSource.setIsArchived(archiveState);
@@ -667,6 +668,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully ${action} tasks!`);
+        this.table.clearLastEditedRowLabel(wrappers);
         this.reload();
       });
   }
@@ -686,6 +688,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted task!`);
+        this.table.clearLastEditedRowLabel(wrapper);
         this.reload();
       });
   }
@@ -701,6 +704,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage('Successfully deleted task!');
+        this.table.clearLastEditedRowLabel(wrapper);
         this.reload();
       });
   }
@@ -719,38 +723,44 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
 
   private rowActionArchive(wrapper: JTaskWrapperDisplayOverview): void {
     if (wrapper.taskType === TaskType.TASK && wrapper.taskId) {
-      this.updateIsArchived(wrapper.taskId, true);
+      this.updateIsArchived(wrapper.taskId, true, wrapper);
     } else if (wrapper.taskType === TaskType.SUPERTASK && wrapper.taskWrapperId) {
-      this.updateTaskWrapperIsArchived(wrapper.taskWrapperId, true);
+      this.updateTaskWrapperIsArchived(wrapper.taskWrapperId, true, wrapper);
     }
   }
 
   private rowActionUnarchive(wrapper: JTaskWrapperDisplayOverview): void {
     if (wrapper.taskType === TaskType.TASK && wrapper.taskId) {
-      this.updateIsArchived(wrapper.taskId, false);
+      this.updateIsArchived(wrapper.taskId, false, wrapper);
     } else if (wrapper.taskType === TaskType.SUPERTASK && wrapper.taskWrapperId) {
-      this.updateTaskWrapperIsArchived(wrapper.taskWrapperId, false);
+      this.updateTaskWrapperIsArchived(wrapper.taskWrapperId, false, wrapper);
     }
   }
 
-  private updateIsArchived(taskId: number, isArchived: boolean): void {
+  private updateIsArchived(taskId: number, isArchived: boolean, wrapper: JTaskWrapperDisplayOverview): void {
     const strArchived = isArchived ? 'archived' : 'unarchived';
     this.gs
       .update(SERV.TASKS, taskId, { isArchived: isArchived })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully ${strArchived} task!`);
+        this.table.clearLastEditedRowLabel([wrapper]);
         this.reload();
       });
   }
 
-  private updateTaskWrapperIsArchived(taskWrapperId: number, isArchived: boolean): void {
+  private updateTaskWrapperIsArchived(
+    taskWrapperId: number,
+    isArchived: boolean,
+    wrapper: JTaskWrapperDisplayOverview
+  ): void {
     const strArchived = isArchived ? 'archived' : 'unarchived';
     this.gs
       .update(SERV.TASKS_WRAPPER, taskWrapperId, { isArchived: isArchived })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully ${strArchived} supertask!`);
+        this.table.clearLastEditedRowLabel([wrapper]);
         this.reload();
       });
   }

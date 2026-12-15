@@ -129,7 +129,7 @@
   @if (inlineEditRowLabel) {
     <div role="status">
       @if (!isLoading && lastEditedRowOutsidePage; as label) {
-        <p class="mb-2 text-sm">Last edited {{ label }} is off this page.</p>
+        <p class="mb-2 text-sm">Last selected for editing: {{ label }}, not shown on this page.</p>
       }
     </div>
   }
