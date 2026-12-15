@@ -261,7 +261,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
       headerCheckbox!.change(false);
 
       expect(selectionChange).toHaveBeenCalledTimes(2);
-      expect(selectionChange).toHaveBeenNthCalledWith(2, ['permAgentRead', 'permTaskCreate']);
+      expect(selectionChange).toHaveBeenNthCalledWith(2, ['permTaskCreate']);
       expect(headerCheckbox!.state()).toStrictEqual({ checked: false, indeterminate: false, disabled: false });
     });
   });
@@ -270,7 +270,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
     it('disables the checkbox when no permissions can be selected', () => {
       fixture.componentRef.setInput('mode', 'form');
       fixture.componentRef.setInput('granted', { permTaskRead: false });
-      fixture.componentRef.setInput('selection', ['permTaskRead']);
+      fixture.componentRef.setInput('selection', ['permTaskCreate']);
       fixture.detectChanges();
 
       expect(component['getColumnSelectionState'](CrudVerb.READ)).toStrictEqual({
@@ -292,7 +292,7 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
         permAgentRead: false,
         permTaskCreate: true
       });
-      fixture.componentRef.setInput('selection', [...selection, 'permAgentRead', 'permTaskCreate']);
+      fixture.componentRef.setInput('selection', [...selection, 'permTaskCreate']);
       fixture.detectChanges();
 
       expect(component['getColumnSelectionState'](CrudVerb.READ)).toStrictEqual({
@@ -303,11 +303,35 @@ describe('AccessPermissionGroupsUserTableComponent', () => {
     });
   });
 
+  describe('selected permissions the user does not hold', () => {
+    it.each([
+      { name: 'partial', granted: { permTaskRead: true, permAgentRead: false }, checked: false, indeterminate: true },
+      { name: 'the whole', granted: { permAgentRead: false }, checked: true, indeterminate: false },
+      { name: 'the whole (no row)', granted: { permTaskCreate: true }, checked: true, indeterminate: false }
+    ])('count as $name column selection and can be cleared', ({ granted, checked, indeterminate }) => {
+      fixture.componentRef.setInput('mode', 'form');
+      fixture.componentRef.setInput('granted', granted);
+      fixture.componentRef.setInput('selection', ['permAgentRead', 'permTaskCreate']);
+      fixture.detectChanges();
+      const emit = vi.spyOn(component.selectionChange, 'emit');
+
+      expect(component['getColumnSelectionState'](CrudVerb.READ)).toStrictEqual({
+        checked,
+        indeterminate,
+        disabled: false
+      });
+
+      component['toggleColumnSelection'](CrudVerb.READ, false);
+
+      expect(emit).toHaveBeenCalledExactlyOnceWith(['permTaskCreate']);
+    });
+  });
+
   describe('column selection', () => {
     it.each([
       { checked: true, expected: ['permTaskCreate', 'permAgentRead', 'permTaskRead', 'permUserRead'] },
-      { checked: false, expected: ['permTaskCreate', 'permAgentRead'] }
-    ])('updates grantable keys when checked is $checked', ({ checked, expected }) => {
+      { checked: false, expected: ['permTaskCreate'] }
+    ])('updates the column keys when checked is $checked', ({ checked, expected }) => {
       fixture.componentRef.setInput('mode', 'form');
       fixture.componentRef.setInput('granted', {
         permTaskRead: true,
@@ -480,7 +504,17 @@ describe('AccessPermissionGroupsUserTableComponent integration', () => {
     fixture.componentRef.setInput('granted', { permUserRead: false });
     await fixture.whenStable();
 
+    expect(header!.checked).toBe(true);
     expect(header!.indeterminate).toBe(false);
+    expect(header!.disabled).toBe(false);
+    expect(rowCheckbox('User')?.disabled).toBe(true);
+
+    header!.click();
+    await fixture.whenStable();
+
+    expect(selectionChange).toHaveBeenLastCalledWith([]);
+    expect(header!.checked).toBe(false);
     expect(header!.disabled).toBe(true);
+    expect(rowCheckbox('User')?.checked).toBe(false);
   });
 });

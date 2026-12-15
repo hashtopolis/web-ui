@@ -290,31 +290,42 @@ export class AccessPermissionGroupsUserTableComponent
     this.changePermision(editable as HTTableEditable<UserPermissions>, editable.value);
   }
 
+  /**
+   * Header state of a CRUD column. Selected keys the user does not hold count as
+   * well: their row cells are disabled, so the header must stay usable to clear them.
+   */
   private getColumnSelectionState(verb: CrudVerb): HTTableHeaderCheckboxState {
-    const keys = this.selectableKeys()[verb];
+    const selectableKeys = this.selectableKeys()[verb];
     const selected = this.selected();
-    const selectedCount = keys.reduce((count, key) => count + Number(selected.has(key)), 0);
+    const hasSelection = this.getSelectedKeys(verb).length > 0;
+    const checked = hasSelection && selectableKeys.every((key) => selected.has(key));
     return {
-      checked: keys.length > 0 && selectedCount === keys.length,
-      indeterminate: selectedCount > 0 && selectedCount < keys.length,
-      disabled: keys.length === 0
+      checked,
+      indeterminate: hasSelection && !checked,
+      disabled: selectableKeys.length === 0 && !hasSelection
     };
   }
 
+  /** Every selected key of a CRUD column, whether or not the user holds it. */
+  private getSelectedKeys(verb: CrudVerb): PermissionValues[] {
+    return Array.from(this.selected()).filter((key) => key.toLowerCase().endsWith(verb));
+  }
+
+  /** Checking adds the keys the user holds; unchecking clears the whole column. */
   private toggleColumnSelection(verb: CrudVerb, checked: boolean): void {
     if (this.mode !== PermissionTableMode.FORM) {
       return;
     }
-    const selectableKeys = this.selectableKeys()[verb];
-    if (selectableKeys.length === 0) {
+    const keys = checked ? this.selectableKeys()[verb] : this.getSelectedKeys(verb);
+    if (keys.length === 0) {
       return;
     }
     const selected = new Set(this.selected());
-    for (const selectableKey of selectableKeys) {
+    for (const key of keys) {
       if (checked) {
-        selected.add(selectableKey);
+        selected.add(key);
       } else {
-        selected.delete(selectableKey);
+        selected.delete(key);
       }
     }
     this.emitSelection(selected);
