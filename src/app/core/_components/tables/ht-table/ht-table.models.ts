@@ -1,6 +1,7 @@
 import { IconDefinition } from '@fortawesome/angular-fontawesome';
 import { Observable } from 'rxjs';
 
+import { Signal } from '@angular/core';
 import { SafeHtml } from '@angular/platform-browser';
 
 import { BaseModel } from '@models/base.model';
@@ -87,6 +88,17 @@ export interface HTTableEditable<T> {
   hidden?: boolean;
 }
 
+export interface HTTableHeaderCheckboxState {
+  checked: boolean;
+  indeterminate: boolean;
+  disabled: boolean;
+}
+
+export interface HTTableHeaderCheckbox {
+  state: Signal<HTTableHeaderCheckboxState>;
+  change(checked: boolean): void;
+}
+
 /** Column type for checkbox toggle events in attack file tables. */
 export const CheckboxColumnType = {
   CMD: 'CMD',
@@ -155,6 +167,7 @@ export interface HTTableColumn {
   icon?(data: BaseModel): HTTableIcon;
   copy?: HTTableCopy;
   parent?: string; //parent is to build relation sort query in format "task.taskName"
+  headerCheckbox?: HTTableHeaderCheckbox | undefined;
 }
 
 /** Stringified column enum value used as mat-table column identifier */
