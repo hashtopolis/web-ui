@@ -190,7 +190,7 @@ export class PreprocessorsTableComponent extends BaseTableComponent implements O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted preprocessors!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

@@ -316,7 +316,6 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
     expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('submits a confirmed bulk deletion', () => {
-    const reloadRows = vi.spyOn(component.dataSource, 'reload').mockImplementation(() => {});
     const open = vi
       .spyOn(TestBed.inject(MatDialog), 'open')
       .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
@@ -333,7 +332,7 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
-    expect(reloadRows).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it.each([
     ['activate', true],
@@ -342,6 +341,7 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
     component.rowActionClicked({ data: row, menuItem: { action, label: '' } });
 
     expect(api.bulkUpdate).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, [row], { isActive: active });
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
     expect(showSuccess).toHaveBeenCalledTimes(1);
   });
   it.each([
@@ -356,6 +356,7 @@ describe('NotificationsTableComponent lifecycle and interactions', () => {
     component.bulkActionClicked({ data: rows, menuItem: { action, label: '' } });
 
     expect(api.bulkUpdate).toHaveBeenCalledExactlyOnceWith(SERV.NOTIFICATIONS, rows, { isActive: active });
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
     expect(showSuccess).toHaveBeenCalledTimes(1);
   });
 

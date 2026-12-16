@@ -331,7 +331,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       )
       .subscribe((results) => {
         this.alertService.showSuccessMessage(`Successfully ${action} ${results.length} agents!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -350,7 +350,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted agents!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -363,7 +363,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage('Successfully deleted agent!');
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

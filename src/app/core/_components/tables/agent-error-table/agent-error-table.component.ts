@@ -200,7 +200,7 @@ export class AgentErrorTableComponent extends BaseTableComponent implements OnIn
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted errors!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -213,7 +213,7 @@ export class AgentErrorTableComponent extends BaseTableComponent implements OnIn
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage('Successfully deleted error!');
-        this.dataSource.reload();
+        this.reload();
       });
   }
   renderDispatchTime(chunk: JAgentErrors): SafeHtml {

@@ -308,5 +308,6 @@ describe('SuperTasksTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 });

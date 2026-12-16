@@ -275,6 +275,7 @@ describe('HealthChecksTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.HEALTH_CHECKS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('shows the status and the linked hash type when available', async () => {

@@ -245,7 +245,7 @@ export class UsersTableComponent extends BaseTableComponent implements OnInit {
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted users!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

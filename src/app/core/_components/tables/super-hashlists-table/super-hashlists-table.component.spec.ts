@@ -274,6 +274,7 @@ describe('SuperHashlistsTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('exports cracked hashes from the selected hashlist', () => {

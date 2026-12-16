@@ -1,13 +1,19 @@
+import { of } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 
 import { BaseModel } from '@models/base.model';
 
+import { GlobalService } from '@services/main.service';
+
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
+import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
+import { RowActionMenuAction } from '@components/menus/row-action-menu/row-action-menu.constants';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 
 import { AgentsDataSource } from '@datasources/agents.datasource';
@@ -67,6 +73,26 @@ describe('AgentsStatusTableComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it.each([
+    RowActionMenuAction.DELETE,
+    BulkActionMenuAction.DELETE,
+    BulkActionMenuAction.ACTIVATE,
+    BulkActionMenuAction.DEACTIVATE
+  ])('reloads the current page after a confirmed %s', (action) => {
+    const agents = [{ id: 1, agentName: 'A1' }] as JAgent[];
+    const gs = TestBed.inject(GlobalService);
+    vi.spyOn(gs, 'delete').mockReturnValue(of({}));
+    vi.spyOn(gs, 'bulkDelete').mockReturnValue(of({}));
+    vi.spyOn(gs, 'update').mockReturnValue(of({}));
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action, data: agents })
+    } as never);
+
+    component.openDialog({ rows: agents, title: '', action });
+
+    expect(mockHTTable.reload).toHaveBeenCalledExactlyOnceWith();
   });
 
   describe('table columns', () => {

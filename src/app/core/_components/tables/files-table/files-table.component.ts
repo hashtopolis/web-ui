@@ -310,7 +310,7 @@ export class FilesTableComponent extends BaseTableComponent implements OnInit, A
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted files!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

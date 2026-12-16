@@ -566,9 +566,9 @@ describe('AccessGroupsTableComponent', () => {
       expect(mockAlertService.showSuccessMessage).toHaveBeenCalledTimes(1);
     });
 
-    it('should reload the datasource (not just the HTTable) after successful bulk deletion', () => {
+    it('should reload the table after successful bulk deletion', () => {
       triggerConfirmedBulkDelete(of({}));
-      expect(component.dataSource.reload).toHaveBeenCalledTimes(1);
+      expect(mockHTTable.reload).toHaveBeenCalledTimes(1);
     });
 
     it('should NOT show a success alert when the API call fails', () => {
@@ -576,9 +576,9 @@ describe('AccessGroupsTableComponent', () => {
       expect(mockAlertService.showSuccessMessage).not.toHaveBeenCalled();
     });
 
-    it('should NOT reload the datasource when the API call fails', () => {
+    it('should NOT reload the table when the API call fails', () => {
       triggerConfirmedBulkDelete(throwError(() => new Error('fail')));
-      expect(component.dataSource.reload).not.toHaveBeenCalled();
+      expect(mockHTTable.reload).not.toHaveBeenCalled();
     });
 
     it('should NOT call the API when the dialog is dismissed', () => {

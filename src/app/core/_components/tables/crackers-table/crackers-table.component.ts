@@ -185,7 +185,7 @@ export class CrackersTableComponent extends BaseTableComponent implements OnInit
       .subscribe(() => {
         this.crackerBinaryTypes.invalidate();
         this.alertService.showSuccessMessage('Successfully deleted crackers');
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

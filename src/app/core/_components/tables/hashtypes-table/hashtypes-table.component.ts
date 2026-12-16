@@ -188,7 +188,7 @@ export class HashtypesTableComponent extends BaseTableComponent implements OnIni
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted hashtypes!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

@@ -430,7 +430,7 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully ${action} agents!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -463,7 +463,7 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
         this.alertService.showSuccessMessage(
           unassign ? 'Successfully unassigned agents!' : 'Successfully deleted agents!'
         );
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -478,7 +478,7 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.alertService.showSuccessMessage('Successfully unassigned agent!');
-          this.dataSource.reload();
+          this.reload();
         });
     } else {
       this.gs
@@ -486,7 +486,7 @@ export class AgentsTableComponent extends BaseTableComponent implements OnInit, 
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.alertService.showSuccessMessage('Successfully deleted agent!');
-          this.dataSource.reload();
+          this.reload();
         });
     }
   }

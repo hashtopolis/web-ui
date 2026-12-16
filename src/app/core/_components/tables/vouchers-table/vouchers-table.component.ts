@@ -173,7 +173,7 @@ export class VouchersTableComponent extends BaseTableComponent implements OnInit
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted vouchers!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

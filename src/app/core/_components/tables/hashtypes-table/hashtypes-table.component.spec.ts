@@ -249,7 +249,6 @@ describe('HashtypesTableComponent lifecycle and interactions', () => {
     expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('submits a confirmed bulk deletion', () => {
-    const reloadRows = vi.spyOn(component.dataSource, 'reload').mockImplementation(() => {});
     const open = vi
       .spyOn(TestBed.inject(MatDialog), 'open')
       .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
@@ -266,6 +265,6 @@ describe('HashtypesTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.HASHTYPES, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
-    expect(reloadRows).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 });

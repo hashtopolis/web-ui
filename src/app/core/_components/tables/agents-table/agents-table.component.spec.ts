@@ -83,7 +83,7 @@ describe('AgentsTableComponent', () => {
     const dialog = TestBed.inject(MatDialog);
     const gs = TestBed.inject(GlobalService);
     const deleteRequest = vi.spyOn(gs, 'delete').mockReturnValue(of({}));
-    const reload = vi.spyOn(component.dataSource, 'reload');
+    const reload = vi.spyOn(component, 'reload');
     const open = vi.spyOn(dialog, 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
     const event = { data: agent, menuItem: { label: 'Delete', action: RowActionMenuAction.DELETE } };
 
@@ -105,7 +105,7 @@ describe('AgentsTableComponent', () => {
   it('activates selected agents only after confirmation', () => {
     const agents = [{ id: 4, type: 'agent', agentName: 'Worker' }] as JAgent[];
     const update = vi.spyOn(TestBed.inject(GlobalService), 'bulkUpdate').mockReturnValue(of({}));
-    const reload = vi.spyOn(component.dataSource, 'reload');
+    const reload = vi.spyOn(component, 'reload');
     vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
       afterClosed: () => of({ action: BulkActionMenuAction.ACTIVATE, data: agents })
     } as never);
@@ -125,7 +125,7 @@ describe('AgentsTableComponent', () => {
   ])('updates a single agent for %s', (action, isActive) => {
     const agent = { id: 4, type: 'agent', agentName: 'Worker' } as JAgent;
     const update = vi.spyOn(TestBed.inject(GlobalService), 'bulkUpdate').mockReturnValue(of({}));
-    const reload = vi.spyOn(component.dataSource, 'reload');
+    const reload = vi.spyOn(component, 'reload');
     component.rowActionClicked({ data: agent, menuItem: { label: 'Change', action } });
     expect(update).toHaveBeenCalledExactlyOnceWith(SERV.AGENTS, [agent], { isActive });
     expect(reload).toHaveBeenCalledOnce();
@@ -154,7 +154,7 @@ describe('AgentsTableComponent', () => {
   it('deletes an unassigned agent after confirmation', () => {
     const agent = { id: 4, type: 'agent', agentName: 'Worker' } as JAgent;
     const request = vi.spyOn(TestBed.inject(GlobalService), 'delete').mockReturnValue(of({}));
-    const reload = vi.spyOn(component.dataSource, 'reload');
+    const reload = vi.spyOn(component, 'reload');
     vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
       afterClosed: () => of({ action: RowActionMenuAction.DELETE, data: [agent] })
     } as never);
@@ -205,10 +205,21 @@ describe('AgentsTableComponent', () => {
     expect(error).toHaveBeenCalledExactlyOnceWith('Failed to unassign agents!');
   });
 
+  it('reloads the current page after a confirmed bulk deletion', () => {
+    const agents = [{ id: 4, type: 'agent', agentName: 'Worker' }] as JAgent[];
+    vi.spyOn(TestBed.inject(GlobalService), 'bulkDelete').mockReturnValue(of({}));
+    const reload = vi.spyOn(component, 'reload');
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action: BulkActionMenuAction.DELETE, data: agents })
+    } as never);
+    component.bulkActionClicked({ data: agents, menuItem: { label: 'Delete', action: BulkActionMenuAction.DELETE } });
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
+  });
+
   it('does not reload or show success when bulk deletion fails', () => {
     const agents = [{ id: 4, type: 'agent', agentName: 'Worker' }] as JAgent[];
     vi.spyOn(TestBed.inject(GlobalService), 'bulkDelete').mockReturnValue(throwError(() => new Error('failed')));
-    const reload = vi.spyOn(component.dataSource, 'reload');
+    const reload = vi.spyOn(component, 'reload');
     const success = vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage');
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({

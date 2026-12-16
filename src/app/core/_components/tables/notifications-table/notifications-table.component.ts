@@ -243,7 +243,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted notifications!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 
@@ -258,7 +258,7 @@ export class NotificationsTableComponent extends BaseTableComponent implements O
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully ${action} notifications!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

@@ -584,6 +584,7 @@ describe('HashlistsTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.HASHLISTS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('archives the selected hashlists after confirmation', () => {
     const rows = [row, { ...row, id: 29 }];

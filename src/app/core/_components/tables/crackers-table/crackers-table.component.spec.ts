@@ -245,6 +245,7 @@ describe('CrackersTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.CRACKERS_TYPES, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('links each installed version and exports its name and version', async () => {

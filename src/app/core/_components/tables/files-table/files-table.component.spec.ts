@@ -308,7 +308,7 @@ describe('FilesTableComponent lifecycle and interactions', () => {
   let fixture: ComponentFixture<FilesTableComponent>;
   let component: FilesTableComponent;
   let loadAllMock: MockInstance<FilesDataSource['loadAll']>;
-  let api: MockedObject<Pick<GlobalService, 'getFile'>>;
+  let api: MockedObject<Pick<GlobalService, 'bulkDelete' | 'getFile'>>;
   const row = {
     id: 17,
     type: 'files',
@@ -324,6 +324,7 @@ describe('FilesTableComponent lifecycle and interactions', () => {
   beforeEach(() => {
     const loadAll = vi.spyOn(FilesDataSource.prototype, 'loadAll').mockImplementation(() => undefined);
     api = {
+      bulkDelete: vi.fn().mockName('GlobalService.bulkDelete').mockReturnValue(of({})),
       getFile: vi.fn().mockName('GlobalService.getFile')
     };
     TestBed.configureTestingModule({
@@ -379,6 +380,17 @@ describe('FilesTableComponent lifecycle and interactions', () => {
       operator: FilterType.ICONTAINS,
       parent: undefined
     });
+  });
+  it('reloads the current page after a confirmed bulk deletion', () => {
+    const reload = vi.spyOn(component, 'reload').mockImplementation(() => {});
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of({ action: 'bulk-delete', data: [row] })
+    } as ReturnType<MatDialog['open']>);
+
+    component.bulkActionClicked({ data: [row], menuItem: { action: 'bulk-delete', label: '' } });
+
+    expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.FILES, [row]);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('delegates the selected file download', () => {
     component.rowActionClicked({ data: row, menuItem: { action: 'download', label: '' } });
