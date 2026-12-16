@@ -306,6 +306,60 @@ describe('HashlistsDataSource', () => {
     });
   });
 
+  // active filter
+
+  describe('active filter', () => {
+    const nameFilter: Filter = { field: 'name', operator: FilterType.ICONTAINS, value: 'sha1' };
+    const lastParams = () => gsSpy.getAll.mock.lastCall![1] as RequestParams;
+
+    beforeEach(() => {
+      gsSpy.getAll.mockReturnValue(
+        of(
+          mockResponse({
+            meta: { page: { total_elements: 60 } },
+            links: { self: '/test', next: 'https://api/hashlists?page%5Bafter%5D=next-cursor' }
+          })
+        )
+      );
+      dataSource.pageSize = 25;
+      dataSource.loadAll(nameFilter);
+    });
+
+    it('should stay active when the next page is loaded', () => {
+      dataSource.setPaginationConfig(25, 60, dataSource.pageAfter, null, 1);
+      dataSource.reload();
+
+      expect(lastParams().page).toStrictEqual({ size: 25, after: 'next-cursor' });
+      expect(lastParams().filter).toContainEqual(nameFilter);
+    });
+
+    it('should stay active when the current page is reloaded', () => {
+      const displayed = lastParams();
+
+      dataSource.reloadCurrentPage();
+
+      expect(gsSpy.getAll).toHaveBeenCalledTimes(2);
+      expect(lastParams()).toStrictEqual(displayed);
+      expect(dataSource.keepsFilterOnReload).toBe(true);
+    });
+
+    it('should stay active when switching to archived hashlists', () => {
+      dataSource.setIsArchived(true);
+      dataSource.loadAll();
+
+      expect(lastParams().filter).toContainEqual(nameFilter);
+      expect(lastParams().filter).toContainEqual(expect.objectContaining({ field: 'isArchived', value: true }));
+    });
+
+    it('should be removed by clearFilter()', () => {
+      dataSource.clearFilter();
+      expect(lastParams().filter).not.toContainEqual(nameFilter);
+
+      dataSource.reload();
+      expect(lastParams().filter).not.toContainEqual(nameFilter);
+    });
+  });
+
   // loadAll() - super hashlist mode
 
   describe('loadAll() - super hashlist mode', () => {
