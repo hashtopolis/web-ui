@@ -13,7 +13,7 @@
     }
     <!-- refresh -->
     <div class="table-action-wrapper">
-      <button (click)="reload()" matButton>
+      <button (click)="reloadByUser()" matButton>
         <mat-icon>refresh</mat-icon>
         Reload
       </button>
@@ -129,7 +129,9 @@
   @if (inlineEditRowLabel) {
     <div role="status">
       @if (!isLoading && lastEditedRowOutsidePage; as label) {
-        <p class="mb-2 text-sm">Last selected for editing: {{ label }}, not shown on this page.</p>
+        <p class="mb-2 text-sm" [class.inline-edit-message-fading]="isLastEditedRowFading">
+          Last selected for editing: {{ label }}, not shown on this page.
+        </p>
       }
     </div>
   }
@@ -382,7 +384,8 @@
         *matRowDef="let row; columns: displayedColumns"
         mat-row
         [ngClass]="rowClass ? rowClass!(row) : ''"
-        [class.row-inline-edited]="isInlineEditHighlighted(row)"
+        [class.row-inline-edited]="isLastEditedRow(row) && !isLastEditedRowFading"
+        [class.row-inline-edited-fading]="isLastEditedRow(row) && isLastEditedRowFading"
       ></tr>
       <tr *matNoDataRow class="mat-row">
         <td [attr.colspan]="displayedColumns.length" class="mat-cell no-data">

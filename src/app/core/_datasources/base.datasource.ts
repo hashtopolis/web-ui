@@ -103,6 +103,9 @@ export abstract class BaseDataSource<
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
   private activeInlineEdits = 0;
+  private readonly autoReloadSubject = new Subject<void>();
+  /** Emits when an auto reload has started. Ticks skipped because of an open editor or a running load don't count. */
+  readonly autoReload$ = this.autoReloadSubject.asObservable();
   /** Cursor of the latest page request, restored by {@link reloadCurrentPage}. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
@@ -498,6 +501,7 @@ export abstract class BaseDataSource<
         return;
       }
       this.reloadCurrentPage();
+      this.autoReloadSubject.next();
     });
   }
 

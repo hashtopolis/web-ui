@@ -280,6 +280,7 @@ describe('HTTableComponent', () => {
     const firstRow: TestModel = { id: 1, type: 'task', name: 'First task' };
     const secondRow: TestModel = { id: 2, type: 'task', name: 'Second task' };
     const nextRefreshTimestamp = 1;
+    let refresh$: Subject<void>;
     const columns: HTTableColumn[] = [
       { id: 1, editable: (row: TestModel) => ({ data: row, action: 'rename', value: row.name }) },
       {
@@ -309,6 +310,7 @@ describe('HTTableComponent', () => {
           { provide: UiSettingsService, useValue: settings }
         ]
       });
+      refresh$ = new Subject<void>();
       fixture = TestBed.createComponent(HTTableComponent<TestModel>);
       root = fixture.nativeElement;
       dataSource = new InlineEditDataSource(
@@ -319,8 +321,11 @@ describe('HTTableComponent', () => {
             { provide: UIConfigService, useValue: {} },
             { provide: PermissionService, useValue: {} },
             { provide: JsonAPISerializer, useValue: {} },
-            { provide: AutoRefreshService, useValue: { nextRefreshTimestamp } },
-            { provide: HttpCacheService, useValue: {} }
+            {
+              provide: AutoRefreshService,
+              useValue: { nextRefreshTimestamp, refresh$, startAutoRefresh: vi.fn().mockName('startAutoRefresh') }
+            },
+            { provide: HttpCacheService, useValue: { invalidate: vi.fn().mockName('invalidate') } }
           ]
         })
       );
@@ -451,6 +456,143 @@ describe('HTTableComponent', () => {
       }
     );
 
+    describe('fading out', () => {
+      const message = 'Last selected for editing: task #1 (First task), not shown on this page.';
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.spyOn(dataSource, 'reload').mockImplementation(() => (dataSource.loading = true));
+        dataSource.startAutoRefresh();
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      function editAndCancel(index: number): void {
+        openEditor(index);
+        root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+        fixture.detectChanges();
+      }
+
+      function finishLoad(rows: TestModel[]): void {
+        dataSource.setData(rows);
+        dataSource.loading = false;
+        fixture.detectChanges();
+      }
+
+      function autoReload(rows: TestModel[] = [{ ...firstRow }, { ...secondRow }]): void {
+        refresh$.next();
+        expect(dataSource.loading).toBe(true);
+        finishLoad(rows);
+      }
+
+      function clickReload(): void {
+        const button = [...root.querySelectorAll('button')].find((b) =>
+          /^refresh\s+Reload$/.test(b.textContent!.trim())
+        );
+        button!.click();
+        fixture.detectChanges();
+      }
+
+      const fadingRow = () => root.querySelector('tr.row-inline-edited-fading');
+      const fadingMessage = () => root.querySelector('[role="status"] .inline-edit-message-fading');
+
+      async function finishFade(): Promise<void> {
+        await vi.advanceTimersByTimeAsync(1500);
+        fixture.detectChanges();
+      }
+
+      it('fades the highlight once the second auto reload has finished', async () => {
+        editAndCancel(0);
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(0));
+
+        refresh$.next();
+        fixture.detectChanges();
+        expect(highlightedRow()).toBe(rowAt(0));
+        finishLoad([{ ...secondRow }, { ...firstRow }]);
+        expect(highlightedRow()).toBeNull();
+        expect(fadingRow()).toBe(rowAt(1));
+
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+      });
+
+      it('fades the message once the second auto reload has finished', async () => {
+        editAndCancel(0);
+        autoReload([secondRow]);
+        expect(editStatus()).toBe(message);
+        expect(fadingMessage()).toBeNull();
+
+        autoReload([secondRow]);
+        expect(editStatus()).toBe(message);
+        expect(fadingMessage()).not.toBeNull();
+
+        await finishFade();
+        expect(editStatus()).toBe('');
+      });
+
+      it('fades the highlight and the message on the first reload by the user', async () => {
+        editAndCancel(0);
+        clickReload();
+        finishLoad([{ ...firstRow }]);
+        expect(fadingRow()).toBe(rowAt(0));
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+
+        editAndCancel(0);
+        clickReload();
+        finishLoad([secondRow]);
+        expect(fadingMessage()).not.toBeNull();
+        await finishFade();
+        expect(editStatus()).toBe('');
+      });
+
+      it('does not count reloads after a saved edit', () => {
+        editAndCancel(0);
+        for (let i = 0; i < 3; i++) {
+          fixture.componentInstance.reload();
+          finishLoad([{ ...firstRow }, { ...secondRow }]);
+        }
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('does not count ticks skipped while an editor is open', () => {
+        openEditor(0);
+        refresh$.next();
+        refresh$.next();
+        expect(dataSource.reload).not.toHaveBeenCalled();
+        root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('starts over when another row is edited, even during the fade', async () => {
+        editAndCancel(0);
+        autoReload();
+        editAndCancel(1);
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(1));
+
+        autoReload();
+        expect(fadingRow()).toBe(rowAt(1));
+        editAndCancel(0);
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('keeps the message cleared when the fade starts', () => {
+        editAndCancel(0);
+        fixture.componentInstance.clearLastEditedRowLabel();
+        autoReload([secondRow]);
+        autoReload([secondRow]);
+        expect(editStatus()).toBe('');
+      });
+    });
+
     it('only moves the highlight for checkbox columns that allow it', async () => {
       await saveFirstRow();
       const toggle = (index: number) => {
@@ -556,7 +698,7 @@ describe('HTTableComponent', () => {
     component.linkClicked = { emit: linkEmit } as never;
     component.rowAction(event);
     component.editableInputSaved(editable);
-    component.editableCheckboxSaved(row, editable);
+    component.editableCheckboxSaved(row, editable, false);
     component.onLinkClicked();
     expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
     expect(inputEmit).toHaveBeenCalledExactlyOnceWith(editable);
