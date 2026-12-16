@@ -1,6 +1,6 @@
 import { Observable, catchError, of } from 'rxjs';
 
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { JPreprocessor } from '@models/preprocessor.model';
@@ -30,7 +30,7 @@ import { FilterType } from '@src/app/core/_models/request-params.model';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class PreprocessorsTableComponent extends BaseTableComponent implements OnInit {
+export class PreprocessorsTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
   tableColumns: HTTableColumn[] = [];
   dataSource: PreprocessorsDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -40,9 +40,13 @@ export class PreprocessorsTableComponent extends BaseTableComponent implements O
     this.dataSource = new PreprocessorsDataSource(this.injector);
     this.dataSource.setColumns(this.tableColumns);
     this.contextMenuService = new PreProContextMenuService(this.permissionService).addContextMenu();
-    this.dataSource.loadAll();
     // Setup filter error handling
     this.setupFilterErrorSubscription(this.dataSource);
+  }
+
+  ngAfterViewInit(): void {
+    // Wait until the table has restored its saved page
+    this.dataSource.loadAll();
   }
 
   filter(input: string) {

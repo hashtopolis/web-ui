@@ -175,6 +175,16 @@ describe('UsersTableComponent lifecycle and interactions', () => {
   it('loads rows on initialization', () => {
     expect(loadAllMock).toHaveBeenCalledTimes(1);
   });
+
+  it('waits for the table to restore its saved page before loading', () => {
+    loadAllMock.mockClear();
+
+    component.ngOnInit();
+    expect(loadAllMock).not.toHaveBeenCalled();
+
+    component.ngAfterViewInit();
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
   it('requests a case-insensitive search on the selected column', () => {
     component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
     loadAllMock.mockClear();
