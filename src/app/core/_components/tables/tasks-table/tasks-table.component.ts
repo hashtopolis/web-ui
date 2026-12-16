@@ -679,7 +679,7 @@ export class TasksTableComponent extends BaseTableComponent implements OnInit, O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted task!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

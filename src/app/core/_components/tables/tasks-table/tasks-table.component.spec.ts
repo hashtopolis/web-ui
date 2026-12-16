@@ -1047,6 +1047,9 @@ describe('TasksTableComponent', () => {
 
       expect(mockGlobalService.bulkDelete).toHaveBeenCalled();
       expect(mockAlertService.showSuccessMessage).toHaveBeenCalledWith('Successfully deleted task!');
+      // Reloading the data source directly would request the next page
+      expect(component.table.reload).toHaveBeenCalledOnce();
+      expect(component.mockDataSource.reload).not.toHaveBeenCalled();
     });
 
     it('should not call action if result is falsy', () => {
