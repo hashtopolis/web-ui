@@ -13,6 +13,8 @@ import { BaseDataSource } from '@datasources/base.datasource';
 import { formatUnixTimestamp } from '@src/app/shared/utils/datetime';
 
 export class SearchHashDataSource extends BaseDataSource<SearchHashModel> {
+  override readonly keepsFilterOnReload = false;
+
   private search: string[];
   private dateTimeFormat: string;
 

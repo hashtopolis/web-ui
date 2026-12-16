@@ -89,6 +89,9 @@ export abstract class BaseDataSource<
    */
   protected originalData: T[] = [];
 
+  /** Whether {@link reload} applies the current backend filter again. Set to false if a reload drops it. */
+  readonly keepsFilterOnReload: boolean = true;
+
   public autoRefreshEnabled = false;
   lastUpdated: Date;
 
@@ -99,7 +102,7 @@ export abstract class BaseDataSource<
   autoRefreshService: AutoRefreshService;
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
-  /** Cursor of the latest page request, restored before each auto-refresh reload. */
+  /** Cursor of the latest page request, restored by {@link reloadCurrentPage}. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
 
@@ -124,7 +127,7 @@ export abstract class BaseDataSource<
 
   /**
    * Sets the loading state and triggers change detection.
-   * Starting a load also remembers the cursor it requests, so auto-refresh can reload the same page.
+   * Starting a load also remembers the cursor it requests, so {@link reloadCurrentPage} can repeat it.
    * @param value - The boolean value representing the loading state to be set.
    */
   set loading(value: boolean) {
@@ -435,6 +438,16 @@ export abstract class BaseDataSource<
   }
 
   /**
+   * Reloads the page that was requested last from the network.
+   * A plain {@link reload} would request the next page, as the cursors point there once a page has loaded.
+   */
+  reloadCurrentPage(): void {
+    this.pageAfter = this._refreshPageAfter;
+    this.pageBefore = this._refreshPageBefore;
+    this.forceReload();
+  }
+
+  /**
    * Enable or disable auto-refresh and subscribe to refresh events
    * @param flag - true to enable auto-refresh, false to disable
    */
@@ -445,10 +458,7 @@ export abstract class BaseDataSource<
     this.autoRefreshEnabled = flag; // Keep the flag in sync
     this.autoRefreshService.toggleAutoRefresh(flag, { immediate: true });
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.cacheService.invalidate();
-      this.pageAfter = this._refreshPageAfter;
-      this.pageBefore = this._refreshPageBefore;
-      this.reload();
+      this.reloadCurrentPage();
     });
   }
 
@@ -474,10 +484,7 @@ export abstract class BaseDataSource<
     this.autoRefreshEnabled = true; // Keep the flag in sync
     this.autoRefreshService.startAutoRefresh({ immediate: false });
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.cacheService.invalidate();
-      this.pageAfter = this._refreshPageAfter;
-      this.pageBefore = this._refreshPageBefore;
-      this.reload();
+      this.reloadCurrentPage();
     });
   }
 

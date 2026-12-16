@@ -652,6 +652,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     this.dataSource.clearSelection();
     this.dataSource.pageAfter = null;
     this.dataSource.pageBefore = null;
+    this.dataSource.index = 0;
     if (this.filterMode === 'client') {
       this.dataSource.applyClientFilter(value, this.selectedFilterColumn);
     } else {
@@ -768,23 +769,17 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     this.temperatureInformationClicked.emit();
   }
   /**
-   * Reloads the data in the table and the bulk menu.
+   * Reloads the displayed page and the bulk menu. The filter text is only cleared if the reload drops the filter.
    */
   reload(): void {
     this.dataSource.reset(false);
-    const reloadSettings = this.uiSettings.getTableConfig(this.name);
-    if (reloadSettings) {
-      this.dataSource.pageSize = reloadSettings.page;
-      this.dataSource.pageAfter = reloadSettings.start;
-      this.dataSource.pageBefore = reloadSettings.before;
-      this.dataSource.index = reloadSettings.index ?? 0;
-    }
-    // Note: totalItems is NOT restored from localStorage as it should always come from the API response
-    this.dataSource.forceReload();
+    this.dataSource.reloadCurrentPage();
     if (this.bulkMenu) {
       this.bulkMenu.reload();
     }
-    this.filterQueryFormGroup.controls.textFilter.setValue('', { emitEvent: false });
+    if (this.filterMode === 'client' || !this.dataSource.keepsFilterOnReload) {
+      this.filterQueryFormGroup.controls.textFilter.setValue('', { emitEvent: false });
+    }
   }
   clearSearchBox(): void {
     this.filterQueryFormGroup.controls.textFilter.setValue('');
