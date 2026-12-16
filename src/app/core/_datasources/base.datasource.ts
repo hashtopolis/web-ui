@@ -99,7 +99,7 @@ export abstract class BaseDataSource<
   autoRefreshService: AutoRefreshService;
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
-  /** Cursor that was used to load the currently displayed page, restored before each auto-refresh reload. */
+  /** Cursor of the latest page request, restored before each auto-refresh reload. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
 
@@ -124,9 +124,13 @@ export abstract class BaseDataSource<
 
   /**
    * Sets the loading state and triggers change detection.
+   * Starting a load also remembers the cursor it requests, so auto-refresh can reload the same page.
    * @param value - The boolean value representing the loading state to be set.
    */
   set loading(value: boolean) {
+    if (value) {
+      this.rememberRefreshCursor();
+    }
     this.loadingSubject.next(value);
     this.cdr.markForCheck();
   }
@@ -353,11 +357,6 @@ export abstract class BaseDataSource<
     pageBefore: number | string | null | undefined,
     index: number
   ): void {
-    // Capture the cursors that were actually used to load this page before overwriting with the
-    // next/prev page cursors returned by the API. Auto-refresh uses these to reload the same page.
-    this._refreshPageAfter = this.pageAfter;
-    this._refreshPageBefore = this.pageBefore;
-
     this.pageSize = pageSize;
     this.totalItems = totalItems ?? this.totalItems;
 
@@ -482,6 +481,15 @@ export abstract class BaseDataSource<
     });
   }
 
+  /**
+   * Must run when a page is requested, not when its response arrives: the HTTP cache can deliver two responses
+   * for one request (stale, then revalidated), and the first one already replaces the cursors with the next page's.
+   */
+  private rememberRefreshCursor(): void {
+    this._refreshPageAfter = this.pageAfter;
+    this._refreshPageBefore = this.pageBefore;
+  }
+
   applyFilterWithPaginationReset<B extends IParamBuilder>(
     params: B,
     activeFilter: Filter | null | undefined,
@@ -491,6 +499,7 @@ export abstract class BaseDataSource<
       // Reset pagination only when filter changes (not during pagination)
       if (query && query.value) {
         this.setPaginationConfig(this.pageSize, undefined, undefined, undefined, 0);
+        this.rememberRefreshCursor();
         params.setPageAfter(undefined);
         params.setPageBefore(undefined);
       }

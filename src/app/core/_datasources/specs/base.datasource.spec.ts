@@ -6,9 +6,11 @@ import { ChangeDetectorRef, Injector } from '@angular/core';
 
 import { BaseModel } from '@models/base.model';
 import { TableSortDirection } from '@models/config-ui.model';
+import { FilterType } from '@models/request-params.model';
 
 import { JsonAPISerializer } from '@services/api/serializer-service';
 import { GlobalService } from '@services/main.service';
+import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 import { PermissionService } from '@services/permission/permission.service';
 import { HttpCacheService } from '@services/shared/http-cache.service';
 import { AutoRefreshService } from '@services/shared/refresh/auto-refresh.service';
@@ -296,7 +298,9 @@ describe('BaseDataSource Pagination', () => {
   it('restores the active cursor and reloads when auto-refresh emits', () => {
     dataSource.pageAfter = 'used-after';
     dataSource.pageBefore = 'used-before';
+    dataSource.loading = true;
     dataSource.setPaginationConfig(5, 20, 'next-after', 'next-before', 1);
+    dataSource.loading = false;
     dataSource.toggleAutoRefresh(true);
 
     refresh$.next();
@@ -305,6 +309,37 @@ describe('BaseDataSource Pagination', () => {
     expect(dataSource.pageAfter).toBe('used-after');
     expect(dataSource.pageBefore).toBe('used-before');
     expect(dataSource.reload).toHaveBeenCalledOnce();
+  });
+
+  it('reloads the displayed page when a stale cached response is followed by the fresh one', () => {
+    dataSource.startAutoRefresh();
+    dataSource.loading = true;
+    // The HTTP cache delivers the stale and the revalidated response to the same subscriber.
+    dataSource.setPaginationConfig(5, 20, 'next-after', null, 0);
+    dataSource.setPaginationConfig(5, 20, 'next-after', null, 0);
+    dataSource.loading = false;
+
+    refresh$.next();
+
+    expect(dataSource.reload).toHaveBeenCalledOnce();
+    expect(dataSource.pageAfter).toBeUndefined();
+    expect(dataSource.pageBefore).toBeUndefined();
+  });
+
+  it('reloads the first page of a filter applied on a later page', () => {
+    const params = new RequestParamBuilder();
+    const filter = { field: 'name', operator: FilterType.ICONTAINS, value: 'a' };
+    dataSource.startAutoRefresh();
+    dataSource.pageAfter = 'used-after';
+    dataSource.loading = true;
+    dataSource.applyFilterWithPaginationReset(params, filter, filter);
+    dataSource.setPaginationConfig(5, 20, 'next-after', null, 0);
+    dataSource.loading = false;
+
+    refresh$.next();
+
+    expect(dataSource.reload).toHaveBeenCalledOnce();
+    expect(dataSource.pageAfter).toBeUndefined();
   });
 
   it('emits normalized HTTP filter error messages', () => {
