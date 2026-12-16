@@ -105,6 +105,7 @@
                   (debounceInput)="emitFilterValue()"
                   (keyup.enter)="emitFilterValue()"
                   placeholder="Filter"
+                  aria-label="Filter table rows"
                   [attr.aria-invalid]="filterError ? 'true' : 'false'"
                   [attr.aria-describedby]="filterError ? 'filter-error-message' : null"
                 />
@@ -230,8 +231,46 @@
 
       @for (tableColumn of tableColumns; track tableColumn.id) {
         <ng-container [matColumnDef]="tableColumn.id + ''" [sticky]="isLeadingSticky(tableColumn)">
-          <!-- if sortable column header -->
-          @if (tableColumn.isSortable) {
+          <ng-template #columnHeaderCheckbox>
+            @if (tableColumn.headerCheckbox; as headerCheckbox) {
+              @let state = headerCheckbox.state();
+              <mat-checkbox
+                [checked]="state.checked"
+                [indeterminate]="state.indeterminate"
+                [disabled]="state.disabled"
+                [aria-label]="'Select all ' + columnLabels[tableColumn.id]"
+                (change)="headerCheckbox.change($event.checked)"
+              />
+            }
+          </ng-template>
+          @if (tableColumn.isSortable && tableColumn.headerCheckbox) {
+            @let sortDirection = matSort.active === tableColumn.id + '' ? matSort.direction : '';
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              [attr.aria-sort]="sortDirection ? (sortDirection === 'asc' ? 'ascending' : 'descending') : null"
+              [class.cell-numeric]="tableColumn.isNumeric"
+              [class]="tableColumn.cssClass"
+            >
+              <div class="flex items-center" [class.justify-end]="!tableColumn.isNumeric">
+                <ng-container [ngTemplateOutlet]="columnHeaderCheckbox"></ng-container>
+                <button
+                  type="button"
+                  class="flex cursor-pointer items-center"
+                  [disabled]="matSort.disabled"
+                  [attr.aria-label]="'Sort by ' + columnLabels[tableColumn.id]"
+                  (click)="sortColumn(tableColumn)"
+                >
+                  @if (sortDirection) {
+                    <mat-icon aria-hidden="true">{{
+                      sortDirection === 'asc' ? 'arrow_upward' : 'arrow_downward'
+                    }}</mat-icon>
+                  }
+                  {{ columnLabels[tableColumn.id] }}
+                </button>
+              </div>
+            </th>
+          } @else if (tableColumn.isSortable) {
             <th
               mat-header-cell
               *matHeaderCellDef
@@ -251,6 +290,7 @@
               [class]="tableColumn.cssClass"
               mat-header-cell
             >
+              <ng-container [ngTemplateOutlet]="columnHeaderCheckbox"></ng-container>
               {{ columnLabels[tableColumn.id] }}
             </th>
           }

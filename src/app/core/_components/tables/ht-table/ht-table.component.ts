@@ -530,6 +530,15 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     });
   }
 
+  sortColumn(column: HTTableColumn): void {
+    this.matSort.sort({
+      id: String(column.id),
+      start: this.matSort.start,
+      disableClear: this.matSort.disableClear
+    });
+    this.onColumnHeaderClick(column);
+  }
+
   /**
    * Handles the click event when a column header is clicked for sorting.
    * Updates the sorting order in the UI settings based on the clicked column.

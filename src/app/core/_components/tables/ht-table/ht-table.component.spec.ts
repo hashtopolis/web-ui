@@ -1,12 +1,15 @@
 import { Subject, of } from 'rxjs';
-import type { Mock } from 'vitest';
+import type { Mock, MockedObject } from 'vitest';
 
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SelectionModel } from '@angular/cdk/collections';
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 
@@ -19,6 +22,8 @@ import { COL_ROW_ACTION, COL_SELECT } from '@components/tables/ht-table/ht-table
 
 import { BaseDataSource } from '@datasources/base.datasource';
 
+import { CoreComponentsModule } from '@src/app/core/_components/core-components.module';
+import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
 interface TestModel extends BaseModel {
   name: string;
 }
@@ -798,6 +803,90 @@ describe('HTTableComponent', () => {
       component.copyCellValue(copy, row, clickOn(button, 0, 0));
 
       expect(focusMonitor.focusVia).toHaveBeenCalledExactlyOnceWith(button, 'keyboard');
+    });
+  });
+
+  describe('HTTableComponent template', () => {
+    let uiSettings: MockedObject<UiSettingsService>;
+    let dataSource: MockedObject<BaseDataSource<TestModel>>;
+
+    beforeEach(async () => {
+      uiSettings = {
+        getTableSettings: vi.fn().mockName('UiSettingsService.getTableSettings').mockReturnValue([1]),
+        getTableConfig: vi.fn().mockName('UiSettingsService.getTableConfig').mockReturnValue(null),
+        updateTableSettings: vi.fn().mockName('UiSettingsService.updateTableSettings')
+      } as MockedObject<UiSettingsService>;
+      dataSource = {
+        loading$: of(false),
+        connect: vi.fn().mockName('BaseDataSource.connect').mockReturnValue(of([])),
+        disconnect: vi.fn().mockName('BaseDataSource.disconnect'),
+        setPaginationConfig: vi.fn().mockName('BaseDataSource.setPaginationConfig')
+      } as unknown as MockedObject<BaseDataSource<TestModel>>;
+
+      await TestBed.configureTestingModule({
+        imports: [CoreComponentsModule],
+        providers: [
+          provideHttpClient(),
+          provideRouter([]),
+          provideDisabledMaterialAnimations(),
+          { provide: UiSettingsService, useValue: uiSettings }
+        ]
+      }).compileComponents();
+    });
+
+    it.each([true, false])('renders the header checkbox when sortable is %s', async (isSortable) => {
+      const fixture = TestBed.createComponent(HTTableComponent);
+      const change = vi.fn().mockName('headerCheckbox.change');
+
+      fixture.componentRef.setInput('name', 'accessPermissionGroupsUserTable');
+      fixture.componentRef.setInput('columnLabels', { 1: 'Read' });
+      fixture.componentRef.setInput('tableColumns', [
+        {
+          id: 1,
+          isSortable,
+          headerCheckbox: {
+            state: signal({ checked: false, indeterminate: false, disabled: false }),
+            change
+          }
+        }
+      ]);
+      fixture.componentRef.setInput('dataSource', dataSource);
+
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+
+      const sort = vi.spyOn(fixture.componentInstance.matSort, 'sort');
+      const headerClick = vi.spyOn(fixture.componentInstance, 'onColumnHeaderClick').mockImplementation(() => {});
+
+      const root: HTMLElement = fixture.nativeElement;
+      const checkbox = root.querySelector<HTMLInputElement>('input[aria-label="Select all Read"]')!;
+      const sortButton = root.querySelector<HTMLButtonElement>('button[aria-label="Sort by Read"]');
+
+      expect(checkbox.tabIndex).toBe(0);
+      expect(checkbox.closest('button, [role="button"]')).toBeNull();
+      expect(sortButton !== null).toBe(isSortable);
+
+      checkbox.click();
+
+      expect(change).toHaveBeenCalledExactlyOnceWith(true);
+      expect(sort).not.toHaveBeenCalled();
+      expect(headerClick).not.toHaveBeenCalled();
+
+      const space = new KeyboardEvent('keydown', { key: ' ', keyCode: 32, bubbles: true, cancelable: true });
+      expect(checkbox.dispatchEvent(space)).toBe(true);
+      expect(sort).not.toHaveBeenCalled();
+
+      if (sortButton) {
+        expect(sortButton.tabIndex).toBe(0);
+        sortButton.click();
+        await fixture.whenStable();
+
+        expect(sort).toHaveBeenCalledTimes(1);
+        expect(headerClick).toHaveBeenCalledTimes(1);
+        expect(change).toHaveBeenCalledTimes(1);
+        expect(sortButton.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+        expect(sortButton.hasAttribute('aria-sort')).toBe(false);
+      }
     });
   });
 });
