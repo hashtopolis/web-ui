@@ -1,3 +1,20 @@
+<p class="text-xs text-subtle-foreground">
+  Connectivity reflects the last server observation. Unknown means the observation is stale or the server time is
+  unavailable or inconsistent. Reload or enable auto-reload to obtain current activity.
+</p>
+@if (dataSource.lastConnectivityObservation === null) {
+  <p class="text-xs" role="status">
+    Connectivity unavailable: the server did not supply a valid observation timestamp (meta.serverTime). Update the
+    backend to a version that supports this field.
+  </p>
+} @else if (dataSource.lastConnectivityObservation) {
+  <p class="text-xs text-subtle-foreground" data-testid="connectivity-observation-age">
+    Observation age: up to {{ connectivityObservationAge }} s (including request latency).
+    @if (connectivityObservationExpired) {
+      <strong>Observation expired. Reload or enable auto-reload for current connectivity.</strong>
+    }
+  </p>
+}
 <ht-table
   #table
   name="agentStatusTable"
@@ -5,6 +22,7 @@
   dataType="agents-status"
   [dataSource]="dataSource"
   [tableColumns]="tableColumns"
+  [orderSelectedColumns]="orderSelectedColumns"
   [isSelectable]="isSelectable"
   [isFilterable]="isFilterable"
   [contextMenuService]="contextMenuService"

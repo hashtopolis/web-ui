@@ -31,4 +31,23 @@ describe('InputNumberComponent', () => {
     expect(component.value).toBe(expected);
     expect(change).toHaveBeenCalledExactlyOnceWith(expected);
   });
+
+  it('preserves invalid integer text and rejects it without silently changing the value', () => {
+    component.integerOnly = true;
+    fixture.detectChanges();
+    const change = vi.fn();
+    component.registerOnChange(change);
+    const field = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(field.type).toBe('text');
+    for (const input of ['1e3', '1.5', '-5', 'abc']) {
+      field.value = input;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(field.value).toBe(input);
+      expect(change).toHaveBeenLastCalledWith(NaN);
+    }
+    field.value = '120';
+    field.dispatchEvent(new Event('input'));
+    expect(change).toHaveBeenLastCalledWith(120);
+  });
 });

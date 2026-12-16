@@ -557,6 +557,7 @@ export const zTaskWrapperListResponse = z.object({
       )
   }),
   meta: z.object({
+    serverTime: z.int().optional(),
     page: z.object({
       total_elements: z.int()
     })
@@ -929,6 +930,7 @@ export const zTaskWrapperDisplayListResponse = z.object({
       )
   }),
   meta: z.object({
+    serverTime: z.int().optional(),
     page: z.object({
       total_elements: z.int()
     })

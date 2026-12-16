@@ -181,6 +181,8 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   /** The list of table columns and their configurations. */
   @Input() tableColumns: HTTableColumn[] = [];
 
+  @Input() orderSelectedColumns?: (selected: number[], previous: number[]) => number[];
+
   /** Pagination sizes to choose from. */
   @Input() paginationSizes: number[] = [5, 25, 50, 100, 250, 500, 1000, 5000];
 
@@ -520,7 +522,8 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
     dialogRef.afterClosed().subscribe((selectedColumns: string[]) => {
       if (selectedColumns) {
-        const numericColumns = selectedColumns.map(Number);
+        const selected = selectedColumns.map(Number);
+        const numericColumns = this.orderSelectedColumns?.(selected, this.displayedColumns.map(Number)) ?? selected;
         this.setDisplayedColumns(numericColumns);
         this.uiSettings.updateTableSettings(this.name, {
           columns: numericColumns

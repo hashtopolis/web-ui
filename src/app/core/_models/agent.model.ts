@@ -14,6 +14,13 @@ import { AgentOS, IgnoreErrors } from '@src/app/core/_constants/agentsc.config';
 export type JAgentIncludes =
   'user' | 'agentStats' | 'agentErrors' | 'accessGroups' | 'task' | 'chunk' | 'chunks' | 'tasks' | 'assignments';
 
+/** Local provenance for a single agent-list response, on the browser's monotonic clock. */
+export interface AgentConnectivityObservation {
+  serverTime: number;
+  requestedAt: number;
+  receivedAt: number;
+}
+
 /**
  * Interface for cracking agent
  * @extends BaseModel
@@ -30,6 +37,8 @@ export interface JAgent extends BaseModel {
   token: string;
   lastAct: string;
   lastTime: number;
+  /** Local provenance of the agent-list observation; never sent to the server. */
+  connectivityObservation?: AgentConnectivityObservation;
   lastIp: string;
   userId?: UserId | null;
   cpuOnly: boolean;

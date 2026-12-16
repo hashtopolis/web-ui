@@ -1,6 +1,6 @@
 import { HttpHeaderName } from '@constants/http.config';
 import { zAgentAssignmentListResponse, zAgentListResponse, zUserListResponse } from '@generated/api/zod';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
 import { ChangeDetectorRef, Injector } from '@angular/core';
@@ -9,6 +9,7 @@ import { TestBed } from '@angular/core/testing';
 import { JAgentAssignment } from '@models/agent-assignment.model';
 import { JAgent } from '@models/agent.model';
 import { RequestParams } from '@models/request-params.model';
+import { ResponseWrapper } from '@models/response.model';
 import { JTask } from '@models/task.model';
 import { JUser } from '@models/user.model';
 
@@ -80,6 +81,7 @@ describe('AgentsDataSource', () => {
   let dataSource: AgentsDataSource;
   let gsSpy: MockedObject<GlobalService>;
   let deserializeSpy: Mock;
+  let refreshTicks: Subject<void>;
 
   beforeEach(() => {
     gsSpy = {
@@ -94,11 +96,12 @@ describe('AgentsDataSource', () => {
       getUISettings: vi.fn().mockName('UIConfigService.getUISettings')
     };
     uiServiceSpy.getUISettings.mockReturnValue({});
+    refreshTicks = new Subject<void>();
     const autoRefreshSpy = {
       toggleAutoRefresh: vi.fn().mockName('AutoRefreshService.toggleAutoRefresh'),
       startAutoRefresh: vi.fn().mockName('AutoRefreshService.startAutoRefresh'),
       stopAutoRefresh: vi.fn().mockName('AutoRefreshService.stopAutoRefresh'),
-      refresh$: of()
+      refresh$: refreshTicks.asObservable()
     };
     const cacheSpy = {
       invalidate: vi.fn().mockName('HttpCacheService.invalidate')
@@ -162,6 +165,127 @@ describe('AgentsDataSource', () => {
   // loadAll()
 
   describe('loadAll()', () => {
+    it('does not starve slow connectivity responses when another refresh becomes due', () => {
+      dataSource.setConnectivityRequired(true);
+      const response = new Subject<ResponseWrapper>();
+      gsSpy.getAll.mockReturnValue(response);
+      dataSource.pageAfter = 'saved-page';
+      dataSource.index = 1;
+      dataSource.loadAll();
+      dataSource.startAutoRefresh();
+      refreshTicks.next();
+      expect(gsSpy.getAll).toHaveBeenCalledTimes(1);
+      expect(dataSource.pageAfter).toBe('saved-page');
+      const body = mockResponse();
+      response.next({ ...body, meta: { ...body.meta, page: { total_elements: 100 } } });
+      response.complete();
+      expect(dataSource.getOriginalData()).toHaveLength(1);
+      expect(dataSource.index).toBe(1);
+      refreshTicks.next();
+      expect(gsSpy.getAll).toHaveBeenCalledTimes(2);
+      expect(gsSpy.getAll.mock.lastCall![1]?.page?.after).toBe('saved-page');
+      dataSource.stopAutoRefresh();
+    });
+
+    it('retries the restored page after its initial read fails', () => {
+      dataSource.setConnectivityRequired(true);
+      const response = new Subject<ResponseWrapper>();
+      gsSpy.getAll.mockReturnValueOnce(response);
+      dataSource.pageAfter = 'saved-page';
+      dataSource.index = 1;
+      dataSource.loadAll();
+      response.error({ status: 503 });
+      dataSource.startAutoRefresh();
+      refreshTicks.next();
+      expect(gsSpy.getAll.mock.calls[1]![1]?.page?.after).toBe('saved-page');
+      dataSource.stopAutoRefresh();
+    });
+
+    it('does not coalesce an explicit post-mutation reload with a pre-mutation GET', () => {
+      dataSource.setConnectivityRequired(true);
+      const oldResponse = new Subject<ResponseWrapper>();
+      const newResponse = new Subject<ResponseWrapper>();
+      gsSpy.getAll.mockReturnValueOnce(oldResponse).mockReturnValueOnce(newResponse);
+      dataSource.loadAll();
+      dataSource.reload();
+      expect(gsSpy.getAll).toHaveBeenCalledTimes(2);
+      deserializeSpy.mockReturnValue([{ ...MOCK_AGENT, isActive: false }]);
+      newResponse.next(mockResponse());
+      newResponse.complete();
+      deserializeSpy.mockReturnValue([{ ...MOCK_AGENT, isActive: true }]);
+      oldResponse.next(mockResponse());
+      oldResponse.complete();
+      expect(dataSource.getOriginalData()[0].isActive).toBe(false);
+    });
+
+    it('does not replace a newer filtered observation with an older in-flight response', () => {
+      dataSource.setConnectivityRequired(true);
+      const oldResponse = new Subject<ResponseWrapper>();
+      const newResponse = new Subject<ResponseWrapper>();
+      gsSpy.getAll.mockReturnValueOnce(oldResponse).mockReturnValueOnce(newResponse);
+      dataSource.loadAll();
+      dataSource.loadAll({ field: 'agentName', operator: 'icontains' as never, value: 'New' });
+      const response = mockResponse();
+      deserializeSpy.mockReturnValue([{ ...MOCK_AGENT, agentName: 'New' }]);
+      newResponse.next(response);
+      newResponse.complete();
+      deserializeSpy.mockReturnValue([{ ...MOCK_AGENT, agentName: 'Old' }]);
+      oldResponse.next(response);
+      oldResponse.complete();
+      expect(dataSource.getOriginalData()[0].agentName).toBe('New');
+    });
+
+    it('clears stale selected objects when a fresh connectivity observation replaces the rows', () => {
+      dataSource.setConnectivityRequired(true);
+      dataSource.loadAll();
+      const previous = dataSource.getOriginalData()[0];
+      dataSource.selection.select(previous);
+      deserializeSpy.mockReturnValue([{ ...MOCK_AGENT }]);
+      dataSource.loadAll();
+      expect(dataSource.selection.selected).toHaveLength(0);
+      expect(dataSource.getOriginalData()[0]).not.toBe(previous);
+    });
+    it('bypasses the cache for connectivity observations without affecting ordinary agent requests', () => {
+      dataSource.loadAll();
+      expect(gsSpy.getAll.mock.lastCall![2]?.headers?.has(HttpHeaderName.SKIP_CACHE)).toBe(false);
+      // The status table explicitly requests connectivity observations.
+      dataSource.setConnectivityRequired(true);
+      dataSource.loadAll();
+      expect(gsSpy.getAll.mock.lastCall![2]?.headers?.has(HttpHeaderName.SKIP_CACHE)).toBe(true);
+    });
+    it('records the actual server timestamp on a fresh connectivity row, and rejects missing metadata', () => {
+      dataSource.setConnectivityRequired(true);
+      const row = { ...MOCK_AGENT };
+      deserializeSpy.mockReturnValue([row]);
+      const response = mockResponse();
+      gsSpy.getAll.mockReturnValue(of({ ...response, meta: { ...response.meta, serverTime: NOW } }));
+      dataSource.loadAll();
+      expect(dataSource.getOriginalData()[0].connectivityObservation).toStrictEqual({
+        serverTime: NOW,
+        requestedAt: expect.any(Number),
+        receivedAt: expect.any(Number)
+      });
+      expect(dataSource.lastConnectivityObservation).toBe(dataSource.getOriginalData()[0].connectivityObservation);
+      gsSpy.getAll.mockReturnValue(of(response));
+      dataSource.loadAll();
+      expect(dataSource.getOriginalData()[0].connectivityObservation).toBeUndefined();
+      expect(dataSource.lastConnectivityObservation).toBeNull();
+    });
+
+    it('records compatibility and freshness for an empty agent list', () => {
+      dataSource.setConnectivityRequired(true);
+      expect(dataSource.lastConnectivityObservation).toBeUndefined();
+      deserializeSpy.mockReturnValue([]);
+      const response = mockResponse();
+      gsSpy.getAll.mockReturnValue(of(response));
+      dataSource.loadAll();
+      expect(dataSource.lastConnectivityObservation).toBeNull();
+      gsSpy.getAll.mockReturnValue(of({ ...response, meta: { ...response.meta, serverTime: NOW } }));
+      dataSource.loadAll();
+      expect(dataSource.lastConnectivityObservation?.serverTime).toBe(NOW);
+      expect(dataSource.getOriginalData()).toHaveLength(0);
+    });
+
     it('should call service.getAll with SERV.AGENTS', () => {
       dataSource.loadAll();
       const [serviceConfig] = gsSpy.getAll.mock.lastCall!;

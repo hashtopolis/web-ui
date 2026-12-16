@@ -89,6 +89,30 @@ describe('UiSettingsService', () => {
       expect(service.getTableSettings('usersTable')).toStrictEqual(customColumns);
     });
 
+    it('keeps the saved agent page when enabling Connectivity and clears its cursor on return to page one', () => {
+      const service = setup();
+      service.updateTableSettings('agentStatusTable', { start: 'second-page', index: 1 });
+      service.updateTableSettings('agentStatusTable', { columns: [0, 10] });
+      expect(service.getTableConfig('agentStatusTable')).toMatchObject({ start: 'second-page', index: 1 });
+      service.updateTableSettings('agentStatusTable', { start: undefined, before: undefined, index: 0 });
+      expect(service.getTableConfig('agentStatusTable')?.start).toBeUndefined();
+    });
+
+    it('persists Connectivity when enabled from a legacy agent-status column array', () => {
+      const stored = cloneDefault();
+      const legacyColumns = [0, 2, 6];
+      stored.tableSettings['agentStatusTable'] = legacyColumns;
+      const service = setup(stored);
+      expect(service.getTableSettings('agentStatusTable')).toStrictEqual(legacyColumns);
+      service.updateTableSettings('agentStatusTable', { columns: [...legacyColumns, 10] });
+      expect((storage.read().tableSettings['agentStatusTable'] as TableConfig).columns).toStrictEqual([
+        ...legacyColumns,
+        10
+      ]);
+      window.dispatchEvent(new StorageEvent('storage', { key: UI_SETTINGS_KEY }));
+      expect(service.getTableSettings('agentStatusTable')).toStrictEqual([...legacyColumns, 10]);
+    });
+
     it('applies the stored theme on creation', () => {
       setup({ ...cloneDefault(), theme: BuiltInTheme.DARK });
 

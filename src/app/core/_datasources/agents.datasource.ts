@@ -9,7 +9,7 @@ import { EMPTY, catchError, finalize, lastValueFrom } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
 
 import { JAgentAssignmentWith } from '@models/agent-assignment.model';
-import { JAgent } from '@models/agent.model';
+import { AgentConnectivityObservation, JAgent } from '@models/agent.model';
 import { Filter, FilterType } from '@models/request-params.model';
 import { ResponseWrapper } from '@models/response.model';
 import { JUser } from '@models/user.model';
@@ -23,6 +23,10 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
   private _taskId = 0;
   private _currentFilter: Filter | null = null;
   private agentStatsRequired: boolean = false;
+  private connectivityRequired = false;
+  private loadSequence = 0;
+  /** Undefined before the first response; null when the server does not supply a valid timestamp. */
+  lastConnectivityObservation: AgentConnectivityObservation | null | undefined;
 
   setTaskId(taskId: number): void {
     this._taskId = taskId;
@@ -34,6 +38,14 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
    */
   setAgentStatsRequired(agentStatsRequired: boolean): void {
     this.agentStatsRequired = agentStatsRequired;
+  }
+
+  setConnectivityRequired(required: boolean): void {
+    this.connectivityRequired = required;
+  }
+
+  protected override canAutoRefresh(): boolean {
+    return !this.connectivityRequired || !this.loadingSubject.getValue();
   }
 
   loadAll(query?: Filter): void {
@@ -56,23 +68,51 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
 
     this.applyFilterWithPaginationReset(agentParams, activeFilter, query);
 
-    // Create headers to skip error dialog for filter validation errors
-    const httpOptions = { headers: new HttpHeaders(HTTP_SKIP_ERROR_HEADER_CONFIG) };
+    const connectivityRequired = this.connectivityRequired;
+    if (connectivityRequired) this.rememberRequestedPage();
+    const params = agentParams.create();
+    const requestedAt = performance.now();
+    const sequence = ++this.loadSequence;
+    const httpOptions = {
+      headers: new HttpHeaders({
+        ...HTTP_SKIP_ERROR_HEADER_CONFIG,
+        ...(connectivityRequired ? { ...HTTP_SKIP_CACHE_HEADER_CONFIG, 'Cache-Control': 'no-cache' } : {})
+      })
+    };
 
     this.service
-      .getAll(SERV.AGENTS, agentParams.create(), httpOptions)
+      .getAll(SERV.AGENTS, params, httpOptions)
       .pipe(
         catchError((error) => {
-          this.handleFilterError(error);
+          if (!connectivityRequired || sequence === this.loadSequence) this.handleFilterError(error);
           return EMPTY;
         }),
-        finalize(() => (this.loading = false))
+        finalize(() => {
+          if (!connectivityRequired || sequence === this.loadSequence) {
+            this.loading = false;
+          }
+        })
       )
       .subscribe(async (response: ResponseWrapper) => {
+        if (connectivityRequired && sequence !== this.loadSequence) return;
+        const receivedAt = performance.now();
         const agents = this.serializer.deserialize(response, zAgentListResponse) as JAgent[];
+        const serverTime = response.meta.serverTime;
+        const observation =
+          typeof serverTime === 'number' && Number.isSafeInteger(serverTime) && serverTime > 0
+            ? { serverTime, requestedAt, receivedAt }
+            : null;
+        if (connectivityRequired) this.lastConnectivityObservation = observation;
 
         if (agents && agents.length > 0) {
           agents.forEach((agent: JAgent) => {
+            if (connectivityRequired) {
+              if (observation) {
+                agent.connectivityObservation = observation;
+              } else {
+                delete agent.connectivityObservation;
+              }
+            }
             if (agent.tasks && agent.tasks.length > 0) {
               agent.taskId = agent.tasks[0].id;
               agent.task = agent.tasks[0];
@@ -88,6 +128,8 @@ export class AgentsDataSource extends BaseDataSource<JAgent> {
         const before = prevLink ? new URL(prevLink).searchParams.get('page[before]') : null;
 
         this.setPaginationConfig(this.pageSize, length, after, before, this.index);
+        // A selection made while a refresh was pending refers to the previous observation.
+        if (connectivityRequired) this.clearSelection();
         this.setData(agents);
       });
   }

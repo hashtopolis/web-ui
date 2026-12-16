@@ -47,6 +47,7 @@ export interface Links {
  * @prop total_elements Total amount of elements that can be paginated through.
  */
 export interface Meta {
+  serverTime?: number;
   count?: number;
   total_count?: number;
   page: {

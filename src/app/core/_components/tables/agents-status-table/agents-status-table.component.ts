@@ -1,7 +1,7 @@
-import { catchError, forkJoin } from 'rxjs';
+import { SchedulerLike, asyncScheduler, catchError, forkJoin, interval, map } from 'rxjs';
 
-import { AfterViewInit, ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AfterViewInit, ChangeDetectionStrategy, Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { SafeHtml } from '@angular/platform-browser';
 
 import { AgentMenuService } from '@services/context-menu/agents/agent-menu.service';
@@ -13,7 +13,8 @@ import { BulkActionMenuAction } from '@src/app/core/_components/menus/bulk-actio
 import { RowActionMenuAction } from '@src/app/core/_components/menus/row-action-menu/row-action-menu.constants';
 import {
   AgentsStatusTableCol,
-  AgentsStatusTableColumnLabel
+  AgentsStatusTableColumnLabel,
+  orderAgentStatusColumns
 } from '@src/app/core/_components/tables/agents-status-table/agents-status-table.constants';
 import { BaseTableComponent } from '@src/app/core/_components/tables/base-table/base-table.component';
 import {
@@ -24,7 +25,7 @@ import {
 import { TableDialogComponent } from '@src/app/core/_components/tables/table-dialog/table-dialog.component';
 import { DialogData } from '@src/app/core/_components/tables/table-dialog/table-dialog.model';
 import { ASC } from '@src/app/core/_constants/agentsc.config';
-import { JAgent } from '@src/app/core/_models/agent.model';
+import { AgentConnectivityObservation, JAgent } from '@src/app/core/_models/agent.model';
 import { FilterType } from '@src/app/core/_models/request-params.model';
 import { SERV } from '@src/app/core/_services/main.config';
 import { AgentTemperatureInformationDialogComponent } from '@src/app/shared/dialog/agent-temperature-information-dialog/agent-temperature-information-dialog.component';
@@ -50,6 +51,34 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
   tableColumns: HTTableColumn[] = [];
   dataSource: AgentsDataSource;
   selectedFilterColumn: HTTableColumn;
+  readonly orderSelectedColumns = orderAgentStatusColumns;
+
+  // One tick for all Connectivity cells. Run the recurring timer outside the
+  // Angular zone so it does not prevent application stability. Signal consumers
+  // still schedule change detection, without another API request.
+  private readonly connectivityClock = inject(NgZone).runOutsideAngular(() =>
+    toSignal(interval(1000, this.connectivityScheduler()).pipe(map(() => performance.now())), {
+      initialValue: performance.now()
+    })
+  );
+
+  protected connectivityScheduler(): SchedulerLike {
+    return asyncScheduler;
+  }
+
+  get connectivityObservationAge(): number | undefined {
+    const observation = this.dataSource.lastConnectivityObservation;
+    return observation ? this.observationAge(observation) : undefined;
+  }
+
+  get connectivityObservationExpired(): boolean {
+    const age = this.connectivityObservationAge;
+    return age !== undefined && age > this.uiSettings.getSetting('agentOnlineThreshold');
+  }
+
+  private observationAge(observation: AgentConnectivityObservation, asOf = this.connectivityClock()): number {
+    return Math.ceil((Math.max(asOf, observation.receivedAt) - observation.requestedAt) / 1000);
+  }
 
   ngOnInit(): void {
     this.setColumnLabels(AgentsStatusTableColumnLabel);
@@ -57,6 +86,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
     this.dataSource = new AgentsDataSource(this.injector);
     this.dataSource.setColumns(this.tableColumns);
     this.dataSource.setAgentStatsRequired(true);
+    this.dataSource.setConnectivityRequired(true);
     this.contextMenuService = new AgentMenuService(this.permissionService).addContextMenu();
     this.setupFilterErrorSubscription(this.dataSource);
   }
@@ -118,6 +148,13 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
         isSortable: false,
         icon: (agent: JAgent) => this.renderActiveAgentIcon(agent),
         export: async (agent: JAgent) => this.renderActiveAgent(agent)
+      },
+      {
+        id: AgentsStatusTableCol.CONNECTIVITY,
+        dataKey: 'connectivity',
+        isSortable: false,
+        render: (agent: JAgent) => this.renderConnectivity(agent),
+        export: async (agent: JAgent) => this.connectivity(agent)
       },
       {
         id: AgentsStatusTableCol.AGENT_STATUS,
@@ -243,7 +280,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
 
   exportActionClicked(event: ActionMenuEvent<JAgent[]>): void {
     const visibleColumnIds = this.table.displayedColumns.map(Number);
-    const visibleColumns = this.tableColumns.filter((col) => visibleColumnIds.includes(col.id));
+    const visibleColumns = visibleColumnIds.flatMap((id) => this.tableColumns.filter((col) => col.id === id));
     this.exportService.handleExportAction<JAgent>(
       event,
       visibleColumns,
@@ -331,7 +368,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       )
       .subscribe((results) => {
         this.alertService.showSuccessMessage(`Successfully ${action} ${results.length} agents!`);
-        this.dataSource.reload();
+        this.dataSource.reloadCurrentPage();
       });
   }
 
@@ -350,7 +387,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted agents!`);
-        this.dataSource.reload();
+        this.dataSource.reloadCurrentPage();
       });
   }
 
@@ -363,7 +400,7 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.alertService.showSuccessMessage('Successfully deleted agent!');
-        this.dataSource.reload();
+        this.dataSource.reloadCurrentPage();
       });
   }
 
@@ -409,6 +446,41 @@ export class AgentsStatusTableComponent extends BaseTableComponent implements On
     const timeoutSeconds = configuredTimeout > 0 ? configuredTimeout : 120;
 
     return elapsedSeconds <= timeoutSeconds;
+  }
+
+  /** Classify the last server observation; ageing client data is not evidence of disconnection. */
+  private connectivity(agent: JAgent): 'Online' | 'Offline' | 'Unknown' {
+    const observation = agent.connectivityObservation;
+    if (
+      !observation ||
+      !Number.isSafeInteger(observation.serverTime) ||
+      observation.serverTime <= 0 ||
+      !Number.isSafeInteger(agent.lastTime) ||
+      agent.lastTime < 0 ||
+      agent.lastTime > observation.serverTime ||
+      !Number.isFinite(observation.requestedAt) ||
+      !Number.isFinite(observation.receivedAt) ||
+      observation.receivedAt < observation.requestedAt
+    ) {
+      return 'Unknown';
+    }
+    const threshold = this.uiSettings.getSetting('agentOnlineThreshold');
+    // The server time is a lower bound at the start of the collection query.
+    // The full client request duration bounds how much older the contact could
+    // have been when the row was read, even before the next UI clock tick.
+    const age = this.observationAge(observation, performance.now());
+    if (age > threshold) return 'Unknown';
+    const contactAge = observation.serverTime - agent.lastTime;
+    if (agent.lastTime === 0 || contactAge > threshold) return 'Offline';
+    return contactAge + age <= threshold ? 'Online' : 'Unknown';
+  }
+
+  private renderConnectivity(agent: JAgent): SafeHtml {
+    // Schedule a repaint on each tick, but classify at the time of this render or export.
+    this.connectivityClock();
+    const status = this.connectivity(agent);
+    const style = status === 'Online' ? 'pill-active' : status === 'Offline' ? 'pill-inactive' : 'pill-new';
+    return this.sanitize(`<span class="pill ${style}">${status}</span>`);
   }
 
   /**

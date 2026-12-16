@@ -290,6 +290,7 @@ export const zAgentAssignmentListResponse = z.object({
       )
   }),
   meta: z.object({
+    serverTime: z.int().optional(),
     page: z.object({
       total_elements: z.int()
     })

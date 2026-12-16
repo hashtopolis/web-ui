@@ -46,10 +46,29 @@ export class InputNumberComponent extends AbstractInputComponent<number> {
   @Input() min?: number;
   @Input() max?: number;
   @Input() placeholder = '';
+  @Input() integerOnly = false;
+
+  get displayValue(): number | string | null {
+    return this.integerOnly ? this.rawValue : this.value;
+  }
+
+  private rawValue: number | string | null = null;
+
+  override writeValue(value: number | null): void {
+    super.writeValue(value);
+    this.rawValue = value;
+  }
 
   onValueChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     const numValue = target.value ? Number.parseFloat(target.value) : null;
+    if (this.integerOnly) {
+      this.rawValue = target.value;
+      // Do not turn malformed decimal input such as "1e3" into a different number.
+      this.value = target.value === '' ? null : /^\d+$/.test(target.value) ? Number(target.value) : NaN;
+      this.onChange(this.value as number);
+      return;
+    }
     this.value = numValue as number;
     this.onChange(this.value);
   }

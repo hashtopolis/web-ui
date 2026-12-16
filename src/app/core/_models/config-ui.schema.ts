@@ -138,7 +138,12 @@ export const tableSettingsSchema = z.preprocess(
     const result: Record<string, unknown> = { ...uiConfigDefault.tableSettings };
     for (const [k, v] of Object.entries(val)) {
       if (tableEntrySchema.safeParse(v).success) {
-        result[k] = v;
+        const defaults = uiConfigDefault.tableSettings[k];
+        // Legacy agent-status arrays must become editable table configs, preserving all selected columns.
+        result[k] =
+          k === 'agentStatusTable' && Array.isArray(v) && defaults && !Array.isArray(defaults)
+            ? { ...defaults, columns: v }
+            : v;
       }
     }
     return result;
@@ -158,5 +163,6 @@ export const uiConfigSchema = z.object({
   dateFmt: z.enum(DateFormat).default(uiConfigDefault.dateFmt),
   timeFmt: z.enum(TimeFormat).default(uiConfigDefault.timeFmt),
   refreshPage: z.boolean().default(uiConfigDefault.refreshPage),
-  refreshInterval: z.coerce.number().default(uiConfigDefault.refreshInterval)
+  refreshInterval: z.coerce.number().default(uiConfigDefault.refreshInterval),
+  agentOnlineThreshold: z.number().int().min(1).max(86400).catch(uiConfigDefault.agentOnlineThreshold)
 });
