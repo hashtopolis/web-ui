@@ -323,16 +323,6 @@ export class GlobalService {
   }
 
   /**
-   * Update agent information
-   * @param serviceConfig the serviceconfig of the API endpoint
-   * @param id - agent id
-   * @returns Object
-   **/
-  archive(serviceConfig: ServiceConfig, id: number): Observable<object> {
-    return this.http.patch<object>(this.cs.getEndpoint() + serviceConfig.URL + '/' + id, { isArchived: true });
-  }
-
-  /**
    * Helper get function
    * @param serviceConfig the serviceconfig of the API endpoint
    * @param option        Method used, i.e. getUserPermission
