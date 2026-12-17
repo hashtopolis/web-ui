@@ -654,6 +654,19 @@ describe('NewTasksComponent', () => {
       expect(globalServiceSpy.create).not.toHaveBeenCalled();
       expect(component.form.touched).toBe(true);
     });
+
+    it('requires a chunk time and a status timer', async () => {
+      await initComponent(fixture);
+
+      component.form.controls.chunkTime.setValue(null);
+      component.form.controls.statusTimer.setValue(null);
+
+      await component['onSubmit']();
+
+      expect(component.form.controls.chunkTime.hasError('required')).toBe(true);
+      expect(component.form.controls.statusTimer.hasError('required')).toBe(true);
+      expect(globalServiceSpy.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('Copy Task flow', () => {
