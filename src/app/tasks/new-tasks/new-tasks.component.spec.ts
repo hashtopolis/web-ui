@@ -655,16 +655,25 @@ describe('NewTasksComponent', () => {
       expect(component.form.touched).toBe(true);
     });
 
-    it('requires a chunk time and a status timer', async () => {
+    it.each(['chunkTime', 'statusTimer'] as const)('requires %s on an otherwise valid form', async (control) => {
       await initComponent(fixture);
 
-      component.form.controls.chunkTime.setValue(null);
-      component.form.controls.statusTimer.setValue(null);
+      component.form.patchValue({
+        taskName: 'My Task',
+        hashlistId: 1,
+        attackCmd: '-a 0 #HL# dict.txt',
+        priority: 0,
+        crackerBinaryId: 10
+      });
+      component.form.controls[control].setValue(null);
 
       await component['onSubmit']();
 
-      expect(component.form.controls.chunkTime.hasError('required')).toBe(true);
-      expect(component.form.controls.statusTimer.hasError('required')).toBe(true);
+      const invalidControls = Object.entries(component.form.controls)
+        .filter(([, formControl]) => formControl.invalid)
+        .map(([name]) => name);
+      expect(invalidControls).toStrictEqual([control]);
+      expect(component.form.controls[control].hasError('required')).toBe(true);
       expect(globalServiceSpy.create).not.toHaveBeenCalled();
     });
   });
