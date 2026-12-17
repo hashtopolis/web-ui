@@ -16,6 +16,7 @@ export const zSupertaskCreate = z.object({
 export const zSupertaskPatch = z.object({
   data: z.object({
     type: z.literal('supertask'),
+    id: z.int(),
     attributes: z.object({
       supertaskName: z.string().optional()
     })
@@ -96,7 +97,8 @@ export const zSupertaskResponse = z.object({
           priority: z.int(),
           maxAgents: z.int(),
           isMaskImport: z.boolean(),
-          crackerBinaryTypeId: z.int()
+          crackerBinaryTypeId: z.int(),
+          auxiliaryKeyspace: z.int().optional()
         })
       })
     )
@@ -156,7 +158,8 @@ export const zSupertaskSingleResponse = z.object({
           priority: z.int(),
           maxAgents: z.int(),
           isMaskImport: z.boolean(),
-          crackerBinaryTypeId: z.int()
+          crackerBinaryTypeId: z.int(),
+          auxiliaryKeyspace: z.int().optional()
         })
       })
     )
@@ -216,7 +219,8 @@ export const zSupertaskPostPatchResponse = z.object({
           priority: z.int(),
           maxAgents: z.int(),
           isMaskImport: z.boolean(),
-          crackerBinaryTypeId: z.int()
+          crackerBinaryTypeId: z.int(),
+          auxiliaryKeyspace: z.int().optional()
         })
       })
     )
@@ -302,7 +306,8 @@ export const zSupertaskListResponse = z.object({
           priority: z.int(),
           maxAgents: z.int(),
           isMaskImport: z.boolean(),
-          crackerBinaryTypeId: z.int()
+          crackerBinaryTypeId: z.int(),
+          auxiliaryKeyspace: z.int().optional()
         })
       })
     )
@@ -361,8 +366,10 @@ export const zGetSupertasksQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['pretasks'])).optional(),
-  aggregate: z.record(z.string(), z.string()).optional()
+  'aggregate[supertask]': z.array(z.enum(['amountPretasks'])).optional(),
+  'aggregate[pretask]': z.array(z.enum(['auxiliaryKeyspace'])).optional()
 });
 
 /**
@@ -399,6 +406,26 @@ export const zGetSupertasksByIdPretasksPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetSupertasksByIdPretasksQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['pretaskFiles'])).optional(),
+  'aggregate[pretask]': z.array(z.enum(['auxiliaryKeyspace'])).optional()
 });
 
 /**
@@ -468,7 +495,9 @@ export const zGetSupertasksByIdPath = z.object({
 });
 
 export const zGetSupertasksByIdQuery = z.object({
-  include: z.array(z.enum(['pretasks'])).optional()
+  include: z.array(z.enum(['pretasks'])).optional(),
+  'aggregate[supertask]': z.array(z.enum(['amountPretasks'])).optional(),
+  'aggregate[pretask]': z.array(z.enum(['auxiliaryKeyspace'])).optional()
 });
 
 /**

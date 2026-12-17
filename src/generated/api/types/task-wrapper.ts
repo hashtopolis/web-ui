@@ -7,6 +7,7 @@ import type { TaskListResponse, TaskResponse } from './task';
 export type TaskWrapperPatch = {
   data: {
     type: 'taskWrapper';
+    id: number;
     attributes: {
       accessGroupId?: number;
       isArchived?: boolean;
@@ -130,6 +131,9 @@ export type TaskWrapperResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -164,6 +168,9 @@ export type TaskWrapperResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -172,6 +179,9 @@ export type TaskWrapperResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -179,6 +189,16 @@ export type TaskWrapperResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -276,6 +296,9 @@ export type TaskWrapperSingleResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -310,6 +333,9 @@ export type TaskWrapperSingleResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -318,6 +344,9 @@ export type TaskWrapperSingleResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -325,6 +354,16 @@ export type TaskWrapperSingleResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -422,6 +461,9 @@ export type TaskWrapperPostPatchResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -456,6 +498,9 @@ export type TaskWrapperPostPatchResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -464,6 +509,9 @@ export type TaskWrapperPostPatchResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -471,6 +519,16 @@ export type TaskWrapperPostPatchResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -577,6 +635,9 @@ export type TaskWrapperListResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -611,6 +672,9 @@ export type TaskWrapperListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -619,6 +683,9 @@ export type TaskWrapperListResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -626,6 +693,16 @@ export type TaskWrapperListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -668,25 +745,11 @@ export type TaskWrapperRelationAccessGroupGetResponse = {
   } | null;
 };
 
-export type TaskWrapperRelationHashlist = {
-  data: {
-    type: 'hashlist';
-    id: number;
-  };
-};
-
 export type TaskWrapperRelationHashlistGetResponse = {
   data: {
     type: 'hashlist';
     id: number;
   } | null;
-};
-
-export type TaskWrapperRelationHashType = {
-  data: {
-    type: 'hashType';
-    id: number;
-  };
 };
 
 export type TaskWrapperRelationHashTypeGetResponse = {
@@ -789,6 +852,9 @@ export type TaskWrapperDisplayResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -797,6 +863,9 @@ export type TaskWrapperDisplayResponse = {
       crackerBinaryId: number;
       crackerBinaryTypeId: number | null;
       taskWrapperId: number;
+      /**
+       * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+       */
       isArchived: boolean;
       notes: string;
       staticChunks: number;
@@ -804,6 +873,16 @@ export type TaskWrapperDisplayResponse = {
       forcePipe: boolean;
       preprocessorId: number;
       preprocessorCommand: string;
+      totalAssignedAgents?: number;
+      dispatched?: string;
+      searched?: string;
+      status?: 0 | 1 | 2 | 3 | 4;
+      totalNumberOfChunks?: number;
+      currentSpeed?: number;
+      estimatedTime?: number;
+      cprogress?: number;
+      timeSpent?: number;
+      cracked?: number;
     };
   }>;
 };
@@ -896,6 +975,9 @@ export type TaskWrapperDisplayListResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -904,6 +986,9 @@ export type TaskWrapperDisplayListResponse = {
       crackerBinaryId: number;
       crackerBinaryTypeId: number | null;
       taskWrapperId: number;
+      /**
+       * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+       */
       isArchived: boolean;
       notes: string;
       staticChunks: number;
@@ -911,6 +996,16 @@ export type TaskWrapperDisplayListResponse = {
       forcePipe: boolean;
       preprocessorId: number;
       preprocessorCommand: string;
+      totalAssignedAgents?: number;
+      dispatched?: string;
+      searched?: string;
+      status?: 0 | 1 | 2 | 3 | 4;
+      totalNumberOfChunks?: number;
+      currentSpeed?: number;
+      estimatedTime?: number;
+      cprogress?: number;
+      timeSpent?: number;
+      cracked?: number;
     };
   }>;
 };
@@ -1017,9 +1112,28 @@ export type GetTaskwrappersData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashlist, hashType, task, tasks
      */
     include?: Array<'accessGroup' | 'hashlist' | 'hashType' | 'task' | 'tasks'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/taskwrappers';
 };
@@ -1140,7 +1254,16 @@ export type GetTaskwrappersByIdAccessGroupData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
+     */
+    include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/taskwrappers/{id}/accessGroup';
 };
 
@@ -1267,7 +1390,27 @@ export type GetTaskwrappersByIdHashlistData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
+     */
+    include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/taskwrappers/{id}/hashlist';
 };
 
@@ -1344,57 +1487,17 @@ export type GetTaskwrappersByIdRelationshipsHashlistResponses = {
 export type GetTaskwrappersByIdRelationshipsHashlistResponse =
   GetTaskwrappersByIdRelationshipsHashlistResponses[keyof GetTaskwrappersByIdRelationshipsHashlistResponses];
 
-export type PatchTaskwrappersByIdRelationshipsHashlistData = {
-  body: TaskWrapperRelationHashlist;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/taskwrappers/{id}/relationships/hashlist';
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashlistErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashlistError =
-  PatchTaskwrappersByIdRelationshipsHashlistErrors[keyof PatchTaskwrappersByIdRelationshipsHashlistErrors];
-
-export type PatchTaskwrappersByIdRelationshipsHashlistResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashlistResponse =
-  PatchTaskwrappersByIdRelationshipsHashlistResponses[keyof PatchTaskwrappersByIdRelationshipsHashlistResponses];
-
 export type GetTaskwrappersByIdHashTypeData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinaries
+     */
+    include?: Array<'crackerBinaries'>;
+  };
   url: '/api/v2/ui/taskwrappers/{id}/hashType';
 };
 
@@ -1471,57 +1574,36 @@ export type GetTaskwrappersByIdRelationshipsHashTypeResponses = {
 export type GetTaskwrappersByIdRelationshipsHashTypeResponse =
   GetTaskwrappersByIdRelationshipsHashTypeResponses[keyof GetTaskwrappersByIdRelationshipsHashTypeResponses];
 
-export type PatchTaskwrappersByIdRelationshipsHashTypeData = {
-  body: TaskWrapperRelationHashType;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/taskwrappers/{id}/relationships/hashType';
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashTypeErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashTypeError =
-  PatchTaskwrappersByIdRelationshipsHashTypeErrors[keyof PatchTaskwrappersByIdRelationshipsHashTypeErrors];
-
-export type PatchTaskwrappersByIdRelationshipsHashTypeResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchTaskwrappersByIdRelationshipsHashTypeResponse =
-  PatchTaskwrappersByIdRelationshipsHashTypeResponses[keyof PatchTaskwrappersByIdRelationshipsHashTypeResponses];
-
 export type GetTaskwrappersByIdTaskData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/taskwrappers/{id}/task';
 };
 
@@ -1601,7 +1683,65 @@ export type GetTaskwrappersByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/taskwrappers/{id}/tasks';
 };
 
@@ -1726,6 +1866,21 @@ export type GetTaskwrappersByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashlist, hashType, task, tasks
      */
     include?: Array<'accessGroup' | 'hashlist' | 'hashType' | 'task' | 'tasks'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/taskwrappers/{id}';
 };
@@ -1787,7 +1942,7 @@ export type PatchTaskwrappersByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

@@ -17,6 +17,7 @@ export const zPreprocessorCreate = z.object({
 export const zPreprocessorPatch = z.object({
   data: z.object({
     type: z.literal('preprocessor'),
+    id: z.int(),
     attributes: z.object({
       binaryName: z.string().optional(),
       keyspaceCommand: z.string().optional(),
@@ -189,6 +190,7 @@ export const zGetPreprocessorsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.string()).optional()
 });
 

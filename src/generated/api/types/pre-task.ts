@@ -16,7 +16,6 @@ export type PreTaskCreate = {
       useNewBench: boolean;
       priority: number;
       maxAgents: number;
-      isMaskImport: boolean;
       crackerBinaryTypeId: number;
     };
   };
@@ -25,13 +24,13 @@ export type PreTaskCreate = {
 export type PreTaskPatch = {
   data: {
     type: 'preTask';
+    id: number;
     attributes: {
       attackCmd?: string;
       chunkTime?: number;
       color?: string;
       crackerBinaryTypeId?: number;
       isCpuTask?: boolean;
-      isMaskImport?: boolean;
       isSmall?: boolean;
       maxAgents?: number;
       priority?: number;
@@ -52,7 +51,6 @@ export type PreTaskPatchMultiple = {
       color?: string;
       crackerBinaryTypeId?: number;
       isCpuTask?: boolean;
-      isMaskImport?: boolean;
       isSmall?: boolean;
       maxAgents?: number;
       priority?: number;
@@ -92,6 +90,9 @@ export type PreTaskResponse = {
       useNewBench: boolean;
       priority: number;
       maxAgents: number;
+      /**
+       * True for pretasks the mask supertask builder created, false for every other. Only the server sets it: a create or update that sends it is refused.
+       */
       isMaskImport: boolean;
       crackerBinaryTypeId: number;
       auxiliaryKeyspace?: number;
@@ -149,6 +150,9 @@ export type PreTaskPostPatchResponse = {
       useNewBench: boolean;
       priority: number;
       maxAgents: number;
+      /**
+       * True for pretasks the mask supertask builder created, false for every other. Only the server sets it: a create or update that sends it is refused.
+       */
       isMaskImport: boolean;
       crackerBinaryTypeId: number;
       auxiliaryKeyspace?: number;
@@ -215,6 +219,9 @@ export type PreTaskListResponse = {
       useNewBench: boolean;
       priority: number;
       maxAgents: number;
+      /**
+       * True for pretasks the mask supertask builder created, false for every other. Only the server sets it: a create or update that sends it is refused.
+       */
       isMaskImport: boolean;
       crackerBinaryTypeId: number;
       auxiliaryKeyspace?: number;
@@ -359,15 +366,17 @@ export type GetPretasksData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: pretaskFiles
      */
     include?: Array<'pretaskFiles'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: pretask: auxiliaryKeyspace
+     * Computed fields to add to every `preTask` in the response, included ones as well.
      */
-    aggregate?: {
-      [key: string]: string;
-    };
+    'aggregate[pretask]'?: Array<'auxiliaryKeyspace'>;
   };
   url: '/api/v2/ui/pretasks';
 };
@@ -525,7 +534,46 @@ export type GetPretasksByIdPretaskFilesData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"fileId": 123}}` -> `eyJwcmltYXJ5Ijp7ImZpbGVJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"fileId": 123}}` -> `eyJwcmltYXJ5Ijp7ImZpbGVJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[fileId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup
+     */
+    include?: Array<'accessGroup'>;
+  };
   url: '/api/v2/ui/pretasks/{id}/pretaskFiles';
 };
 
@@ -782,6 +830,10 @@ export type GetPretasksByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: pretaskFiles
      */
     include?: Array<'pretaskFiles'>;
+    /**
+     * Computed fields to add to every `preTask` in the response, included ones as well.
+     */
+    'aggregate[pretask]'?: Array<'auxiliaryKeyspace'>;
   };
   url: '/api/v2/ui/pretasks/{id}';
 };
@@ -843,7 +895,7 @@ export type PatchPretasksByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

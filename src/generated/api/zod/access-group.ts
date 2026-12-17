@@ -56,6 +56,7 @@ export const zAccessGroupCreate = z.object({
 export const zAccessGroupPatch = z.object({
   data: z.object({
     type: z.literal('accessGroup'),
+    id: z.int(),
     attributes: z.object({
       groupName: z.string().optional()
     })
@@ -166,7 +167,8 @@ export const zAccessGroupResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         })
       ])
@@ -257,7 +259,8 @@ export const zAccessGroupPostPatchResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         })
       ])
@@ -374,7 +377,8 @@ export const zAccessGroupListResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         })
       ])
@@ -452,7 +456,9 @@ export const zGetAccessgroupsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional()
 });
 
 /**
@@ -489,6 +495,25 @@ export const zGetAccessgroupsByIdUserMembersPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetAccessgroupsByIdUserMembersQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
 });
 
 /**
@@ -546,6 +571,47 @@ export const zGetAccessgroupsByIdAgentMembersPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetAccessgroupsByIdAgentMembersQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z
+    .array(z.enum(['user', 'accessGroups', 'agentStats', 'agentErrors', 'chunks', 'tasks', 'assignments']))
+    .optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional(),
+  'aggregate[assignment]': z
+    .array(z.enum(['crackingTime', 'cracked', 'currentSpeed', 'currentChunkId', 'searched']))
+    .optional()
 });
 
 /**
@@ -615,7 +681,8 @@ export const zGetAccessgroupsByIdPath = z.object({
 });
 
 export const zGetAccessgroupsByIdQuery = z.object({
-  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional()
+  include: z.array(z.enum(['userMembers', 'agentMembers'])).optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional()
 });
 
 /**

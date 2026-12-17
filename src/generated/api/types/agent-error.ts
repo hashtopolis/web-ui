@@ -54,6 +54,9 @@ export type AgentErrorResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -62,6 +65,9 @@ export type AgentErrorResponse = {
       crackerBinaryId: number;
       crackerBinaryTypeId: number | null;
       taskWrapperId: number;
+      /**
+       * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+       */
       isArchived: boolean;
       notes: string;
       staticChunks: number;
@@ -69,6 +75,16 @@ export type AgentErrorResponse = {
       forcePipe: boolean;
       preprocessorId: number;
       preprocessorCommand: string;
+      totalAssignedAgents?: number;
+      dispatched?: string;
+      searched?: string;
+      status?: 0 | 1 | 2 | 3 | 4;
+      totalNumberOfChunks?: number;
+      currentSpeed?: number;
+      estimatedTime?: number;
+      cprogress?: number;
+      timeSpent?: number;
+      cracked?: number;
     };
   }>;
 };
@@ -128,6 +144,9 @@ export type AgentErrorListResponse = {
       keyspaceProgress: number;
       priority: number;
       maxAgents: number;
+      /**
+       * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+       */
       color: string | null;
       isSmall: boolean;
       isCpuTask: boolean;
@@ -136,6 +155,9 @@ export type AgentErrorListResponse = {
       crackerBinaryId: number;
       crackerBinaryTypeId: number | null;
       taskWrapperId: number;
+      /**
+       * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+       */
       isArchived: boolean;
       notes: string;
       staticChunks: number;
@@ -143,6 +165,16 @@ export type AgentErrorListResponse = {
       forcePipe: boolean;
       preprocessorId: number;
       preprocessorCommand: string;
+      totalAssignedAgents?: number;
+      dispatched?: string;
+      searched?: string;
+      status?: 0 | 1 | 2 | 3 | 4;
+      totalNumberOfChunks?: number;
+      currentSpeed?: number;
+      estimatedTime?: number;
+      cprogress?: number;
+      timeSpent?: number;
+      cracked?: number;
     };
   }>;
 };
@@ -168,13 +200,6 @@ export type AgentErrorCountResponse = {
   data: Array<{
     [key: string]: unknown;
   }>;
-};
-
-export type AgentErrorRelationTask = {
-  data: {
-    type: 'task';
-    id: number;
-  };
 };
 
 export type AgentErrorRelationTaskGetResponse = {
@@ -256,9 +281,28 @@ export type GetAgenterrorsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: task
      */
     include?: Array<'task'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/agenterrors';
 };
@@ -338,7 +382,31 @@ export type GetAgenterrorsByIdTaskData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/agenterrors/{id}/task';
 };
 
@@ -413,51 +481,6 @@ export type GetAgenterrorsByIdRelationshipsTaskResponses = {
 export type GetAgenterrorsByIdRelationshipsTaskResponse =
   GetAgenterrorsByIdRelationshipsTaskResponses[keyof GetAgenterrorsByIdRelationshipsTaskResponses];
 
-export type PatchAgenterrorsByIdRelationshipsTaskData = {
-  body: AgentErrorRelationTask;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/agenterrors/{id}/relationships/task';
-};
-
-export type PatchAgenterrorsByIdRelationshipsTaskErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchAgenterrorsByIdRelationshipsTaskError =
-  PatchAgenterrorsByIdRelationshipsTaskErrors[keyof PatchAgenterrorsByIdRelationshipsTaskErrors];
-
-export type PatchAgenterrorsByIdRelationshipsTaskResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchAgenterrorsByIdRelationshipsTaskResponse =
-  PatchAgenterrorsByIdRelationshipsTaskResponses[keyof PatchAgenterrorsByIdRelationshipsTaskResponses];
-
 export type DeleteAgenterrorsByIdData = {
   body?: never;
   path: {
@@ -507,6 +530,21 @@ export type GetAgenterrorsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: task
      */
     include?: Array<'task'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/agenterrors/{id}';
 };

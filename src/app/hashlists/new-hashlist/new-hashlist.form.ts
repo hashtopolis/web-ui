@@ -23,7 +23,6 @@ export interface NewHashlistForm {
   notes: FormControl<string>;
   sourceType: FormControl<HashSource>;
   sourceData: FormControl<string>;
-  hashCount: FormControl<number>;
   isArchived: FormControl<boolean>;
   isSecret: FormControl<boolean>;
 }
@@ -48,7 +47,6 @@ export const getNewHashlistForm = () => {
     notes: new FormControl<string>('', { nonNullable: true }),
     sourceType: new FormControl<HashSource>(HashSource.UPLOAD, { nonNullable: true }),
     sourceData: new FormControl<string>('', { nonNullable: true }),
-    hashCount: new FormControl<number>(0, { nonNullable: true }),
     isArchived: new FormControl<boolean>(false, { nonNullable: true }),
     isSecret: new FormControl<boolean>(false, { nonNullable: true })
   });

@@ -114,6 +114,9 @@ export type HashResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -211,6 +214,9 @@ export type HashListResponse = {
           name: string;
           format: 0 | 1 | 2 | 3;
           hashTypeId: number;
+          /**
+           * Number of hashes in the hashlist, or in its member hashlists for a superhashlist. Only the server sets it: a create or update that sends it is refused.
+           */
           hashCount: number;
           separator: string | null;
           cracked: number;
@@ -254,7 +260,7 @@ export type HashRelationChunk = {
   data: {
     type: 'chunk';
     id: number;
-  };
+  } | null;
 };
 
 export type HashRelationChunkGetResponse = {
@@ -262,13 +268,6 @@ export type HashRelationChunkGetResponse = {
     type: 'chunk';
     id: number;
   } | null;
-};
-
-export type HashRelationHashlist = {
-  data: {
-    type: 'hashlist';
-    id: number;
-  };
 };
 
 export type HashRelationHashlistGetResponse = {
@@ -312,6 +311,10 @@ export type GetHashesData = {
     filter?: {
       [key: string]: string;
     };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
     /**
      * Relationships to include in the response, comma seperated. Possible options: chunk, hashlist
      */
@@ -395,7 +398,31 @@ export type GetHashesByIdChunkData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: agent, task
+     */
+    include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/hashes/{id}/chunk';
 };
 
@@ -520,7 +547,27 @@ export type GetHashesByIdHashlistData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: accessGroup, hashType, hashes, hashlists, tasks
+     */
+    include?: Array<'accessGroup' | 'hashType' | 'hashes' | 'hashlists' | 'tasks'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/hashes/{id}/hashlist';
 };
 
@@ -594,51 +641,6 @@ export type GetHashesByIdRelationshipsHashlistResponses = {
 
 export type GetHashesByIdRelationshipsHashlistResponse =
   GetHashesByIdRelationshipsHashlistResponses[keyof GetHashesByIdRelationshipsHashlistResponses];
-
-export type PatchHashesByIdRelationshipsHashlistData = {
-  body: HashRelationHashlist;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/hashes/{id}/relationships/hashlist';
-};
-
-export type PatchHashesByIdRelationshipsHashlistErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchHashesByIdRelationshipsHashlistError =
-  PatchHashesByIdRelationshipsHashlistErrors[keyof PatchHashesByIdRelationshipsHashlistErrors];
-
-export type PatchHashesByIdRelationshipsHashlistResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchHashesByIdRelationshipsHashlistResponse =
-  PatchHashesByIdRelationshipsHashlistResponses[keyof PatchHashesByIdRelationshipsHashlistResponses];
 
 export type GetHashesByIdData = {
   body?: never;

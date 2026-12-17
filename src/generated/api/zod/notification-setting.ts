@@ -28,7 +28,7 @@ export const zNotificationSettingCreate = z.object({
       ]),
       notification: z.string(),
       receiver: z.string(),
-      isActive: z.boolean()
+      isActive: z.boolean().optional().default(true)
     })
   })
 });
@@ -36,6 +36,7 @@ export const zNotificationSettingCreate = z.object({
 export const zNotificationSettingPatch = z.object({
   data: z.object({
     type: z.literal('notificationSetting'),
+    id: z.int(),
     attributes: z.object({
       action: z
         .union([
@@ -403,6 +404,7 @@ export const zGetNotificationsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['user'])).optional()
 });
 
@@ -440,6 +442,10 @@ export const zGetNotificationsByIdUserPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetNotificationsByIdUserQuery = z.object({
+  include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
 });
 
 /**

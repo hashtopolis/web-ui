@@ -162,7 +162,6 @@ export class NewPreconfiguredTasksComponent implements OnInit {
             crackerBinaryTypeId: result['crackerBinaryTypeId'] ?? 1,
             isSmall: result['isSmall'],
             useNewBench: result['useNewBench'],
-            isMaskImport: false,
             files: filesArray
           });
         });
