@@ -212,7 +212,7 @@ export class HealthChecksTableComponent extends BaseTableComponent implements On
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted healthchecks!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

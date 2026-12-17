@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
 import { ChangeDetectorRef, Injector } from '@angular/core';
@@ -42,6 +42,7 @@ describe('TasksDataSource', () => {
   let dataSource: TasksDataSource;
   let gsSpy: MockedObject<GlobalService>;
   let deserializeSpy: Mock;
+  let refresh$: Subject<void>;
 
   beforeEach(() => {
     gsSpy = {
@@ -56,11 +57,12 @@ describe('TasksDataSource', () => {
       getUISettings: vi.fn().mockName('UIConfigService.getUISettings')
     };
     uiServiceSpy.getUISettings.mockReturnValue({});
+    refresh$ = new Subject<void>();
     const autoRefreshSpy = {
       toggleAutoRefresh: vi.fn().mockName('AutoRefreshService.toggleAutoRefresh'),
       startAutoRefresh: vi.fn().mockName('AutoRefreshService.startAutoRefresh'),
       stopAutoRefresh: vi.fn().mockName('AutoRefreshService.stopAutoRefresh'),
-      refresh$: of()
+      refresh$
     };
     const cacheSpy = {
       invalidate: vi.fn().mockName('HttpCacheService.invalidate')
@@ -88,6 +90,23 @@ describe('TasksDataSource', () => {
 
     const injector = TestBed.inject(Injector);
     dataSource = new TasksDataSource(injector);
+  });
+
+  it('auto-refreshes the first page after a load served from the stale cache and then revalidated', () => {
+    const firstPage = mockResponse({
+      links: { self: '/test', next: 'http://localhost/tasks?page[after]=next-cursor' },
+      meta: { page: { total_elements: 20 } }
+    });
+    gsSpy.getAll.mockReturnValue(of(firstPage, firstPage));
+    dataSource.pageSize = 5;
+    dataSource.startAutoRefresh();
+    dataSource.loadAll();
+
+    refresh$.next();
+
+    expect(gsSpy.getAll).toHaveBeenCalledTimes(2);
+    const [initialRequest, refreshRequest] = gsSpy.getAll.mock.calls;
+    expect(refreshRequest).toStrictEqual(initialRequest);
   });
 
   // setFilterQuery()

@@ -1,6 +1,6 @@
 import { catchError } from 'rxjs';
 
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { VoucherContextMenuService } from '@services/context-menu/agents/voucher-menu.service';
@@ -28,7 +28,7 @@ import { formatUnixTimestamp } from '@src/app/shared/utils/datetime';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class VouchersTableComponent extends BaseTableComponent implements OnInit {
+export class VouchersTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
   tableColumns: HTTableColumn[] = [];
   dataSource: VouchersDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -38,6 +38,10 @@ export class VouchersTableComponent extends BaseTableComponent implements OnInit
     this.dataSource = new VouchersDataSource(this.injector);
     this.dataSource.setColumns(this.tableColumns);
     this.contextMenuService = new VoucherContextMenuService(this.permissionService).addContextMenu();
+  }
+
+  ngAfterViewInit(): void {
+    // Wait until the table has restored its saved page
     this.dataSource.loadAll();
   }
 
@@ -173,7 +177,7 @@ export class VouchersTableComponent extends BaseTableComponent implements OnInit
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted vouchers!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

@@ -12,6 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
+import { Filter, FilterType } from '@models/request-params.model';
 
 import { AlertService } from '@services/shared/alert.service';
 import { UiSettingsService } from '@services/shared/ui-settings.service';
@@ -21,9 +22,12 @@ import { HTTableComponent } from '@components/tables/ht-table/ht-table.component
 import { COL_ROW_ACTION, COL_SELECT } from '@components/tables/ht-table/ht-table.models';
 
 import { BaseDataSource } from '@datasources/base.datasource';
+import { UsersDataSource } from '@datasources/users.datasource';
 
 import { CoreComponentsModule } from '@src/app/core/_components/core-components.module';
+import { setupDatasource } from '@src/app/testing/datasource-test-setup';
 import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
+import { mockResponse } from '@src/app/testing/mock-response';
 interface TestModel extends BaseModel {
   name: string;
 }
@@ -57,6 +61,7 @@ describe('HTTableComponent', () => {
     component.dataSource.clearSelection = clearSelection;
     component.dataSource.pageAfter = 10;
     component.dataSource.pageBefore = 20;
+    component.dataSource.index = 2;
     component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('worker') });
     component.filterMode = 'backend';
     component.backendSqlFilter = { emit } as never;
@@ -66,6 +71,7 @@ describe('HTTableComponent', () => {
     expect(clearSelection).toHaveBeenCalledOnce();
     expect(component.dataSource.pageAfter).toBeNull();
     expect(component.dataSource.pageBefore).toBeNull();
+    expect(component.dataSource.index).toBe(0);
     expect(emit).toHaveBeenCalledExactlyOnceWith('worker');
   });
 
@@ -148,27 +154,104 @@ describe('HTTableComponent', () => {
     expect(component.selectedFilterColumnChanged.emit).toHaveBeenCalledExactlyOnceWith(component.tableColumns[1]);
   });
 
-  it('reloads using stored pagination, clears search, and refreshes the bulk menu', () => {
+  it('reloads the current page and refreshes the bulk menu', () => {
     const { component } = makeComponent();
-    component.dataSource.reset = vi.fn().mockName('reset');
-    component.dataSource.forceReload = vi.fn().mockName('forceReload');
-    component['uiSettings'] = {
-      getTableConfig: vi.fn().mockName('getTableConfig').mockReturnValue({ page: 50, start: 5, before: 9, index: 2 })
-    } as never;
-    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+    const reset = vi.fn().mockName('reset');
+    const reloadCurrentPage = vi.fn().mockName('reloadCurrentPage');
     const bulkReload = vi.fn().mockName('bulkMenu.reload');
+    Object.assign(component.dataSource, { reset, reloadCurrentPage, keepsFilterOnReload: true });
+    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('') });
     component.bulkMenu = { reload: bulkReload } as never;
+
     component.reload();
-    expect(component.dataSource.reset).toHaveBeenCalledExactlyOnceWith(false);
-    expect([
-      component.dataSource.pageSize,
-      component.dataSource.pageAfter,
-      component.dataSource.pageBefore,
-      component.dataSource.index
-    ]).toStrictEqual([50, 5, 9, 2]);
-    expect(component.dataSource.forceReload).toHaveBeenCalledOnce();
+
+    expect(reset).toHaveBeenCalledExactlyOnceWith(false);
+    expect(reloadCurrentPage).toHaveBeenCalledExactlyOnceWith();
     expect(bulkReload).toHaveBeenCalledOnce();
-    expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('');
+  });
+
+  it.each([
+    ['backend', true, 'alice'],
+    ['backend', false, ''],
+    ['client', true, '']
+  ] as const)('with a %s filter that a reload keeps (%s), leaves the filter text as "%s"', (mode, keeps, text) => {
+    const { component } = makeComponent();
+    Object.assign(component.dataSource, {
+      reset: vi.fn().mockName('reset'),
+      reloadCurrentPage: vi.fn().mockName('reloadCurrentPage'),
+      keepsFilterOnReload: keeps
+    });
+    component.filterMode = mode;
+    component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('alice') });
+
+    component.reload();
+
+    expect(component.filterQueryFormGroup.controls.textFilter.value).toBe(text);
+  });
+
+  describe('reload after paging and filtering', () => {
+    const filter: Filter = { field: 'name', operator: FilterType.ICONTAINS, value: 'alice' };
+
+    function setup(isDetailPage: boolean) {
+      const { dataSource, service } = setupDatasource(UsersDataSource);
+      service.getAll.mockReturnValue(
+        of(
+          mockResponse({
+            links: { self: '/test', next: 'http://localhost/users?page[after]=next-cursor' },
+            meta: { page: { total_elements: 60 } }
+          })
+        )
+      );
+      const component = Object.create(HTTableComponent.prototype) as HTTableComponent<BaseModel>;
+      component.dataSource = dataSource as unknown as BaseDataSource<BaseModel>;
+      component.isDetailPage = isDetailPage;
+      component.filterMode = 'backend';
+      component.filterQueryFormGroup = new FormGroup({ textFilter: new FormControl('') });
+      component.backendSqlFilter = { emit: () => dataSource.loadAll(filter) } as never;
+      component['uiSettings'] = { updateTableSettings: vi.fn().mockName('updateTableSettings') } as never;
+      dataSource.pageSize = 25;
+      dataSource.loadAll();
+      return { component, dataSource, lastRequest: () => service.getAll.mock.lastCall![1] };
+    }
+
+    it('keeps a page size selected on a detail page', () => {
+      const { component, lastRequest } = setup(true);
+      component.onPageChange({ pageIndex: 0, pageSize: 5, length: 60 });
+      const displayed = lastRequest();
+      expect(displayed).toMatchObject({ page: { size: 5 } });
+
+      component.reload();
+
+      expect(lastRequest()).toStrictEqual(displayed);
+      expect(component.dataSource.pageSize).toBe(5);
+    });
+
+    it('stays on the second page', () => {
+      const { component, lastRequest } = setup(false);
+      component.onPageChange({ pageIndex: 1, pageSize: 25, length: 60 });
+      const displayed = lastRequest();
+      expect(displayed).toMatchObject({ page: { size: 25, after: 'next-cursor' } });
+
+      component.reload();
+
+      expect(lastRequest()).toStrictEqual(displayed);
+      expect(component.dataSource.index).toBe(1);
+    });
+
+    it('stays on the first filtered page after filtering from the second page', () => {
+      const { component, lastRequest } = setup(false);
+      component.onPageChange({ pageIndex: 1, pageSize: 25, length: 60 });
+      component.filterQueryFormGroup.controls.textFilter.setValue('alice');
+      component.emitFilterValue();
+      const displayed = lastRequest();
+      expect(displayed).toMatchObject({ filter: [filter] });
+
+      component.reload();
+
+      expect(lastRequest()).toStrictEqual(displayed);
+      expect(component.dataSource.index).toBe(0);
+      expect(component.filterQueryFormGroup.controls.textFilter.value).toBe('alice');
+    });
   });
 
   describe('Angular table lifecycle', () => {

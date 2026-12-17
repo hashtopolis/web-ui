@@ -16,6 +16,8 @@ import { BaseDataSource } from '@datasources/base.datasource';
 import { HashListFormat } from '@src/app/core/_constants/hashlist.config';
 
 export class HashlistsDataSource extends BaseDataSource<JHashlist> {
+  override readonly keepsFilterOnReload = false;
+
   private isArchived = false;
   private superHashListID = 0;
   setIsArchived(isArchived: boolean): void {

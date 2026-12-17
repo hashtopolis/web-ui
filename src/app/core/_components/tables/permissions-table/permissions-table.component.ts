@@ -184,7 +184,7 @@ export class PermissionsTableComponent extends BaseTableComponent implements OnI
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted permission groups!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

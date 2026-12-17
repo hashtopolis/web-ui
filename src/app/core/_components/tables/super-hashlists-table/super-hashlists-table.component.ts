@@ -236,7 +236,7 @@ export class SuperHashlistsTableComponent extends BaseTableComponent implements 
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted hashlists!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

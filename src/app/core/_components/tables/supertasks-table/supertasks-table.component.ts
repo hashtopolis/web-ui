@@ -204,7 +204,7 @@ export class SuperTasksTableComponent extends BaseTableComponent implements OnIn
   private bulkActionDelete(supertask: JSuperTask[]): void {
     this.gs.bulkDelete(SERV.SUPER_TASKS, supertask).subscribe(() => {
       this.alertService.showSuccessMessage(`Successfully deleted supertasks!`);
-      this.dataSource.reload();
+      this.reload();
     });
   }
 

@@ -1,6 +1,6 @@
 import { catchError } from 'rxjs';
 
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { JUser } from '@models/user.model';
@@ -32,7 +32,7 @@ import { formatUnixTimestamp } from '@src/app/shared/utils/datetime';
   changeDetection: ChangeDetectionStrategy.Eager,
   standalone: false
 })
-export class UsersTableComponent extends BaseTableComponent implements OnInit {
+export class UsersTableComponent extends BaseTableComponent implements OnInit, AfterViewInit {
   tableColumns: HTTableColumn[] = [];
   dataSource: UsersDataSource;
   selectedFilterColumn: HTTableColumn;
@@ -43,9 +43,13 @@ export class UsersTableComponent extends BaseTableComponent implements OnInit {
     this.dataSource = new UsersDataSource(this.injector);
     this.dataSource.setColumns(this.tableColumns);
     this.contextMenuService = new UsersContextMenuService(this.permissionService).addContextMenu();
-    this.dataSource.loadAll();
     // Setup filter error handling
     this.setupFilterErrorSubscription(this.dataSource);
+  }
+
+  ngAfterViewInit(): void {
+    // Wait until the table has restored its saved page
+    this.dataSource.loadAll();
   }
 
   filter(input: string) {
@@ -245,7 +249,7 @@ export class UsersTableComponent extends BaseTableComponent implements OnInit {
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted users!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

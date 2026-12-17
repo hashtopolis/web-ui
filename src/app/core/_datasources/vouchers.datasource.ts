@@ -10,6 +10,8 @@ import { SERV } from '@src/app/core/_services/main.config';
 import { RequestParamBuilder } from '@src/app/core/_services/params/builder-implementation.service';
 
 export class VouchersDataSource extends BaseDataSource<JVoucher> {
+  override readonly keepsFilterOnReload = false;
+
   loadAll(query?: Filter): void {
     this.loading = true;
     const params = new RequestParamBuilder().addInitial(this);

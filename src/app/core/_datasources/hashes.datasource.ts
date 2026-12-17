@@ -18,6 +18,8 @@ import { HashListFormat } from '@src/app/core/_constants/hashlist.config';
 const crackedFilterSchema = z.enum(['cracked', 'uncracked']);
 
 export class HashesDataSource extends BaseDataSource<JHash> {
+  override readonly keepsFilterOnReload = false;
+
   private _id = 0;
   private _dataType: HashesViewType;
   private _filterparam: string;

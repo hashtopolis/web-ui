@@ -295,7 +295,7 @@ export class HashlistsTableComponent extends BaseTableComponent implements OnIni
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted hashlists!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

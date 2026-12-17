@@ -169,6 +169,16 @@ describe('VouchersTableComponent lifecycle and interactions', () => {
   it('loads rows on initialization', () => {
     expect(loadAllMock).toHaveBeenCalledTimes(1);
   });
+
+  it('waits for the table to restore its saved page before loading', () => {
+    loadAllMock.mockClear();
+
+    component.ngOnInit();
+    expect(loadAllMock).not.toHaveBeenCalled();
+
+    component.ngAfterViewInit();
+    expect(loadAllMock).toHaveBeenCalledExactlyOnceWith();
+  });
   it('requests a case-insensitive search on the selected column', () => {
     component.selectedFilterColumn = { id: 1, dataKey: 'name', parent: 'group' };
     loadAllMock.mockClear();
@@ -223,7 +233,6 @@ describe('VouchersTableComponent lifecycle and interactions', () => {
     expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('submits a confirmed bulk deletion', () => {
-    const reloadRows = vi.spyOn(component.dataSource, 'reload').mockImplementation(() => {});
     const open = vi
       .spyOn(TestBed.inject(MatDialog), 'open')
       .mockReturnValue({ afterClosed: () => of({ action: 'bulk-delete', data: [row] }) } as ReturnType<
@@ -240,6 +249,6 @@ describe('VouchersTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.VOUCHER, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
-    expect(reloadRows).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 });

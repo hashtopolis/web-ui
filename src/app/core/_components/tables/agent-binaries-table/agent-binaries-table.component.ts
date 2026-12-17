@@ -216,7 +216,7 @@ export class AgentBinariesTableComponent extends BaseTableComponent implements O
       )
       .subscribe(() => {
         this.alertService.showSuccessMessage(`Successfully deleted agent binaries!`);
-        this.dataSource.reload();
+        this.reload();
       });
   }
 

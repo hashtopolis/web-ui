@@ -251,6 +251,7 @@ describe('AgentErrorTableComponent lifecycle and interactions', () => {
     );
     expect(api.delete).toHaveBeenCalledExactlyOnceWith(SERV.AGENT_ERRORS, row.id);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
   it('submits a confirmed bulk deletion', () => {
     const open = vi
@@ -269,5 +270,6 @@ describe('AgentErrorTableComponent lifecycle and interactions', () => {
     );
     expect(api.bulkDelete).toHaveBeenCalledExactlyOnceWith(SERV.AGENT_ERRORS, [row]);
     expect(showSuccess).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledExactlyOnceWith();
   });
 });
