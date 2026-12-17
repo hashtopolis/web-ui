@@ -21,6 +21,7 @@ export * from './health-check';
 export * from './health-check-agent';
 export * from './helper';
 export * from './log-entry';
+export * from './login';
 export * from './notification-setting';
 export * from './pre-task';
 export * from './preprocessor';

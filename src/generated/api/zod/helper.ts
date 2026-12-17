@@ -1,7 +1,6 @@
 import * as z from 'zod';
 
 import { zAccessGroupResourceObject } from './access-group';
-import { zToken, zTokenRequest } from './common';
 import { zConfigResourceObject } from './config';
 import { zCrackerBinarySingleResponse } from './cracker-binary';
 import { zFileSingleResponse } from './file';
@@ -998,20 +997,3 @@ export const zPostHelperUnassignAgentBody = zUnassignAgentHelperApi;
  * successful operation
  */
 export const zPostHelperUnassignAgentResponse = zUnassignAgentHelperApiResponse;
-
-export const zPostAuthTokenBody = zTokenRequest;
-
-/**
- * Success
- */
-export const zPostAuthTokenResponse = zToken;
-
-/**
- * Success
- */
-export const zDeleteAuthRefreshResponse = z.void();
-
-/**
- * Success
- */
-export const zPostAuthRefreshResponse = zToken;
