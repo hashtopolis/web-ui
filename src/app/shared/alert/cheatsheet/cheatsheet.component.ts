@@ -43,7 +43,7 @@ export class CheatsheetComponent {
     },
     {
       _id: 'PCFG',
-      name: '-w3 -O #HL# -a 4 example0.hash'
+      name: '-w3 -O #HL# -a 4'
     },
     {
       _id: 'PCFG + ruleset',
