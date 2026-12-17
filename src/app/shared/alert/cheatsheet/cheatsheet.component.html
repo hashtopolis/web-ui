@@ -37,6 +37,9 @@
                     @if (c.tooltip) {
                       <mat-icon
                         class="ml-1"
+                        tabindex="0"
+                        role="img"
+                        aria-hidden="false"
                         [matTooltip]="c.tooltip"
                         matTooltipPosition="right"
                         [attr.aria-label]="c.tooltip"
