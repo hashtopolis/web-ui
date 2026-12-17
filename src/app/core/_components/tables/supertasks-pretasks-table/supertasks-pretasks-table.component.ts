@@ -189,6 +189,7 @@ export class SuperTasksPretasksTableComponent extends BaseTableComponent impleme
     // //Update the supertask with the new list of pretasks
     const pretaskData = pretasks.map((pretask) => ({ type: 'preTask', id: pretask.id }));
     const responseBody = { data: pretaskData };
+
     this.gs
       .deleteRelationships(SERV.SUPER_TASKS, this.supertaskId, RelationshipType.PRETASKS, responseBody)
       .subscribe(() => {
