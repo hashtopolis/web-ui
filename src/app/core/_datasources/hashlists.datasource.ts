@@ -16,10 +16,9 @@ import { BaseDataSource } from '@datasources/base.datasource';
 import { HashListFormat } from '@src/app/core/_constants/hashlist.config';
 
 export class HashlistsDataSource extends BaseDataSource<JHashlist> {
-  override readonly keepsFilterOnReload = false;
-
   private isArchived = false;
   private superHashListID = 0;
+  private _currentFilter: Filter | null = null;
   setIsArchived(isArchived: boolean): void {
     this.isArchived = isArchived;
     this.reset(true);
@@ -59,6 +58,13 @@ export class HashlistsDataSource extends BaseDataSource<JHashlist> {
           })
       );
     } else {
+      // Store the current filter if provided
+      if (query) {
+        this._currentFilter = query;
+      }
+
+      // Use stored filter if no new filter is provided
+      const activeFilter = query || this._currentFilter;
       const params = new RequestParamBuilder()
         .addInitial(this)
         .addInclude('hashType')
@@ -69,9 +75,7 @@ export class HashlistsDataSource extends BaseDataSource<JHashlist> {
           value: this.isArchived
         })
         .addFilter({ field: 'format', operator: FilterType.NOTIN, value: [HashListFormat.SUPERHASHLIST] });
-      if (query) {
-        params.addFilter(query);
-      }
+      this.applyFilterWithPaginationReset(params, activeFilter, query);
 
       this.subscriptions.push(
         this.service
@@ -120,6 +124,7 @@ export class HashlistsDataSource extends BaseDataSource<JHashlist> {
   }
 
   clearFilter(): void {
+    this._currentFilter = null;
     this.setPaginationConfig(this.pageSize, undefined, undefined, undefined, 0);
     this.reload();
   }
