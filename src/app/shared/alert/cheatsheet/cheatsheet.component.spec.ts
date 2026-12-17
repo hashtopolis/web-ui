@@ -15,7 +15,7 @@ describe('CheatsheetComponent', () => {
     expect(component.dataSource2.data).toStrictEqual(component.attackex);
     expect(component.dataSource3.data).toStrictEqual(component.charsets);
     expect(component.dataSource1.data).toContainEqual({ _id: '3', name: 'Brute-force' });
-    expect(component.dataSource2.data).toContainEqual({ _id: 'Dictionary', name: '-w3 -O #HL# -a 0 rockyou.txt' });
+    expect(component.dataSource2.data).toContainEqual({ _id: 'Dictionary', name: '-w3 -O #HL# -a 0 example.dict' });
     expect(component.dataSource3.data).toContainEqual({ _id: '?d', name: '0123456789' });
     expect(component.dataSource1.data).not.toBe(component.attackmode);
     expect(component.dataSource2.data).not.toBe(component.attackex);
