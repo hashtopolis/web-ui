@@ -365,7 +365,7 @@ export class ImportCrackedHashesComponent implements OnInit {
   private formValues() {
     this.gs
       .get(SERV.HASHLISTS, this.editedHashlistIndex, {
-        include: ['tasks,hashlists,hashType']
+        include: ['tasks', 'hashlists', 'hashType']
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((response: ResponseWrapper) => {
