@@ -656,6 +656,12 @@ table.hashtopolis-table .mat-mdc-row.mat-mdc-row.row-inline-edited {
 // Durations must match INLINE_EDIT_FADE_MS in ht-table.component.ts.
 @media (prefers-reduced-motion: no-preference) {
   table.hashtopolis-table .mat-mdc-row.row-inline-edited-fading {
+    // Cells inherit the row's background (Angular Material), so each step of the fade restarts the hover transition
+    // of editable cells. A running transition takes precedence over the animation, which makes them flicker.
+    .mat-mdc-cell {
+      transition: none;
+    }
+
     &,
     .mat-mdc-cell.mat-mdc-table-sticky,
     &.row-cracked .mat-mdc-cell {
