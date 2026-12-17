@@ -133,7 +133,7 @@ export class AccessGroupsUserTableComponent extends BaseTableComponent implement
     const userIdsToDelete = users.map((user) => user.id);
     const payload = {
       data: userIdsToDelete.map((id) => {
-        return { type: RelationshipType.USERMEMBERS, id: id };
+        return { type: 'user', id: id };
       })
     };
 

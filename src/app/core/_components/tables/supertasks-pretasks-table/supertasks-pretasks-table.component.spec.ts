@@ -1,14 +1,21 @@
+import { of } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 
 import { BaseModel } from '@models/base.model';
 import { JPretask } from '@models/pretask.model';
 
+import { SERV } from '@services/main.config';
+import { GlobalService } from '@services/main.service';
+import { AlertService } from '@services/shared/alert.service';
+
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
+import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
 import { HTTableColumn } from '@components/tables/ht-table/ht-table.models';
 import { SuperTasksPretasksTableComponent } from '@components/tables/supertasks-pretasks-table/supertasks-pretasks-table.component';
@@ -128,6 +135,29 @@ describe('SuperTasksPretasksTableComponent', () => {
         SupertasksPretasksTableColumnLabel,
         'hashtopolis-supertasks-pretasks'
       );
+    });
+  });
+
+  describe('bulk delete', () => {
+    it('removes the pretasks from the supertask by their resource identifiers', () => {
+      const deleteRelationships = vi
+        .spyOn(TestBed.inject(GlobalService), 'deleteRelationships')
+        .mockReturnValue(of({}));
+      vi.spyOn(TestBed.inject(AlertService), 'showSuccessMessage').mockImplementation(() => undefined);
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+        afterClosed: () =>
+          of({ action: BulkActionMenuAction.DELETE, data: [createMockPretask(1), createMockPretask(2)] })
+      } as ReturnType<MatDialog['open']>);
+      component.supertaskId = 7;
+
+      component.openDialog({ title: '', rows: [], action: BulkActionMenuAction.DELETE });
+
+      expect(deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 7, 'pretasks', {
+        data: [
+          { type: 'preTask', id: 1 },
+          { type: 'preTask', id: 2 }
+        ]
+      });
     });
   });
 });

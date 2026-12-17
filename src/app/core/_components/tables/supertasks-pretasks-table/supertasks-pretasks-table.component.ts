@@ -187,13 +187,8 @@ export class SuperTasksPretasksTableComponent extends BaseTableComponent impleme
     // //Update the supertask with the modified list of pretasks
     // const payload = { pretasks: updatedPretasks.map((pretask) => pretask.id) };
     // //Update the supertask with the new list of pretasks
-    const pretaskData = [];
-
-    pretasks.forEach((pretask) => {
-      pretaskData.push({ type: RelationshipType.PRETASKS, id: pretask.id });
-    });
-
-    const responseBody = { data: pretasks };
+    const pretaskData = pretasks.map((pretask) => ({ type: 'preTask', id: pretask.id }));
+    const responseBody = { data: pretaskData };
     this.gs
       .deleteRelationships(SERV.SUPER_TASKS, this.supertaskId, RelationshipType.PRETASKS, responseBody)
       .subscribe(() => {
@@ -217,7 +212,7 @@ export class SuperTasksPretasksTableComponent extends BaseTableComponent impleme
     const pretaskData: { type: string; id: number }[] = [];
 
     pretasks.forEach((pretask) => {
-      pretaskData.push({ type: RelationshipType.PRETASKS, id: pretask.id });
+      pretaskData.push({ type: 'preTask', id: pretask.id });
     });
 
     const responseBody = { data: pretaskData };

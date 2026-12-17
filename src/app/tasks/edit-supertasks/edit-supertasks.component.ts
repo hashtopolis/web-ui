@@ -214,7 +214,7 @@ export class EditSupertasksComponent implements OnInit {
 
     const body = {
       data: pretasks.map((pretask) => ({
-        type: RelationshipType.PRETASKS,
+        type: 'preTask',
         id: pretask.id
       }))
     };

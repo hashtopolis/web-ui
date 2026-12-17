@@ -150,7 +150,7 @@ export class AccessGroupsAgentsTableComponent extends BaseTableComponent impleme
 
     const payload = {
       data: agentIdsToDelete.map((id) => {
-        return { type: RelationshipType.AGENTMEMBER, id: id };
+        return { type: 'agent', id: id };
       })
     };
 
