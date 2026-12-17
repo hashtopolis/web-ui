@@ -9,7 +9,7 @@ import { MatTableDataSource } from '@angular/material/table';
 })
 export class CheatsheetComponent {
   // Display Table Information
-  attackmode = [
+  attackmode: { _id: string; name: string; tooltip?: string | undefined }[] = [
     { _id: '0', name: 'Straight (Using rules)' },
     { _id: '1', name: 'Combination' },
     { _id: '3', name: 'Brute-force' },
@@ -18,7 +18,7 @@ export class CheatsheetComponent {
     { _id: '6', name: 'Hybrid Wordlist + Mask' },
     { _id: '7', name: 'Hybrid Mask + Wordlist' },
     { _id: '8', name: 'Generic' },
-    { _id: '9', name: 'Association' },
+    { _id: '9', name: 'Association', tooltip: 'Only works when the task is assigned to a single agent' },
     { _id: '10', name: 'PRINCE' },
     { _id: '12', name: 'General Hybrid' },
     { _id: '13', name: 'Token Mask' }
