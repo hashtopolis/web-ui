@@ -1,3 +1,5 @@
+import { Subject, Subscription, delay, filter, merge, skip, switchMap, take, tap } from 'rxjs';
+
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import {
@@ -90,6 +92,11 @@ import { BaseDataSource } from '@datasources/base.datasource';
  * @see `HTTableColumn` for defining column configurations.
  *
  */
+/** Auto reloads after which the last edited row is no longer pointed out. */
+const AUTO_RELOADS_UNTIL_FADE = 2;
+/** Must match the duration of the `inline-edit-*-fade` animations in `_table.scss`. */
+const INLINE_EDIT_FADE_MS = 1500;
+
 @Component({
   selector: 'ht-table',
   templateUrl: './ht-table.component.html',
@@ -104,6 +111,11 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
   private focusMonitor = inject(FocusMonitor);
   private alertService = inject(AlertService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private activeEditCount = 0;
+  /** Last row opened for inline editing, no matter whether the edit was saved, cancelled or failed. */
+  private lastEditedRow?: { key: string; label?: string | undefined; isFading?: boolean } | undefined;
+  private lastEditedRowFade?: Subscription;
+  private readonly userReload$ = new Subject<void>();
 
   /** Stringified column enum IDs for mat-table binding, built by {@link setDisplayedColumns}. */
   displayedColumns: ColumnDefId[] = [];
@@ -142,6 +154,9 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   /** The data source for the table. */
   @Input() dataSource: BaseDataSource<T>;
+
+  /** Identifies an edited row when it is no longer on the current page. */
+  @Input() inlineEditRowLabel?: (row: T) => string;
 
   /** Flag to enable or disable pagination. */
   @Input() isPageable = false;
@@ -313,6 +328,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     if (this.filterMode === 'client') {
       const currentValue = this.filterQueryFormGroup.controls.textFilter.value;
       if (currentValue) {
+        this.clearLastEditedRowLabel();
         this.dataSource.applyClientFilter(currentValue, this.selectedFilterColumn);
       }
     }
@@ -648,6 +664,7 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
 
   emitFilterValue(): void {
     this.filterError = null;
+    this.clearLastEditedRowLabel();
     const value = this.filterQueryFormGroup.controls.textFilter.value ?? '';
     this.dataSource.clearSelection();
     this.dataSource.pageAfter = null;
@@ -781,9 +798,17 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
       this.filterQueryFormGroup.controls.textFilter.setValue('', { emitEvent: false });
     }
   }
+
+  /** Handles the reload button. Other callers of {@link reload}, e.g. after a saved edit, keep the last edited row. */
+  protected reloadByUser(): void {
+    this.reload();
+    this.userReload$.next();
+  }
+
   clearSearchBox(): void {
     this.filterQueryFormGroup.controls.textFilter.setValue('');
     this.clearFilterError();
+    this.clearLastEditedRowLabel();
     if (this.filterMode === 'client') {
       this.dataSource.applyClientFilter('', null);
     } else {
@@ -845,11 +870,112 @@ export class HTTableComponent<T extends BaseModel> implements OnInit, AfterViewI
     this.dataSource.reload();
   }
 
+  protected get hasActiveInlineEdit(): boolean {
+    return this.activeEditCount > 0;
+  }
+
+  protected get lastEditedRowOutsidePage(): string | undefined {
+    const lastEdited = this.lastEditedRow;
+    if (
+      lastEdited?.label &&
+      !this.dataSource.getOriginalData().some((row) => this.inlineEditRowKey(row) === lastEdited.key)
+    ) {
+      return lastEdited.label;
+    }
+    return undefined;
+  }
+
+  protected readonly beginInlineEdit = (row: BaseModel): (() => void) | undefined => {
+    const dataSource = this.dataSource;
+    if (dataSource.autoRefreshEnabled && dataSource.loading) {
+      return undefined;
+    }
+
+    this.setLastEditedRow(row, this.inlineEditRowLabel?.(row as T));
+    const resumeAutoRefresh = dataSource.pauseAutoRefreshForInlineEdit();
+    this.activeEditCount++;
+    this.cd.markForCheck();
+
+    return () => {
+      this.activeEditCount--;
+      resumeAutoRefresh();
+      this.cd.markForCheck();
+    };
+  };
+
+  protected isLastEditedRow(row: BaseModel): boolean {
+    return this.lastEditedRow?.key === this.inlineEditRowKey(row);
+  }
+
+  protected get isLastEditedRowFading(): boolean {
+    return this.lastEditedRow?.isFading ?? false;
+  }
+
+  /**
+   * Points out the row until the second auto reload or the next reload by the user, then fades it out.
+   * The fade starts when that reload has finished, as the reload replaces the row elements.
+   */
+  private setLastEditedRow(row: BaseModel, label?: string): void {
+    const lastEdited = { key: this.inlineEditRowKey(row), label };
+    const dataSource = this.dataSource;
+    this.lastEditedRow = lastEdited;
+    this.lastEditedRowFade?.unsubscribe();
+    this.lastEditedRowFade = merge(dataSource.autoReload$.pipe(skip(AUTO_RELOADS_UNTIL_FADE - 1)), this.userReload$)
+      .pipe(
+        take(1),
+        switchMap(() => dataSource.loading$),
+        filter((loading) => !loading),
+        take(1),
+        tap(() => {
+          this.lastEditedRow = { ...lastEdited, label: this.lastEditedRow?.label, isFading: true };
+          this.cd.markForCheck();
+        }),
+        delay(INLINE_EDIT_FADE_MS),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => {
+        this.lastEditedRow = undefined;
+        this.cd.markForCheck();
+      });
+  }
+
+  /**
+   * Stops reporting the last edited row as not shown on this page. The row stays highlighted while it is visible.
+   *
+   * @param rows - Only clear the message if the last edited row is one of these. Omit to always clear it.
+   */
+  clearLastEditedRowLabel(rows?: BaseModel[]): void {
+    const lastEdited = this.lastEditedRow;
+    if (lastEdited && (!rows || rows.some((row) => this.inlineEditRowKey(row) === lastEdited.key))) {
+      this.lastEditedRow = { ...lastEdited, label: undefined };
+      this.cd.markForCheck();
+    }
+  }
+
+  /**
+   * Rebuilds the label of the last edited row after a confirmed change. Needed because the change itself can move
+   * the row off the page, so the reloaded data may not contain it.
+   */
+  updateLastEditedRowLabel(row: T): void {
+    const lastEdited = this.lastEditedRow;
+    if (lastEdited?.label && lastEdited.key === this.inlineEditRowKey(row)) {
+      this.lastEditedRow = { ...lastEdited, label: this.inlineEditRowLabel?.(row) };
+      this.cd.markForCheck();
+    }
+  }
+
+  private inlineEditRowKey(row: BaseModel): string {
+    return `${row.type}:${row.id}`;
+  }
+
   editableInputSaved(editable: HTTableEditable<BaseModel>): void {
     this.editableSaved.emit(editable as HTTableEditable<T>);
   }
 
-  editableCheckboxSaved(editable: HTTableEditable<BaseModel>): void {
+  editableCheckboxSaved(row: BaseModel, editable: HTTableEditable<BaseModel>, shouldHighlightRow = true): void {
+    if (shouldHighlightRow) {
+      this.setLastEditedRow(row);
+    }
     this.editableCheckbox.emit(editable as HTTableEditable<T>);
   }
 }

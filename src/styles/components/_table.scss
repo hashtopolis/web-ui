@@ -269,6 +269,12 @@ table.hashtopolis-table {
       min-height: 32px;
       min-width: 32px;
 
+      &[aria-disabled='true'] .editable-text {
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+        text-decoration: none;
+      }
+
       .mat-mdc-form-field {
         margin: 0;
         padding: 0;
@@ -609,6 +615,70 @@ table.hashtopolis-table .mat-mdc-row.row-cracked .mat-mdc-cell.mat-mdc-table-sti
 }
 .mat-mdc-dialog-container table.hashtopolis-table .mat-mdc-cell.mat-mdc-table-sticky {
   background: linear-gradient(var(--card), var(--card)), var(--popover);
+}
+
+table.hashtopolis-table .mat-mdc-row:is(.row-inline-edited, .row-inline-edited-fading) {
+  --inline-edit-highlight: color-mix(in srgb, var(--info) 25%, var(--background));
+}
+
+table.hashtopolis-table .mat-mdc-row.mat-mdc-row.row-inline-edited {
+  background: var(--inline-edit-highlight);
+
+  .mat-mdc-cell.mat-mdc-table-sticky,
+  &.row-cracked .mat-mdc-cell {
+    background: var(--inline-edit-highlight);
+  }
+
+  .mat-mdc-cell:first-child {
+    box-shadow: inset 4px 0 var(--info);
+  }
+}
+
+// The keyframes have no end state, so each element fades to its regular look (striped, hovered, frozen, ...).
+@keyframes inline-edit-highlight-fade {
+  from {
+    background-color: var(--inline-edit-highlight);
+  }
+}
+
+@keyframes inline-edit-marker-fade {
+  from {
+    box-shadow: inset 4px 0 var(--info);
+  }
+}
+
+@keyframes inline-edit-message-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+// Durations must match INLINE_EDIT_FADE_MS in ht-table.component.ts.
+@media (prefers-reduced-motion: no-preference) {
+  table.hashtopolis-table .mat-mdc-row.row-inline-edited-fading {
+    // Cells inherit the row's background (Angular Material), so each step of the fade restarts the hover transition
+    // of editable cells. A running transition takes precedence over the animation, which makes them flicker.
+    .mat-mdc-cell {
+      transition: none;
+    }
+
+    &,
+    .mat-mdc-cell.mat-mdc-table-sticky,
+    &.row-cracked .mat-mdc-cell {
+      animation: inline-edit-highlight-fade 1.5s ease-out;
+    }
+
+    // Animations override inline styles, so leave out cells showing the task's colour bar.
+    .mat-mdc-cell:first-child:not([style*='box-shadow']) {
+      animation:
+        inline-edit-highlight-fade 1.5s ease-out,
+        inline-edit-marker-fade 1.5s ease-out;
+    }
+  }
+
+  .inline-edit-message-fading {
+    animation: inline-edit-message-fade 1.5s ease-out forwards;
+  }
 }
 
 // Faint shadow cast from the frozen columns onto the scrollable region so the freeze boundary

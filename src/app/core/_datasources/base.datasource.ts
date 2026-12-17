@@ -102,6 +102,10 @@ export abstract class BaseDataSource<
   autoRefreshService: AutoRefreshService;
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
+  private activeInlineEdits = 0;
+  private readonly autoReloadSubject = new Subject<void>();
+  /** Emits when an auto reload has started. Ticks skipped because of an open editor or a running load don't count. */
+  readonly autoReload$ = this.autoReloadSubject.asObservable();
   /** Cursor of the latest page request, restored by {@link reloadCurrentPage}. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
@@ -123,6 +127,10 @@ export abstract class BaseDataSource<
    */
   get loading$(): Observable<boolean> {
     return this.loadingSubject.asObservable();
+  }
+
+  get loading(): boolean {
+    return this.loadingSubject.value;
   }
 
   /**
@@ -452,14 +460,9 @@ export abstract class BaseDataSource<
    * @param flag - true to enable auto-refresh, false to disable
    */
   toggleAutoRefresh(flag: boolean): void {
-    if (this.autoRefreshSubscription) {
-      this.autoRefreshSubscription.unsubscribe();
-    }
-    this.autoRefreshEnabled = flag; // Keep the flag in sync
+    this.autoRefreshEnabled = flag;
+    this.subscribeToAutoRefresh();
     this.autoRefreshService.toggleAutoRefresh(flag, { immediate: true });
-    this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
-      this.reloadCurrentPage();
-    });
   }
 
   /**
@@ -478,13 +481,27 @@ export abstract class BaseDataSource<
    * (used when component is initialized and auto-refresh is already enabled)
    */
   startAutoRefresh(): void {
-    if (this.autoRefreshSubscription) {
-      this.autoRefreshSubscription.unsubscribe();
-    }
-    this.autoRefreshEnabled = true; // Keep the flag in sync
+    this.autoRefreshEnabled = true;
+    this.subscribeToAutoRefresh();
     this.autoRefreshService.startAutoRefresh({ immediate: false });
+  }
+
+  pauseAutoRefreshForInlineEdit(): () => void {
+    this.activeInlineEdits++;
+    return () => this.activeInlineEdits--;
+  }
+
+  private subscribeToAutoRefresh(): void {
+    this.autoRefreshSubscription?.unsubscribe();
+    if (!this.autoRefreshEnabled) {
+      return;
+    }
     this.autoRefreshSubscription = this.autoRefreshService.refresh$.subscribe(() => {
+      if (this.activeInlineEdits > 0 || this.loading) {
+        return;
+      }
       this.reloadCurrentPage();
+      this.autoReloadSubject.next();
     });
   }
 

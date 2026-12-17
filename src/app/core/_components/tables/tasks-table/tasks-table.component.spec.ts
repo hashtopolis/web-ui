@@ -1,4 +1,4 @@
-import { Subject, firstValueFrom, of } from 'rxjs';
+import { Subject, firstValueFrom, of, throwError } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
 import { provideHttpClient } from '@angular/common/http';
@@ -135,6 +135,8 @@ describe('TasksTableComponent', () => {
       }
     ).table = {
       clearFilterError: vi.fn().mockName('clearFilterError'),
+      clearLastEditedRowLabel: vi.fn().mockName('clearLastEditedRowLabel'),
+      updateLastEditedRowLabel: vi.fn().mockName('updateLastEditedRowLabel'),
       reload: vi.fn().mockName('reload')
     };
   });
@@ -777,7 +779,7 @@ describe('TasksTableComponent', () => {
 
       component.rowActionClicked(event);
 
-      expect(updateIsArchivedSpy).toHaveBeenCalledWith(123, true);
+      expect(updateIsArchivedSpy).toHaveBeenCalledWith(123, true, event.data);
     });
 
     it('should call updateIsArchived for UNARCHIVE action', () => {
@@ -796,7 +798,7 @@ describe('TasksTableComponent', () => {
 
       component.rowActionClicked(event);
 
-      expect(updateIsArchivedSpy).toHaveBeenCalledWith(123, false);
+      expect(updateIsArchivedSpy).toHaveBeenCalledWith(123, false, event.data);
     });
 
     it('should call updateTaskWrapperIsArchived for ARCHIVE action on SUPERTASK', () => {
@@ -815,7 +817,7 @@ describe('TasksTableComponent', () => {
 
       component.rowActionClicked(event);
 
-      expect(updateTaskWrapperIsArchivedSpy).toHaveBeenCalledWith(456, true);
+      expect(updateTaskWrapperIsArchivedSpy).toHaveBeenCalledWith(456, true, event.data);
     });
 
     it('should call updateTaskWrapperIsArchived for UNARCHIVE action on SUPERTASK', () => {
@@ -834,7 +836,7 @@ describe('TasksTableComponent', () => {
 
       component.rowActionClicked(event);
 
-      expect(updateTaskWrapperIsArchivedSpy).toHaveBeenCalledWith(456, false);
+      expect(updateTaskWrapperIsArchivedSpy).toHaveBeenCalledWith(456, false, event.data);
     });
 
     it('should open delete dialog for DELETE action', () => {
@@ -1106,6 +1108,64 @@ describe('TasksTableComponent', () => {
       ).updateTaskWrapperIsArchived(456, false);
 
       expect(mockAlertService.showSuccessMessage).toHaveBeenCalledWith('Successfully unarchived supertask!');
+    });
+  });
+
+  describe('last edited row message', () => {
+    const task = { id: 7, type: 'taskWrapperDisplay', taskType: TaskType.TASK, taskId: 1, taskWrapperId: 7 };
+    const supertask = { id: 8, type: 'taskWrapperDisplay', taskType: TaskType.SUPERTASK, taskWrapperId: 8 };
+
+    it.each([
+      ['archived task', task, RowActionMenuAction.ARCHIVE],
+      ['unarchived task', task, RowActionMenuAction.UNARCHIVE],
+      ['archived supertask', supertask, RowActionMenuAction.ARCHIVE],
+      ['unarchived supertask', supertask, RowActionMenuAction.UNARCHIVE]
+    ])('is cleared for an %s', (_name, row, action) => {
+      component.rowActionClicked({ menuItem: { label: 'Action', action }, data: row as JTaskWrapperDisplay });
+
+      expect(component.table.clearLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith([row]);
+    });
+
+    it.each([RowActionMenuAction.DELETE, BulkActionMenuAction.DELETE, BulkActionMenuAction.ARCHIVE])(
+      'is cleared after confirming %s',
+      (action) => {
+        const rows = [task, supertask] as JTaskWrapperDisplay[];
+        vi.mocked(mockDialog.open, { partial: true }).mockReturnValue({
+          afterClosed: () => of({ action, data: rows })
+        });
+
+        component.openDialog({ rows, title: '', icon: '', body: '', action });
+
+        expect(component.table.clearLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith(rows);
+      }
+    );
+
+    it('uses the new name once a rename is confirmed', () => {
+      const data = { ...task, taskName: 'Alpha', displayName: 'Alpha' } as JTaskWrapperDisplay;
+
+      component.editableSaved({ data, value: 'Zulu', action: TaskTableEditableAction.CHANGE_NAME });
+
+      expect(component.table.updateLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith({
+        ...data,
+        displayName: 'Zulu'
+      });
+    });
+
+    it('keeps the old name when a rename fails', () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockGlobalService.update.mockReturnValue(throwError(() => new Error('offline')));
+      const data = { ...task, taskName: 'Alpha', displayName: 'Alpha' } as JTaskWrapperDisplay;
+
+      component.editableSaved({ data, value: 'Zulu', action: TaskTableEditableAction.CHANGE_NAME });
+
+      expect(mockAlertService.showErrorMessage).toHaveBeenCalledExactlyOnceWith('Failed to update task name!');
+      expect(component.table.updateLastEditedRowLabel).not.toHaveBeenCalled();
+    });
+
+    it('is cleared when the archive view changes', () => {
+      component.setIsArchived(true);
+
+      expect(component.table.clearLastEditedRowLabel).toHaveBeenCalledExactlyOnceWith();
     });
   });
 

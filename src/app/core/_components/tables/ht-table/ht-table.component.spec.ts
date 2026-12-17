@@ -1,35 +1,54 @@
-import { Subject, of } from 'rxjs';
+import { Subject, firstValueFrom, of } from 'rxjs';
 import type { Mock, MockedObject } from 'vitest';
 
 import { FocusMonitor } from '@angular/cdk/a11y';
 import { Clipboard } from '@angular/cdk/clipboard';
 import { SelectionModel } from '@angular/cdk/collections';
 import { provideHttpClient } from '@angular/common/http';
-import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChangeDetectorRef, Injector, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 import { Filter, FilterType } from '@models/request-params.model';
 
+import { JsonAPISerializer } from '@services/api/serializer-service';
+import { GlobalService } from '@services/main.service';
+import { PermissionService } from '@services/permission/permission.service';
 import { AlertService } from '@services/shared/alert.service';
+import { HttpCacheService } from '@services/shared/http-cache.service';
+import { AutoRefreshService } from '@services/shared/refresh/auto-refresh.service';
+import { UIConfigService } from '@services/shared/storage.service';
 import { UiSettingsService } from '@services/shared/ui-settings.service';
 
+import { CoreComponentsModule } from '@components/core-components.module';
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { HTTableComponent } from '@components/tables/ht-table/ht-table.component';
-import { COL_ROW_ACTION, COL_SELECT } from '@components/tables/ht-table/ht-table.models';
+import {
+  COL_ROW_ACTION,
+  COL_SELECT,
+  HTTableColumn,
+  HTTableEditable
+} from '@components/tables/ht-table/ht-table.models';
 
 import { BaseDataSource } from '@datasources/base.datasource';
 import { UsersDataSource } from '@datasources/users.datasource';
 
-import { CoreComponentsModule } from '@src/app/core/_components/core-components.module';
+import { LastUpdatedComponent } from '@src/app/shared/widgets/last-updated/last-updated.component';
 import { setupDatasource } from '@src/app/testing/datasource-test-setup';
 import { provideDisabledMaterialAnimations } from '@src/app/testing/material-animations';
 import { mockResponse } from '@src/app/testing/mock-response';
+
 interface TestModel extends BaseModel {
   name: string;
+}
+
+class InlineEditDataSource extends BaseDataSource<TestModel> {
+  override reload(): void {}
 }
 
 function makeComponent() {
@@ -254,6 +273,365 @@ describe('HTTableComponent', () => {
     });
   });
 
+  describe('rendered inline edits', () => {
+    let fixture: ComponentFixture<HTTableComponent<TestModel>>;
+    let root: HTMLElement;
+    let dataSource: InlineEditDataSource;
+    const firstRow: TestModel = { id: 1, type: 'task', name: 'First task' };
+    const secondRow: TestModel = { id: 2, type: 'task', name: 'Second task' };
+    const nextRefreshTimestamp = 1;
+    let refresh$: Subject<void>;
+    const columns: HTTableColumn[] = [
+      { id: 1, editable: (row: TestModel) => ({ data: row, action: 'rename', value: row.name }) },
+      {
+        id: 2,
+        checkbox: (row) => ({ data: row, action: 'toggle', value: 'false' }),
+        highlightOnCheckboxEdit: false
+      },
+      { id: 3, checkbox: (row) => ({ data: row, action: 'toggle', value: 'false' }) }
+    ];
+
+    beforeEach(() => {
+      const settings: MockedObject<
+        Pick<UiSettingsService, 'getTableSettings' | 'getTableConfig' | 'getDateTimeFormat'>
+      > = {
+        getTableSettings: vi.fn().mockName('UiSettingsService.getTableSettings').mockReturnValue([1, 2, 3]),
+        getTableConfig: vi.fn().mockName('UiSettingsService.getTableConfig').mockReturnValue(undefined),
+        getDateTimeFormat: vi.fn().mockName('UiSettingsService.getDateTimeFormat').mockReturnValue('yyyy-MM-dd')
+      };
+      TestBed.configureTestingModule({
+        imports: [CoreComponentsModule],
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          provideRouter([]),
+          provideDisabledMaterialAnimations(),
+          { provide: AlertService, useValue: {} },
+          { provide: UiSettingsService, useValue: settings }
+        ]
+      });
+      refresh$ = new Subject<void>();
+      fixture = TestBed.createComponent(HTTableComponent<TestModel>);
+      root = fixture.nativeElement;
+      dataSource = new InlineEditDataSource(
+        Injector.create({
+          providers: [
+            { provide: ChangeDetectorRef, useValue: fixture.changeDetectorRef },
+            { provide: GlobalService, useValue: {} },
+            { provide: UIConfigService, useValue: {} },
+            { provide: PermissionService, useValue: {} },
+            { provide: JsonAPISerializer, useValue: {} },
+            {
+              provide: AutoRefreshService,
+              useValue: { nextRefreshTimestamp, refresh$, startAutoRefresh: vi.fn().mockName('startAutoRefresh') }
+            },
+            { provide: HttpCacheService, useValue: { invalidate: vi.fn().mockName('invalidate') } }
+          ]
+        })
+      );
+      fixture.componentRef.setInput('dataSource', dataSource);
+      fixture.componentRef.setInput('name', 'tasks');
+      fixture.componentRef.setInput('isPageable', true);
+      fixture.componentRef.setInput('inlineEditRowLabel', (row: TestModel) => `task #${row.id} (${row.name})`);
+      fixture.componentRef.setInput('tableColumns', columns);
+      fixture.componentRef.setInput('columnLabels', { 1: 'Name', 2: 'Local toggle', 3: 'Toggle' });
+      dataSource.setData([firstRow, secondRow]);
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      TestBed.inject(HttpTestingController).verify();
+    });
+
+    function rowAt(index: number): HTMLTableRowElement {
+      return root.querySelectorAll<HTMLTableRowElement>('tr[mat-row]')[index];
+    }
+
+    function openEditor(index: number): void {
+      rowAt(index).querySelector<HTMLElement>('ht-table-editable [role="button"]')!.click();
+      fixture.detectChanges();
+    }
+
+    function editStatus(): string {
+      return root.querySelector('[role="status"]')!.textContent!.trim();
+    }
+
+    function highlightedRow(): HTMLTableRowElement | null {
+      return root.querySelector('tr.row-inline-edited');
+    }
+
+    function saveFirstRow(): Promise<HTTableEditable<TestModel>> {
+      openEditor(0);
+      const saved = firstValueFrom(fixture.componentInstance.editableSaved);
+      root.querySelector<HTMLButtonElement>('button[aria-label="Update Value"]')!.click();
+      fixture.detectChanges();
+      return saved;
+    }
+
+    function reloadWith(rows: TestModel[]): void {
+      dataSource.loading = true;
+      dataSource.setData(rows);
+      dataSource.loading = false;
+      fixture.detectChanges();
+    }
+
+    it('keeps the row highlighted after cancelling and hides the refresh countdown until the edit closes', () => {
+      const countdown: LastUpdatedComponent = fixture.debugElement.query(
+        By.directive(LastUpdatedComponent)
+      ).componentInstance;
+      expect(countdown.nextRefreshTimestamp).toBe(nextRefreshTimestamp);
+
+      openEditor(0);
+
+      expect(highlightedRow()).toBe(rowAt(0));
+      expect(countdown.nextRefreshTimestamp).toBeUndefined();
+
+      root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+      fixture.detectChanges();
+
+      expect(highlightedRow()).toBe(rowAt(0));
+      expect(countdown.nextRefreshTimestamp).toBe(nextRefreshTimestamp);
+    });
+
+    it('keeps the row highlighted when the edit closes because the focus moves elsewhere', () => {
+      openEditor(0);
+      root.querySelector('ht-table-editable mat-form-field')!.dispatchEvent(new FocusEvent('focusout'));
+      fixture.detectChanges();
+
+      expect(root.querySelector('.editable-input')).toBeNull();
+      expect(highlightedRow()).toBe(rowAt(0));
+    });
+
+    it('follows a saved task when it reorders and identifies it when it moves off the page', async () => {
+      await expect(saveFirstRow()).resolves.toStrictEqual({ data: firstRow, action: 'rename', value: firstRow.name });
+      dataSource.setData([secondRow, { ...firstRow }]);
+      expect(highlightedRow()).toBe(rowAt(1));
+      expect(editStatus()).toBe('');
+
+      dataSource.loading = true;
+      dataSource.setData([secondRow, { ...firstRow, type: 'supertask' }]);
+      expect(highlightedRow()).toBeNull();
+      expect(editStatus()).toBe('');
+
+      dataSource.loading = false;
+      fixture.detectChanges();
+      expect(editStatus()).toBe('Last selected for editing: task #1 (First task), not shown on this page.');
+
+      dataSource.setData([{ ...firstRow }]);
+      expect(highlightedRow()).toBe(rowAt(0));
+      expect(editStatus()).toBe('');
+    });
+
+    it('stops reporting the row only when it is among the removed rows', async () => {
+      await saveFirstRow();
+      reloadWith([secondRow]);
+      fixture.componentInstance.clearLastEditedRowLabel([secondRow]);
+      fixture.detectChanges();
+      expect(editStatus()).not.toBe('');
+
+      fixture.componentInstance.clearLastEditedRowLabel([{ ...firstRow }]);
+      fixture.detectChanges();
+      expect(editStatus()).toBe('');
+    });
+
+    it('reports a renamed row by its new name and ignores updates to other rows', async () => {
+      await saveFirstRow();
+      fixture.componentInstance.updateLastEditedRowLabel({ ...firstRow, name: 'Renamed task' });
+      fixture.componentInstance.updateLastEditedRowLabel({ ...secondRow, name: 'Other task' });
+      reloadWith([secondRow]);
+
+      expect(editStatus()).toBe('Last selected for editing: task #1 (Renamed task), not shown on this page.');
+    });
+
+    it.each(['emitFilterValue', 'clearSearchBox'] as const)(
+      'stops reporting the row after %s but highlights it while visible',
+      async (changeFilter) => {
+        await saveFirstRow();
+        fixture.componentInstance[changeFilter]();
+        fixture.detectChanges();
+        expect(highlightedRow()).toBe(rowAt(0));
+
+        reloadWith([secondRow]);
+        expect(editStatus()).toBe('');
+      }
+    );
+
+    describe('fading out', () => {
+      const message = 'Last selected for editing: task #1 (First task), not shown on this page.';
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.spyOn(dataSource, 'reload').mockImplementation(() => (dataSource.loading = true));
+        dataSource.startAutoRefresh();
+      });
+
+      afterEach(() => {
+        vi.useRealTimers();
+      });
+
+      function editAndCancel(index: number): void {
+        openEditor(index);
+        root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+        fixture.detectChanges();
+      }
+
+      function finishLoad(rows: TestModel[]): void {
+        dataSource.setData(rows);
+        dataSource.loading = false;
+        fixture.detectChanges();
+      }
+
+      function autoReload(rows: TestModel[] = [{ ...firstRow }, { ...secondRow }]): void {
+        refresh$.next();
+        expect(dataSource.loading).toBe(true);
+        finishLoad(rows);
+      }
+
+      function clickReload(): void {
+        const button = [...root.querySelectorAll('button')].find((b) =>
+          /^refresh\s+Reload$/.test(b.textContent!.trim())
+        );
+        button!.click();
+        fixture.detectChanges();
+      }
+
+      const fadingRow = () => root.querySelector('tr.row-inline-edited-fading');
+      const fadingMessage = () => root.querySelector('[role="status"] .inline-edit-message-fading');
+
+      async function finishFade(): Promise<void> {
+        await vi.advanceTimersByTimeAsync(1500);
+        fixture.detectChanges();
+      }
+
+      it('fades the highlight once the second auto reload has finished', async () => {
+        editAndCancel(0);
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(0));
+
+        refresh$.next();
+        fixture.detectChanges();
+        expect(highlightedRow()).toBe(rowAt(0));
+        finishLoad([{ ...secondRow }, { ...firstRow }]);
+        expect(highlightedRow()).toBeNull();
+        expect(fadingRow()).toBe(rowAt(1));
+
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+      });
+
+      it('fades the message once the second auto reload has finished', async () => {
+        editAndCancel(0);
+        autoReload([secondRow]);
+        expect(editStatus()).toBe(message);
+        expect(fadingMessage()).toBeNull();
+
+        autoReload([secondRow]);
+        expect(editStatus()).toBe(message);
+        expect(fadingMessage()).not.toBeNull();
+
+        await finishFade();
+        expect(editStatus()).toBe('');
+      });
+
+      it('fades the highlight and the message on the first reload by the user', async () => {
+        editAndCancel(0);
+        clickReload();
+        finishLoad([{ ...firstRow }]);
+        expect(fadingRow()).toBe(rowAt(0));
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+
+        editAndCancel(0);
+        clickReload();
+        finishLoad([secondRow]);
+        expect(fadingMessage()).not.toBeNull();
+        await finishFade();
+        expect(editStatus()).toBe('');
+      });
+
+      it('does not count reloads after a saved edit', () => {
+        editAndCancel(0);
+        for (let i = 0; i < 3; i++) {
+          fixture.componentInstance.reload();
+          finishLoad([{ ...firstRow }, { ...secondRow }]);
+        }
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('does not count ticks skipped while an editor is open', () => {
+        openEditor(0);
+        refresh$.next();
+        refresh$.next();
+        expect(dataSource.reload).not.toHaveBeenCalled();
+        root.querySelector<HTMLButtonElement>('button[aria-label="Cancel"]')!.click();
+
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('starts over when another row is edited, even during the fade', async () => {
+        editAndCancel(0);
+        autoReload();
+        editAndCancel(1);
+        autoReload();
+        expect(highlightedRow()).toBe(rowAt(1));
+
+        autoReload();
+        expect(fadingRow()).toBe(rowAt(1));
+        editAndCancel(0);
+        await finishFade();
+        expect(fadingRow()).toBeNull();
+        expect(highlightedRow()).toBe(rowAt(0));
+      });
+
+      it('keeps the message cleared when the fade starts', () => {
+        editAndCancel(0);
+        fixture.componentInstance.clearLastEditedRowLabel();
+        autoReload([secondRow]);
+        autoReload([secondRow]);
+        expect(editStatus()).toBe('');
+      });
+    });
+
+    it('only moves the highlight for checkbox columns that allow it', async () => {
+      await saveFirstRow();
+      const toggle = (index: number) => {
+        const saved = firstValueFrom(fixture.componentInstance.editableCheckbox);
+        rowAt(1).querySelectorAll<HTMLInputElement>('input[type="checkbox"]')[index].click();
+        fixture.detectChanges();
+        return saved;
+      };
+
+      await expect(toggle(0)).resolves.toStrictEqual({ data: secondRow, action: 'toggle', value: 'true' });
+      expect(highlightedRow()).toBe(rowAt(0));
+
+      await expect(toggle(1)).resolves.toStrictEqual({ data: secondRow, action: 'toggle', value: 'true' });
+      expect(highlightedRow()).toBe(rowAt(1));
+    });
+
+    it('exposes and removes the disabled state during a load with auto reload enabled', () => {
+      const control = () => rowAt(0).querySelector<HTMLElement>('ht-table-editable [role="button"]')!;
+      dataSource.autoRefreshEnabled = true;
+      dataSource.loading = true;
+      control().click();
+      fixture.detectChanges();
+      expect(control().getAttribute('aria-disabled')).toBe('true');
+      expect(control().hasAttribute('tabindex')).toBe(false);
+      expect(root.querySelector('.editable-input')).toBeNull();
+
+      openEditor(0);
+      expect(root.querySelector('.editable-input')).toBeNull();
+      expect(highlightedRow()).toBeNull();
+
+      dataSource.loading = false;
+      fixture.detectChanges();
+      expect(control().hasAttribute('aria-disabled')).toBe(false);
+      expect(control().tabIndex).toBe(0);
+      openEditor(0);
+      expect(root.querySelector('.editable-input')).not.toBeNull();
+    });
+  });
+
   describe('Angular table lifecycle', () => {
     it('restores pagination, sorting and search, then resets cursors when sorting changes', () => {
       const sortChanges = new Subject<void>();
@@ -320,7 +698,7 @@ describe('HTTableComponent', () => {
     component.linkClicked = { emit: linkEmit } as never;
     component.rowAction(event);
     component.editableInputSaved(editable);
-    component.editableCheckboxSaved(editable);
+    component.editableCheckboxSaved(row, editable, false);
     component.onLinkClicked();
     expect(rowEmit).toHaveBeenCalledExactlyOnceWith(event);
     expect(inputEmit).toHaveBeenCalledExactlyOnceWith(editable);
