@@ -25,19 +25,22 @@ export class RequestParamBuilder<Inc extends string = never, Agg extends string 
   }
 
   /**
-   * Sets page size, page after and sorting from datasource
+   * Sets page size, page cursors and sorting from datasource; the datasource remembers the cursors for auto-refresh
    * @param dataSource the datasource to get the values from
    */
   addInitial<T extends BaseModel>(dataSource: BaseDataSource<T>): this {
     if (dataSource.pageSize != undefined) {
       this.setPageSize(dataSource.pageSize);
     }
-    if (dataSource.pageAfter != null) {
-      this.setPageAfter(dataSource.pageAfter);
+
+    const cursors = dataSource.recordRequestCursors();
+    if (cursors.after != null) {
+      this.setPageAfter(cursors.after);
     }
-    if (dataSource.pageBefore != null) {
-      this.setPageBefore(dataSource.pageBefore);
+    if (cursors.before != null) {
+      this.setPageBefore(cursors.before);
     }
+
     if (dataSource.sortingColumn != undefined) {
       this.addSorting(dataSource.sortingColumn);
     }

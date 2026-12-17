@@ -1,6 +1,6 @@
 import type { TaskWrapperDisplayListResponse } from '@generated/api/types';
 import { zTaskWrapperDisplayListResponse } from '@generated/api/zod';
-import { of, throwError } from 'rxjs';
+import { Subject, concat, of, throwError } from 'rxjs';
 import type { MockedObject } from 'vitest';
 
 import { ChangeDetectorRef, Injector } from '@angular/core';
@@ -62,7 +62,8 @@ function buildMockResponse(
   taskWrappers: {
     id: number;
     attributes: Partial<TaskWrapperDisplayAttributes>;
-  }[]
+  }[],
+  page: { total?: number; next?: string; prev?: string } = {}
 ): ResponseWrapper {
   return mockValidResponse(zTaskWrapperDisplayListResponse, {
     data: taskWrappers.map((t) => ({
@@ -70,16 +71,18 @@ function buildMockResponse(
       type: 'taskWrapperDisplay',
       attributes: taskWrapperDisplayAttributes(t.attributes)
     })),
-    meta: { page: { total_elements: taskWrappers.length } },
-    links: { self: '/test', first: '/test', last: null, next: null, prev: null }
+    meta: { page: { total_elements: page.total ?? taskWrappers.length } },
+    links: { self: '/test', first: '/test', last: null, next: page.next ?? null, prev: page.prev ?? null }
   });
 }
 
 describe('TasksDataSource', () => {
   let dataSource: TasksDataSource;
   let gsSpy: MockedObject<GlobalService>;
+  let refresh$: Subject<void>;
 
   beforeEach(() => {
+    refresh$ = new Subject<void>();
     gsSpy = {
       getAll: vi.fn().mockName('GlobalService.getAll')
     } as MockedObject<GlobalService>;
@@ -96,7 +99,7 @@ describe('TasksDataSource', () => {
       toggleAutoRefresh: vi.fn().mockName('AutoRefreshService.toggleAutoRefresh'),
       startAutoRefresh: vi.fn().mockName('AutoRefreshService.startAutoRefresh'),
       stopAutoRefresh: vi.fn().mockName('AutoRefreshService.stopAutoRefresh'),
-      refresh$: of()
+      refresh$
     };
     const cacheSpy = {
       invalidate: vi.fn().mockName('HttpCacheService.invalidate')
@@ -198,6 +201,36 @@ describe('TasksDataSource', () => {
 
       expect(dataSource.pageAfter).toBeNull();
       expect(dataSource.index).toBe(0);
+    });
+  });
+
+  describe('auto-refresh', () => {
+    const pageUrl = 'https://hashtopolis.test/api/v2/ui/taskwrapperdisplays';
+
+    // The HTTP cache answers a repeated GET with the stale cached response, then the revalidated one
+    it.each([
+      { shown: 'page 1', after: undefined, before: undefined, index: 0, cursors: {} },
+      { shown: 'a page reached forwards', after: 'cursor-2', before: null, index: 1, cursors: { after: 'cursor-2' } },
+      { shown: 'a page reached backwards', after: null, before: 'cursor-3', index: 1, cursors: { before: 'cursor-3' } }
+    ])('reloads $shown when its response arrived twice', ({ after, before, index, cursors }) => {
+      const shownPage = buildMockResponse([], {
+        total: 75,
+        next: `${pageUrl}?page%5Bafter%5D=cursor-next`,
+        prev: `${pageUrl}?page%5Bbefore%5D=cursor-prev`
+      });
+      gsSpy.getAll.mockReturnValueOnce(concat(of(shownPage), of(shownPage))).mockReturnValue(of(shownPage));
+
+      dataSource.pageAfter = after;
+      dataSource.pageBefore = before;
+      dataSource.index = index;
+
+      dataSource.startAutoRefresh();
+      dataSource.loadAll();
+
+      refresh$.next();
+
+      expect(gsSpy.getAll.mock.calls[1][1]?.page).toStrictEqual({ size: dataSource.pageSize, ...cursors });
+      expect(dataSource.index).toBe(index);
     });
   });
 });

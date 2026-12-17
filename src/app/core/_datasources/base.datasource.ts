@@ -99,7 +99,7 @@ export abstract class BaseDataSource<
   autoRefreshService: AutoRefreshService;
   private cacheService: HttpCacheService;
   private autoRefreshSubscription: Subscription;
-  /** Cursor that was used to load the currently displayed page, restored before each auto-refresh reload. */
+  /** Cursors the last page request was sent with, restored before each auto-refresh reload. */
   private _refreshPageAfter: number | string | null | undefined = undefined;
   private _refreshPageBefore: number | string | null | undefined = undefined;
 
@@ -353,11 +353,6 @@ export abstract class BaseDataSource<
     pageBefore: number | string | null | undefined,
     index: number
   ): void {
-    // Capture the cursors that were actually used to load this page before overwriting with the
-    // next/prev page cursors returned by the API. Auto-refresh uses these to reload the same page.
-    this._refreshPageAfter = this.pageAfter;
-    this._refreshPageBefore = this.pageBefore;
-
     this.pageSize = pageSize;
     this.totalItems = totalItems ?? this.totalItems;
 
@@ -424,6 +419,24 @@ export abstract class BaseDataSource<
   }
 
   abstract reload(): void;
+
+  /**
+   * Returns the cursors for the page request being built and remembers them for auto-refresh.
+   * They are remembered here, not when the response arrives, because the HTTP cache can deliver a
+   * response twice (stale, then revalidated) and the first delivery already replaces pageAfter and
+   * pageBefore with the neighbouring pages' cursors.
+   *
+   * @returns The cursors to send with the request.
+   */
+  recordRequestCursors(): {
+    after: number | string | null | undefined;
+    before: number | string | null | undefined;
+  } {
+    this._refreshPageAfter = this.pageAfter;
+    this._refreshPageBefore = this.pageBefore;
+
+    return { after: this.pageAfter, before: this.pageBefore };
+  }
 
   /**
    * Invalidates the HTTP cache and reloads the current page.
@@ -493,6 +506,8 @@ export abstract class BaseDataSource<
         this.setPaginationConfig(this.pageSize, undefined, undefined, undefined, 0);
         params.setPageAfter(undefined);
         params.setPageBefore(undefined);
+        this._refreshPageAfter = undefined;
+        this._refreshPageBefore = undefined;
       }
 
       params.addFilter(activeFilter);

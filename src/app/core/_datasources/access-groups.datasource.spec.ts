@@ -28,6 +28,7 @@ describe('AccessGroupsDataSource', () => {
   let dataSource: AccessGroupsDataSource;
   let globalServiceSpy: MockedObject<GlobalService>;
   let serializerSpy: { deserialize: ReturnType<typeof vi.fn> };
+  let refresh$: Subject<void>;
 
   const groups: JAccessGroup[] = [
     { id: 1, type: 'accessGroup', groupName: 'First group' },
@@ -42,6 +43,7 @@ describe('AccessGroupsDataSource', () => {
   }
 
   beforeEach(() => {
+    refresh$ = new Subject<void>();
     globalServiceSpy = {
       getAll: vi.fn().mockName('GlobalService.getAll').mockReturnValue(of(response()))
     } as MockedObject<GlobalService>;
@@ -60,7 +62,7 @@ describe('AccessGroupsDataSource', () => {
       toggleAutoRefresh: vi.fn().mockName('AutoRefreshService.toggleAutoRefresh'),
       startAutoRefresh: vi.fn().mockName('AutoRefreshService.startAutoRefresh'),
       stopAutoRefresh: vi.fn().mockName('AutoRefreshService.stopAutoRefresh'),
-      refresh$: of()
+      refresh$
     };
     const cacheSpy = {
       invalidate: vi.fn().mockName('HttpCacheService.invalidate')
@@ -132,6 +134,28 @@ describe('AccessGroupsDataSource', () => {
     expect(dataSource.index).toBe(0);
     expect(dataSource.pageAfter).toBeNull();
     expect(dataSource.pageBefore).toBeNull();
+  });
+
+  it('auto-refreshes the first page after a new filter reset the pagination', () => {
+    const query: Filter = { field: 'groupName', operator: FilterType.ICONTAINS, value: 'admins' };
+    globalServiceSpy.getAll.mockReturnValue(
+      of(response({ links: { next: 'https://hashtopolis.test/groups?page%5Bafter%5D=next-cursor' } }))
+    );
+
+    dataSource.pageAfter = 'old-after';
+    dataSource.pageBefore = 'old-before';
+    dataSource.index = 1;
+
+    dataSource.startAutoRefresh();
+    dataSource.loadAll(query);
+
+    refresh$.next();
+
+    expect(globalServiceSpy.getAll.mock.calls[1][1]).toStrictEqual({
+      page: { size: dataSource.pageSize },
+      include: ['userMembers', 'agentMembers'],
+      filter: [query]
+    });
   });
 
   it('reuses the current filter when loading without a new query', () => {

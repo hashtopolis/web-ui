@@ -293,9 +293,13 @@ describe('BaseDataSource Pagination', () => {
     expect(dataSource.reload).not.toHaveBeenCalled();
   });
 
-  it('restores the active cursor and reloads when auto-refresh emits', () => {
+  it('restores the cursors of the last page request and reloads when auto-refresh emits', () => {
     dataSource.pageAfter = 'used-after';
     dataSource.pageBefore = 'used-before';
+    dataSource.recordRequestCursors();
+
+    // The HTTP cache can deliver the response twice: stale, then revalidated
+    dataSource.setPaginationConfig(5, 20, 'next-after', 'next-before', 1);
     dataSource.setPaginationConfig(5, 20, 'next-after', 'next-before', 1);
     dataSource.toggleAutoRefresh(true);
 
