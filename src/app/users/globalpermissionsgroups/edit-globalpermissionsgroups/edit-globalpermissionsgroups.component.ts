@@ -31,7 +31,7 @@ export class EditGlobalpermissionsgroupsComponent implements OnInit {
   private alert = inject(AlertService);
   private gs = inject(GlobalService);
 
-  updateForm: FormGroup<{ name: FormControl<string | null> }>;
+  updateForm: FormGroup<{ name: FormControl<string> }>;
   processing = false;
 
   // Filters and forms
@@ -64,8 +64,8 @@ export class EditGlobalpermissionsgroupsComponent implements OnInit {
    * Build the form with default values for permissions.
    */
   buildForm() {
-    this.updateForm = new FormGroup<{ name: FormControl<string | null> }>({
-      name: new FormControl('', [Validators.required])
+    this.updateForm = new FormGroup<{ name: FormControl<string> }>({
+      name: new FormControl('', { nonNullable: true, validators: [Validators.required] })
     });
   }
 

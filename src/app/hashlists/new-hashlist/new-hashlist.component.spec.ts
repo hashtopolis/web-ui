@@ -200,7 +200,7 @@ describe('NewHashlistComponent', () => {
   describe('Form changes', () => {
     it('should patch isSalted and format when hashTypeId changes', () => {
       // Simulate user changing the hashTypeId
-      component.form.controls.hashTypeId.setValue('2500');
+      component.form.controls.hashTypeId.setValue(2500);
 
       // Allow Angular to process the valueChanges subscription (synchronously here)
       expect(component.form.controls.isSalted.value).toBe(true);
@@ -247,7 +247,7 @@ describe('NewHashlistComponent', () => {
 
       component.form.patchValue({
         name: 'test',
-        hashTypeId: '2500',
+        hashTypeId: 2500,
         accessGroupId: 1,
         format: 0,
         sourceType: 'upload',
@@ -278,7 +278,7 @@ describe('NewHashlistComponent', () => {
       // Patch form with required values and sourceType 'upload'
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '2500',
+        hashTypeId: 2500,
         accessGroupId: 1,
         format: 0,
         sourceType: 'upload'
@@ -313,7 +313,7 @@ describe('NewHashlistComponent', () => {
 
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '2500',
+        hashTypeId: 2500,
         accessGroupId: 1,
         format: 0,
         sourceType: 'upload'
@@ -336,7 +336,7 @@ describe('NewHashlistComponent', () => {
       gsSpy.create.mockReturnValue(of(mockResponse()));
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '0',
+        hashTypeId: 0,
         accessGroupId: 1,
         format: 0,
         sourceType: 'paste',
@@ -364,7 +364,7 @@ describe('NewHashlistComponent', () => {
       );
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '0',
+        hashTypeId: 0,
         accessGroupId: 1,
         format: 0,
         sourceType: 'import',
@@ -396,7 +396,7 @@ describe('NewHashlistComponent', () => {
   it('should NOT submit if sourceType is upload and no file selected', () => {
     component.form.patchValue({
       name: 'Test Hashlist',
-      hashTypeId: '2500',
+      hashTypeId: 2500,
       accessGroupId: 1,
       format: 0,
       sourceType: 'upload'
@@ -412,7 +412,7 @@ describe('NewHashlistComponent', () => {
   it('should NOT submit if sourceType is paste and sourceData is empty', () => {
     component.form.patchValue({
       name: 'Test Hashlist',
-      hashTypeId: '2500',
+      hashTypeId: 2500,
       accessGroupId: 1,
       format: 0,
       sourceType: 'paste',
@@ -505,7 +505,7 @@ describe('NewHashlistComponent', () => {
     it('should disable submit button when deprecated format is selected', () => {
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '2500',
+        hashTypeId: 2500,
         accessGroupId: 1,
         format: 1,
         sourceType: 'upload'
@@ -521,7 +521,7 @@ describe('NewHashlistComponent', () => {
     it('should enable submit button when non-deprecated format is selected', () => {
       component.form.patchValue({
         name: 'Test Hashlist',
-        hashTypeId: '0',
+        hashTypeId: 0,
         accessGroupId: 1,
         format: 0,
         sourceType: 'upload'

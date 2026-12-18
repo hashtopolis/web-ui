@@ -13,6 +13,7 @@ import { JTask } from '@models/task.model';
 import { JUser } from '@models/user.model';
 
 import { JsonAPISerializer } from '@services/api/serializer-service';
+import type { CreateAttributesOf } from '@services/api.types';
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { NotificationAction, NotificationOptionsService } from '@services/notifications/notification-options.service';
@@ -21,8 +22,11 @@ import { AutoTitleService } from '@services/shared/autotitle.service';
 
 import { Filter } from '@src/app/account/notifications/notifications.component';
 
+/** The actions a notification can be created for, from the spec's create body */
+type NotificationSettingAction = CreateAttributesOf<typeof SERV.NOTIFICATIONS.URL>['action'];
+
 export interface NewNotificationForm {
-  action: FormControl<string>;
+  action: FormControl<NotificationSettingAction | null>;
   actionFilter: FormControl<string>;
   notification: FormControl<string>;
   receiver: FormControl<string>;
@@ -102,7 +106,7 @@ export class NewNotificationComponent implements OnInit {
    */
   createForm(): void {
     this.form = new FormGroup<NewNotificationForm>({
-      action: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
+      action: new FormControl<NotificationSettingAction | null>(null, [Validators.required]),
       actionFilter: new FormControl<string>('', { nonNullable: true }),
       notification: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
       receiver: new FormControl<string>('', { nonNullable: true, validators: [Validators.required] }),
@@ -110,8 +114,10 @@ export class NewNotificationComponent implements OnInit {
     });
 
     //subscribe to changes to handle select trigger actions
-    this.form.controls.action.valueChanges.subscribe((newvalue: string) => {
-      this.changeAction(newvalue);
+    this.form.controls.action.valueChanges.subscribe((newvalue) => {
+      if (newvalue !== null) {
+        this.changeAction(newvalue);
+      }
     });
   }
 
@@ -186,10 +192,12 @@ export class NewNotificationComponent implements OnInit {
     this.form.patchValue({
       actionFilter: String(this.form.controls.actionFilter.value)
     });
-    if (this.form.valid && !this.optionsLoading && !this.optionsFailed) {
+    const { action, ...attributes } = this.form.getRawValue();
+
+    if (this.form.valid && !this.optionsLoading && !this.optionsFailed && action !== null) {
       this.isCreatingLoading = true;
       this.gs
-        .create(SERV.NOTIFICATIONS, this.form.value)
+        .create(SERV.NOTIFICATIONS, { ...attributes, action })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: () => {

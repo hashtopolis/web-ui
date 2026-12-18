@@ -156,7 +156,9 @@ export class NewHashlistComponent implements OnInit {
 
     //subscribe to changes to handle select salted hashes
     this.form.controls.hashTypeId.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((newvalue) => {
-      this.handleSelectedItems(Number(newvalue));
+      if (newvalue !== null) {
+        this.handleSelectedItems(newvalue);
+      }
     });
   }
 
@@ -355,10 +357,16 @@ export class NewHashlistComponent implements OnInit {
 
     // Proceed with existing logic now that input is validated
     if (sourceType === HashSource.PASTE || sourceType === HashSource.IMPORT || sourceType === HashSource.URL) {
-      const payload =
-        sourceType === HashSource.PASTE
-          ? { ...this.form.getRawValue(), sourceData: handleEncode(this.form.controls.sourceData.value) }
-          : this.form.getRawValue();
+      // the required validators keep both set on a valid form
+      const { hashTypeId, accessGroupId, ...attributes } = this.form.getRawValue();
+
+      if (hashTypeId === null || accessGroupId === null) {
+        return;
+      }
+
+      const sourceData =
+        sourceType === HashSource.PASTE ? handleEncode(this.form.controls.sourceData.value) : attributes.sourceData;
+      const payload = { ...attributes, hashTypeId, accessGroupId, sourceData };
 
       // Handle the error here so we can surface the backend reason; skip the global error dialog to avoid double messaging.
       const httpOptions = { headers: new HttpHeaders(HTTP_SKIP_ERROR_HEADER_CONFIG) };

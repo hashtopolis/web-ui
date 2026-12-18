@@ -10,7 +10,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { JAccessGroup } from '@models/access-group.model';
-import { FileSource, ServerImportFile } from '@models/file.model';
+import { FileSource, FileType, ServerImportFile } from '@models/file.model';
 import { AccessGroupId } from '@models/id.types';
 import { ResponseWrapper } from '@models/response.model';
 import { NewFilesRouteKind, zNewFilesRouteData } from '@models/routes.schema';
@@ -60,7 +60,7 @@ export class NewFilesComponent implements OnInit {
   isCreatingLoading = false;
 
   /** Filtering and views. */
-  filterType: number;
+  filterType: FileType;
   viewMode: NewFileTab = NewFileTab.UPLOAD;
   protected readonly NewFileTab = NewFileTab;
   protected readonly FileSource = FileSource;
@@ -119,19 +119,19 @@ export class NewFilesComponent implements OnInit {
       const routeDataKind = zNewFilesRouteData.parse(data).kind;
       switch (routeDataKind) {
         case NewFilesRouteKind.NewWordlist:
-          this.filterType = 0;
+          this.filterType = FileType.WORDLIST;
           this.title = 'New Wordlist';
           this.redirect = 'wordlist';
           break;
 
         case NewFilesRouteKind.NewRule:
-          this.filterType = 1;
+          this.filterType = FileType.RULES;
           this.title = 'New Rule';
           this.redirect = 'rules';
           break;
 
         case NewFilesRouteKind.NewOther:
-          this.filterType = 2;
+          this.filterType = FileType.OTHER;
           this.title = 'New Other';
           this.redirect = 'other';
           break;
@@ -218,7 +218,7 @@ export class NewFilesComponent implements OnInit {
    */
   async onSubmit(): Promise<void> {
     if (this.form.valid && !this.submitted) {
-      const form = this.onBeforeSubmit(this.form.value as FormGroup<NewFilesForm>['value'], false);
+      const form = this.onBeforeSubmit(this.form.getRawValue(), false);
       this.isCreatingLoading = true;
       this.submitted = true;
 
@@ -228,7 +228,7 @@ export class NewFilesComponent implements OnInit {
           await firstValueFrom(this.gs.create(SERV.FILES, form.update));
 
           // After successful creation, update form and show alert
-          this.onBeforeSubmit(this.form.value, true);
+          this.onBeforeSubmit(this.form.getRawValue(), true);
           this.alert.showSuccessMessage('New File created');
           this.isCreatingLoading = false;
           this.submitted = false;
@@ -259,7 +259,7 @@ export class NewFilesComponent implements OnInit {
    * @param status The status indicating the form's validity.
    * @returns Prepared form data.
    */
-  onBeforeSubmit(form: FormGroup<NewFilesForm>['value'], status: boolean): PreparedFormData {
+  onBeforeSubmit(form: ReturnType<FormGroup<NewFilesForm>['getRawValue']>, status: boolean): PreparedFormData {
     const sourceType = form.sourceType || FileSource.IMPORT;
     const isUrl = sourceType === FileSource.URL;
     const fileName = isUrl ? form.filename : this.fileName;
@@ -332,7 +332,7 @@ export class NewFilesComponent implements OnInit {
       this.alert.showErrorMessage('Please select a file to upload.');
       return;
     }
-    const form = this.onBeforeSubmit(this.form.value as FormGroup<NewFilesForm>['value'], false);
+    const form = this.onBeforeSubmit(this.form.getRawValue(), false);
     this.isCreatingLoading = true;
     for (let i = 0; i < files.length; i++) {
       this.uploadService
@@ -393,9 +393,9 @@ export class NewFilesComponent implements OnInit {
         // Build form data for each server file
         const payload = {
           filename: file,
-          isSecret: this.form.value.isSecret || false,
+          isSecret: this.form.controls.isSecret.value,
           fileType: this.filterType,
-          accessGroupId: this.form.value.accessGroupId,
+          accessGroupId: this.form.controls.accessGroupId.value,
           sourceType: FileSource.IMPORT, // IMPORTANT: tells backend to pick it from server import dir
           sourceData: file // some backends require this too
         };

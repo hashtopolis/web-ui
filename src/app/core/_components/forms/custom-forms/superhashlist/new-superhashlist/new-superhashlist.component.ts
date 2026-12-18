@@ -107,9 +107,11 @@ export class NewSuperhashlistComponent implements OnInit {
    * If the form is valid, it makes an API request and navigates to the Superhashlist page.
    */
   onSubmit(): void {
-    if (this.form.valid) {
+    const { name, hashlistIds } = this.form.getRawValue();
+
+    if (this.form.valid && hashlistIds !== null) {
       this.globalService
-        .chelper(SERV.HELPER, 'createSuperHashlist', this.form.value)
+        .chelper(SERV.HELPER, 'createSuperHashlist', { name, hashlistIds })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(() => {
           this.alert.showSuccessMessage('New Superhashlist created');

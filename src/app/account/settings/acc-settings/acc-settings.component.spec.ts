@@ -73,7 +73,7 @@ describe('AccountSettingsComponent', () => {
     ghelper(_serviceConfig: unknown, _option: string) {
       return of(mockResponse({ data: userResponse }));
     },
-    uhelper(_serviceConfig: unknown, _id: number, _option: string, _payload: Record<string, unknown>) {
+    uhelper(_serviceConfig: unknown, _id: number, _option: string, _payload: unknown) {
       return of({});
     },
     userId: 1
@@ -209,7 +209,7 @@ describe('AccountSettingsComponent', () => {
   describe('Main form tests', () => {
     it('validates email as required', () => {
       const emailControl = component.form.controls.email;
-      emailControl.patchValue(null);
+      emailControl.patchValue('');
       component.form.updateValueAndValidity();
       expect(emailControl?.hasError('required')).toBe(true);
     });

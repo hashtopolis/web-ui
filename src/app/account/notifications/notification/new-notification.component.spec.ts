@@ -522,7 +522,6 @@ describe('NewNotificationComponent', () => {
   // --- Helper functions ---
   const setValidFormValues = (): void => {
     setAction(ACTION.NEW_TASK);
-    component.form.controls.action.patchValue('1');
     component.form.controls.actionFilter.patchValue('1');
     component.form.controls.notification.patchValue(NOTIF.EMAIL);
     component.form.controls.receiver.patchValue('test@mail.com');
@@ -535,7 +534,7 @@ describe('NewNotificationComponent', () => {
     expect(btn.disabled).toBe(false);
   };
 
-  const expectHiddenOnAction = (action: string): void => {
+  const expectHiddenOnAction = (action: (typeof ACTION)[keyof typeof ACTION]): void => {
     vi.spyOn(mockService, 'getAll').mockReturnValue(undefined as never);
     setAction(action);
     expect(mockService.getAll).not.toHaveBeenCalled();
@@ -543,7 +542,7 @@ describe('NewNotificationComponent', () => {
     expect(actionFilter).toBeNull();
   };
 
-  const setAction = (action: string): void => {
+  const setAction = (action: (typeof ACTION)[keyof typeof ACTION]): void => {
     component.form.controls.action.patchValue(action);
     fixture.detectChanges();
   };
