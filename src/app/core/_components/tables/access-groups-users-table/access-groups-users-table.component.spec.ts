@@ -209,8 +209,8 @@ describe('AccessGroupsUserTableComponent lifecycle and interactions', () => {
       RelationshipType.USERMEMBERS,
       {
         data: [
-          { id: 17, type: RelationshipType.USERMEMBERS },
-          { id: 29, type: RelationshipType.USERMEMBERS }
+          { id: 17, type: 'user' },
+          { id: 29, type: 'user' }
         ]
       }
     );

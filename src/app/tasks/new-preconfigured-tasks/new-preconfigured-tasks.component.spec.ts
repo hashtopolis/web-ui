@@ -224,6 +224,9 @@ describe('NewPreconfiguredTasksComponent', () => {
     expect(alert.showSuccessMessage).toHaveBeenCalledExactlyOnceWith('New Preconfigured Task created');
     expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['tasks/preconfigured-tasks']);
     expect(component.isCreatingLoading).toBe(false);
+
+    // Only the mask importer creates mask pretasks, and the server refuses a create that sends isMaskImport
+    expect(gs.create.mock.calls[0][1]).not.toHaveProperty('isMaskImport');
   });
 
   it('copies a pretask name and its attached files', async () => {
@@ -233,6 +236,9 @@ describe('NewPreconfiguredTasksComponent', () => {
     expect(component.createForm.controls.taskName.value).toBe('Preset_(Copied_pretask_id_41)');
     expect(component.createForm.controls.files.value).toStrictEqual([31]);
     expect(gs.get).toHaveBeenCalledExactlyOnceWith(SERV.PRETASKS, 41, { include: ['pretaskFiles'] });
+
+    // Only the mask importer creates mask pretasks, and the server refuses a create that sends isMaskImport
+    expect(component.createForm.getRawValue()).not.toHaveProperty('isMaskImport');
   });
 
   it('copies a task name and its attached files', async () => {

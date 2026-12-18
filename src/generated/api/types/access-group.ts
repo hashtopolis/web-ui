@@ -47,6 +47,7 @@ export type AccessGroupCreate = {
 export type AccessGroupPatch = {
   data: {
     type: 'accessGroup';
+    id: number;
     attributes: {
       groupName?: string;
     };
@@ -144,6 +145,7 @@ export type AccessGroupResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
   >;
@@ -223,6 +225,7 @@ export type AccessGroupPostPatchResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
   >;
@@ -311,6 +314,7 @@ export type AccessGroupListResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
   >;
@@ -439,9 +443,17 @@ export type GetAccessgroupsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
      */
     include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
   };
   url: '/api/v2/ui/accessgroups';
 };
@@ -599,7 +611,46 @@ export type GetAccessgroupsByIdUserMembersData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"userId": 123}}` -> `eyJwcmltYXJ5Ijp7InVzZXJJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"userId": 123}}` -> `eyJwcmltYXJ5Ijp7InVzZXJJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[userId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: globalPermissionGroup, accessGroups
+     */
+    include?: Array<'globalPermissionGroup' | 'accessGroups'>;
+  };
   url: '/api/v2/ui/accessgroups/{id}/userMembers';
 };
 
@@ -812,7 +863,69 @@ export type GetAccessgroupsByIdAgentMembersData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50SWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50SWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[agentId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
+     */
+    include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agentAssignment` in the response, included ones as well.
+     */
+    'aggregate[assignment]'?: Array<'crackingTime' | 'cracked' | 'currentSpeed' | 'currentChunkId' | 'searched'>;
+  };
   url: '/api/v2/ui/accessgroups/{id}/agentMembers';
 };
 
@@ -1069,6 +1182,10 @@ export type GetAccessgroupsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
      */
     include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
   };
   url: '/api/v2/ui/accessgroups/{id}';
 };
@@ -1130,7 +1247,7 @@ export type PatchAccessgroupsByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

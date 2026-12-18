@@ -1,7 +1,6 @@
 import * as z from 'zod';
 
 import { zAccessGroupResourceObject } from './access-group';
-import { zToken } from './common';
 import { zConfigResourceObject } from './config';
 import { zCrackerBinarySingleResponse } from './cracker-binary';
 import { zFileSingleResponse } from './file';
@@ -20,7 +19,7 @@ import {
 import { zUserResourceObject } from './user';
 
 export const zAbortChunkHelperApi = z.object({
-  chunkId: z.int().optional()
+  chunkId: z.int()
 });
 
 export const zAbortChunkHelperApiResponse = z.object({
@@ -35,8 +34,8 @@ export const zAbortChunkHelperApiResponse = z.object({
 });
 
 export const zAssignAgentHelperApi = z.object({
-  agentId: z.int().optional(),
-  taskId: z.int().optional()
+  agentId: z.int(),
+  taskId: z.int()
 });
 
 export const zAssignAgentHelperApiResponse = z.object({
@@ -51,21 +50,21 @@ export const zAssignAgentHelperApiResponse = z.object({
 });
 
 export const zBulkSupertaskBuilderHelperApi = z.object({
-  name: z.string().optional(),
-  isCpu: z.boolean().optional(),
-  isSmall: z.boolean().optional(),
-  crackerBinaryTypeId: z.int().optional(),
-  benchtype: z.string().optional(),
-  command: z.string().optional(),
-  maxAgents: z.int().optional(),
-  basefiles: z.array(z.int()).optional(),
-  iterfiles: z.array(z.int()).optional()
+  name: z.string(),
+  isCpu: z.boolean(),
+  isSmall: z.boolean(),
+  crackerBinaryTypeId: z.int(),
+  benchtype: z.string(),
+  command: z.string(),
+  maxAgents: z.int(),
+  basefiles: z.array(z.int()),
+  iterfiles: z.array(z.int())
 });
 
 export const zChangeOwnPasswordHelperApi = z.object({
-  oldPassword: z.string().optional(),
-  newPassword: z.string().optional(),
-  confirmPassword: z.string().optional()
+  oldPassword: z.string(),
+  newPassword: z.string(),
+  confirmPassword: z.string()
 });
 
 export const zChangeOwnPasswordHelperApiResponse = z.object({
@@ -80,14 +79,14 @@ export const zChangeOwnPasswordHelperApiResponse = z.object({
 });
 
 export const zCreateSuperHashlistHelperApi = z.object({
-  hashlistIds: z.array(z.int()).optional(),
-  name: z.string().optional()
+  hashlistIds: z.array(z.int()),
+  name: z.string()
 });
 
 export const zCreateSupertaskHelperApi = z.object({
-  supertaskTemplateId: z.int().optional(),
-  hashlistId: z.int().optional(),
-  crackerVersionId: z.int().optional()
+  supertaskTemplateId: z.int(),
+  hashlistId: z.int(),
+  crackerVersionId: z.int()
 });
 
 export const zCurrentUserHelperApiResponse = z.object({
@@ -98,16 +97,27 @@ export const zCurrentUserHelperApiResponse = z.object({
   data: zUserResourceObject
 });
 
+export const zCurrentUserHelperApiPatch = z.object({
+  data: z.object({
+    type: z.string().optional(),
+    id: z.int().optional(),
+    attributes: z.object({
+      email: z.string().optional(),
+      sessionLifetime: z.int().gte(7200).optional()
+    })
+  })
+});
+
 export const zExportCrackedHashesHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zExportLeftHashesHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zExportWordlistHelperApi = z.object({
-  hashlistId: z.int().optional()
+  hashlistId: z.int()
 });
 
 export const zGetAccessGroupsHelperApiResponse = z.object({
@@ -118,7 +128,7 @@ export const zGetAccessGroupsHelperApiResponse = z.object({
   data: z.array(zAccessGroupResourceObject)
 });
 
-export const zGetBestTasksAgentResponse = z.object({
+export const zGetBestTasksAgentHelperApiResponse = z.object({
   jsonapi: z.object({
     version: z.string().default('1.1'),
     ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
@@ -138,7 +148,7 @@ export const zGetCompletedCountHelperApiResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zGetCracksOfTaskHelperResponse = z.object({
+export const zGetCracksOfTaskHelperApiResponse = z.object({
   jsonapi: z.object({
     version: z.string().default('1.1'),
     ext: z.array(z.string()).optional().default(['https://jsonapi.org/profiles/ethanresnick/cursor-pagination'])
@@ -205,11 +215,11 @@ export const zGetUserPermissionHelperApiResponse = z.object({
 });
 
 export const zImportCrackedHashesHelperApi = z.object({
-  hashlistId: z.int().optional(),
-  sourceType: z.string().optional(),
-  sourceData: z.string().optional(),
-  separator: z.string().optional(),
-  overwrite: z.int().optional()
+  hashlistId: z.int(),
+  sourceType: z.union([z.literal('paste'), z.literal('import'), z.literal('url')]),
+  sourceData: z.string(),
+  separator: z.string(),
+  overwrite: z.int().nullish()
 });
 
 export const zImportCrackedHashesHelperApiResponse = z.object({
@@ -229,7 +239,7 @@ export const zImportCrackedHashesHelperApiResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zImportFileHelperApi = z.record(z.string(), z.unknown());
+export const zImportFileHelperApi = z.record(z.string(), z.never());
 
 export const zImportFileHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -244,18 +254,18 @@ export const zImportFileHelperApiResponse = z.object({
 });
 
 export const zMaskSupertaskBuilderHelperApi = z.object({
-  name: z.string().optional(),
-  isCpu: z.boolean().optional(),
-  isSmall: z.boolean().optional(),
-  optimized: z.boolean().optional(),
-  crackerBinaryTypeId: z.int().optional(),
-  benchtype: z.string().optional(),
-  masks: z.string().optional(),
-  maxAgents: z.int().optional()
+  name: z.string(),
+  isCpu: z.boolean(),
+  isSmall: z.boolean(),
+  optimized: z.boolean(),
+  crackerBinaryTypeId: z.int(),
+  benchtype: z.string(),
+  masks: z.string(),
+  maxAgents: z.int()
 });
 
 export const zPurgeTaskHelperApi = z.object({
-  taskId: z.int().optional()
+  taskId: z.int()
 });
 
 export const zPurgeTaskHelperApiResponse = z.object({
@@ -269,7 +279,7 @@ export const zPurgeTaskHelperApiResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zRebuildChunkCacheHelperApi = z.record(z.string(), z.unknown());
+export const zRebuildChunkCacheHelperApi = z.record(z.string(), z.never());
 
 export const zRebuildChunkCacheHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -283,18 +293,18 @@ export const zRebuildChunkCacheHelperApiResponse = z.object({
 });
 
 export const zRecomputeFileChecksumHelperApi = z.object({
-  fileId: z.int().optional()
+  fileId: z.int()
 });
 
 export const zRecountFileLinesHelperApi = z.object({
-  fileId: z.int().optional()
+  fileId: z.int()
 });
 
 export const zRescanCrackerBinaryHelperApi = z.object({
-  crackerBinaryId: z.int().optional()
+  crackerBinaryId: z.int()
 });
 
-export const zRescanGlobalFilesHelperApi = z.record(z.string(), z.unknown());
+export const zRescanGlobalFilesHelperApi = z.record(z.string(), z.never());
 
 export const zRescanGlobalFilesHelperApiResponse = z.object({
   jsonapi: z.object({
@@ -308,7 +318,7 @@ export const zRescanGlobalFilesHelperApiResponse = z.object({
 });
 
 export const zResetChunkHelperApi = z.object({
-  chunkId: z.int().optional()
+  chunkId: z.int()
 });
 
 export const zResetChunkHelperApiResponse = z.object({
@@ -323,8 +333,8 @@ export const zResetChunkHelperApiResponse = z.object({
 });
 
 export const zResetUserPasswordHelperApi = z.object({
-  email: z.string().optional(),
-  username: z.string().optional()
+  email: z.string(),
+  username: z.string()
 });
 
 export const zResetUserPasswordHelperApiResponse = z.object({
@@ -339,9 +349,9 @@ export const zResetUserPasswordHelperApiResponse = z.object({
 });
 
 export const zSearchHashesHelperApi = z.object({
-  searchData: z.string().optional(),
-  separator: z.string().optional(),
-  isSalted: z.boolean().optional()
+  searchData: z.string(),
+  separator: z.string(),
+  isSalted: z.boolean()
 });
 
 export const zSearchHashesHelperApiResponse = z.object({
@@ -414,8 +424,8 @@ export const zSearchHashesHelperApiResponse = z.object({
 });
 
 export const zSetUserPasswordHelperApi = z.object({
-  userId: z.int().optional(),
-  password: z.string().optional()
+  userId: z.int(),
+  password: z.string()
 });
 
 export const zSetUserPasswordHelperApiResponse = z.object({
@@ -430,7 +440,7 @@ export const zSetUserPasswordHelperApiResponse = z.object({
 });
 
 export const zUnassignAgentHelperApi = z.object({
-  agentId: z.int().optional()
+  agentId: z.int()
 });
 
 export const zUnassignAgentHelperApiResponse = z.object({
@@ -459,8 +469,38 @@ export const zGetTaskwrapperdisplaysQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['tasks'])).optional(),
-  aggregate: z.record(z.string(), z.string()).optional()
+  'aggregate[taskwrapperdisplay]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent'
+      ])
+    )
+    .optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional()
 });
 
 /**
@@ -483,6 +523,44 @@ export const zGetTaskwrapperdisplaysByIdTasksPath = z.object({
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetTaskwrapperdisplaysByIdTasksQuery = z.object({
+  'page[after]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[before]': z
+    .string()
+    .regex(/^[A-Za-z0-9+\/]*={0,2}$/)
+    .optional(),
+  'page[size]': z
+    .int()
+    .gte(1)
+    .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+    .optional(),
+  filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional()
 });
 
 /**
@@ -510,7 +588,37 @@ export const zGetTaskwrapperdisplaysByIdPath = z.object({
 });
 
 export const zGetTaskwrapperdisplaysByIdQuery = z.object({
-  include: z.array(z.enum(['tasks'])).optional()
+  include: z.array(z.enum(['tasks'])).optional(),
+  'aggregate[taskwrapperdisplay]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent'
+      ])
+    )
+    .optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional()
 });
 
 /**
@@ -521,113 +629,125 @@ export const zGetTaskwrapperdisplaysByIdResponse = zTaskWrapperDisplayResponse;
 /**
  * ChunkID is the ID of the chunk that needs to be aborted.
  */
-export const zPostAbortChunkBody = zAbortChunkHelperApi;
+export const zPostHelperAbortChunkBody = zAbortChunkHelperApi;
 
 /**
  * successful operation
  */
-export const zPostAbortChunkResponse = zAbortChunkHelperApiResponse;
+export const zPostHelperAbortChunkResponse = zAbortChunkHelperApiResponse;
 
 /**
  * The agentId is the Id of the agent that has to be assigned to the task.<br />The taskId is the Id of the task that will be assigned to the agent. If this is set to 0,<br />the agent will be unassigned from its current assigned task.
  */
-export const zPostAssignAgentBody = zAssignAgentHelperApi;
+export const zPostHelperAssignAgentBody = zAssignAgentHelperApi;
 
 /**
  * successful operation
  */
-export const zPostAssignAgentResponse = zAssignAgentHelperApiResponse;
+export const zPostHelperAssignAgentResponse = zAssignAgentHelperApiResponse;
 
-export const zPostBulkSupertaskBuilderBody = zBulkSupertaskBuilderHelperApi;
+export const zPostHelperBulkSupertaskBuilderBody = zBulkSupertaskBuilderHelperApi;
 
 /**
  * successful operation
  */
-export const zPostBulkSupertaskBuilderResponse = zSupertaskSingleResponse;
+export const zPostHelperBulkSupertaskBuilderResponse = zSupertaskSingleResponse;
 
 /**
  * oldPassword is the current password of the user.<br />newPassword is the new password that you want to set.<br />confirmPassword is the new password again to confirm it.
  */
-export const zPostChangeOwnPasswordBody = zChangeOwnPasswordHelperApi;
+export const zPostHelperChangeOwnPasswordBody = zChangeOwnPasswordHelperApi;
 
 /**
  * successful operation
  */
-export const zPostChangeOwnPasswordResponse = zChangeOwnPasswordHelperApiResponse;
+export const zPostHelperChangeOwnPasswordResponse = zChangeOwnPasswordHelperApiResponse;
 
 /**
  * HashlistIds is an array of hashlist ids of the hashlists that have to be combined into a superHashlist.<br />Name is the name of the newly created superHashlist.
  */
-export const zPostCreateSuperHashlistBody = zCreateSuperHashlistHelperApi;
+export const zPostHelperCreateSuperHashlistBody = zCreateSuperHashlistHelperApi;
 
 /**
  * successful operation
  */
-export const zPostCreateSuperHashlistResponse = zHashlistSingleResponse;
+export const zPostHelperCreateSuperHashlistResponse = zHashlistSingleResponse;
 
 /**
  * supertaskTemplateId is the the Id of the supertasktemplate of which you want to create a supertask of.<br />hashlistId is the Id of the hashlist that has to be used for the supertask.<br />crackerVersionId is the Id of the crackerversion that is used for the created supertask.
  */
-export const zPostCreateSupertaskBody = zCreateSupertaskHelperApi;
+export const zPostHelperCreateSupertaskBody = zCreateSupertaskHelperApi;
 
 /**
  * successful operation
  */
-export const zPostCreateSupertaskResponse = zTaskWrapperSingleResponse;
+export const zPostHelperCreateSupertaskResponse = zTaskWrapperSingleResponse;
 
 /**
  * successful operation
  */
-export const zGetCurrentUserResponse = zCurrentUserHelperApiResponse;
+export const zGetHelperCurrentUserResponse = zCurrentUserHelperApiResponse;
+
+export const zPatchHelperCurrentUserBody = zCurrentUserHelperApiPatch;
 
 /**
  * No content
  */
-export const zPatchCurrentUserResponse = z.void();
+export const zPatchHelperCurrentUserResponse = z.void();
 
 /**
  * hashlistId is the Id of the hashlist where you want to export the hashes of.
  */
-export const zPostExportCrackedHashesBody = zExportCrackedHashesHelperApi;
+export const zPostHelperExportCrackedHashesBody = zExportCrackedHashesHelperApi;
 
 /**
  * successful operation
  */
-export const zPostExportCrackedHashesResponse = zFileSingleResponse;
+export const zPostHelperExportCrackedHashesResponse = zFileSingleResponse;
 
 /**
  * hashlistId is the id of the hashlist where you want to export the uncracked hashes of.
  */
-export const zPostExportLeftHashesBody = zExportLeftHashesHelperApi;
+export const zPostHelperExportLeftHashesBody = zExportLeftHashesHelperApi;
 
 /**
  * successful operation
  */
-export const zPostExportLeftHashesResponse = zFileSingleResponse;
+export const zPostHelperExportLeftHashesResponse = zFileSingleResponse;
 
 /**
  * hashlistId is the Id of the hashlist where you want to export the wordlist of.
  */
-export const zPostExportWordlistBody = zExportWordlistHelperApi;
+export const zPostHelperExportWordlistBody = zExportWordlistHelperApi;
 
 /**
  * successful operation
  */
-export const zPostExportWordlistResponse = zFileSingleResponse;
+export const zPostHelperExportWordlistResponse = zFileSingleResponse;
 
 /**
  * successful operation
  */
-export const zGetGetAccessGroupsResponse = zGetAccessGroupsHelperApiResponse;
+export const zGetHelperGetAccessGroupsResponse = zGetAccessGroupsHelperApiResponse;
 
-export const zGetGetAgentBinaryQuery = z.object({
+export const zGetHelperGetAgentBinaryHeaders = z.object({
+  Range: z.string().optional(),
+  'If-None-Match': z.string().optional()
+});
+
+export const zGetHelperGetAgentBinaryQuery = z.object({
   agent: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
-export const zGetGetBestTasksAgentQuery = z.object({
+/**
+ * The file
+ */
+export const zGetHelperGetAgentBinaryResponse = z.string();
+
+export const zGetHelperGetBestTasksAgentQuery = z.object({
   agent: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -637,14 +757,14 @@ export const zGetGetBestTasksAgentQuery = z.object({
 /**
  * successful operation
  */
-export const zGetGetBestTasksAgentResponse = zGetBestTasksAgentResponse;
+export const zGetHelperGetBestTasksAgentResponse = zGetBestTasksAgentHelperApiResponse;
 
 /**
  * successful operation
  */
-export const zGetGetCompletedCountResponse = zGetCompletedCountHelperApiResponse;
+export const zGetHelperGetCompletedCountResponse = zGetCompletedCountHelperApiResponse;
 
-export const zGetGetCracksOfTaskQuery = z.object({
+export const zGetHelperGetCracksOfTaskQuery = z.object({
   task: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -654,14 +774,19 @@ export const zGetGetCracksOfTaskQuery = z.object({
 /**
  * successful operation
  */
-export const zGetGetCracksOfTaskResponse = zGetCracksOfTaskHelperResponse;
+export const zGetHelperGetCracksOfTaskResponse = zGetCracksOfTaskHelperApiResponse;
 
 /**
  * successful operation
  */
-export const zGetGetCracksPerDayResponse = zGetCracksPerDayHelperApiResponse;
+export const zGetHelperGetCracksPerDayResponse = zGetCracksPerDayHelperApiResponse;
 
-export const zGetGetFileQuery = z.object({
+export const zGetHelperGetFileHeaders = z.object({
+  Range: z.string().optional(),
+  'If-None-Match': z.string().optional()
+});
+
+export const zGetHelperGetFileQuery = z.object({
   file: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -669,21 +794,26 @@ export const zGetGetFileQuery = z.object({
 });
 
 /**
- * successful operation
+ * The file
  */
-export const zGetGetGlobalConfigResponse = zGetGlobalConfigHelperApiResponse;
+export const zGetHelperGetFileResponse = z.string();
 
 /**
  * successful operation
  */
-export const zGetGetNotificationActionsResponse = zGetNotificationActionsHelperApiResponse;
+export const zGetHelperGetGlobalConfigResponse = zGetGlobalConfigHelperApiResponse;
 
 /**
  * successful operation
  */
-export const zGetGetNotificationChannelsResponse = zGetNotificationChannelsHelperApiResponse;
+export const zGetHelperGetNotificationActionsResponse = zGetNotificationActionsHelperApiResponse;
 
-export const zGetGetTaskProgressImageQuery = z.object({
+/**
+ * successful operation
+ */
+export const zGetHelperGetNotificationChannelsResponse = zGetNotificationChannelsHelperApiResponse;
+
+export const zGetHelperGetTaskProgressImageQuery = z.object({
   supertask: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
@@ -697,178 +827,173 @@ export const zGetGetTaskProgressImageQuery = z.object({
 });
 
 /**
+ * The file
+ */
+export const zGetHelperGetTaskProgressImageResponse = z.string();
+
+/**
  * successful operation
  */
-export const zGetGetUserPermissionResponse = zGetUserPermissionHelperApiResponse;
+export const zGetHelperGetUserPermissionResponse = zGetUserPermissionHelperApiResponse;
 
 /**
  * HashlistId is the Id of the hashlist where you want to import the cracked hashes into.<br />SourceData is the cracked hashes you want to import.<br />Seperator is the seperator that has been used for the salt in the hashes.
  */
-export const zPostImportCrackedHashesBody = zImportCrackedHashesHelperApi;
+export const zPostHelperImportCrackedHashesBody = zImportCrackedHashesHelperApi;
 
 /**
  * successful operation
  */
-export const zPostImportCrackedHashesResponse = zImportCrackedHashesHelperApiResponse;
+export const zPostHelperImportCrackedHashesResponse = zImportCrackedHashesHelperApiResponse;
 
 /**
  * successful operation
  */
-export const zGetImportFileResponse = zImportFileHelperApiResponse;
+export const zGetHelperImportFileResponse = zImportFileHelperApiResponse;
 
 /**
  * Import file has no POST parameters
  */
-export const zPostImportFileBody = zImportFileHelperApi;
+export const zPostHelperImportFileBody = zImportFileHelperApi;
 
-export const zPostImportFileHeaders = z.object({
+export const zPostHelperImportFileHeaders = z.object({
   'Upload-Metadata': z.string().regex(/^([a-zA-Z0-9]+ [A-Za-z0-9+\/=]+)(,[a-zA-Z0-9]+ [A-Za-z0-9+\/=]+)*$/),
   'Upload-Length': z.int().gte(1).optional(),
   'Upload-Defer-Length': z.int().optional()
 });
 
-export const zPostImportFileResponse = z.union([zImportFileHelperApiResponse, z.unknown()]);
+export const zPostHelperImportFileResponse = z.union([zImportFileHelperApiResponse, z.unknown()]);
 
-export const zDeleteImportFileByIdPath = z.object({
+export const zDeleteHelperImportFileByIdPath = z.object({
   id: z.int()
 });
 
 /**
  * successful operation
  */
-export const zDeleteImportFileByIdResponse = zImportFileHelperApiResponse;
+export const zDeleteHelperImportFileByIdResponse = zImportFileHelperApiResponse;
 
-export const zHeadImportFileByIdPath = z.object({
+export const zHeadHelperImportFileByIdPath = z.object({
   id: z.int()
 });
 
 /**
  * The binary data to push to the file
  */
-export const zPatchImportFileByIdBody = z.string();
+export const zPatchHelperImportFileByIdBody = z.string();
 
-export const zPatchImportFileByIdHeaders = z.object({
+export const zPatchHelperImportFileByIdHeaders = z.object({
   'Upload-Offset': z.int(),
   'Content-Type': z.enum(['application/offset+octet-stream'])
 });
 
-export const zPatchImportFileByIdPath = z.object({
+export const zPatchHelperImportFileByIdPath = z.object({
   id: z.int()
 });
 
-export const zPatchImportFileByIdResponse = z.union([zImportFileHelperApiResponse, z.void()]);
+export const zPatchHelperImportFileByIdResponse = z.union([zImportFileHelperApiResponse, z.void()]);
 
-export const zPostMaskSupertaskBuilderBody = zMaskSupertaskBuilderHelperApi;
+export const zPostHelperMaskSupertaskBuilderBody = zMaskSupertaskBuilderHelperApi;
 
 /**
  * successful operation
  */
-export const zPostMaskSupertaskBuilderResponse = zSupertaskSingleResponse;
+export const zPostHelperMaskSupertaskBuilderResponse = zSupertaskSingleResponse;
 
 /**
  * taskId is the id of the task that should be purged.
  */
-export const zPostPurgeTaskBody = zPurgeTaskHelperApi;
+export const zPostHelperPurgeTaskBody = zPurgeTaskHelperApi;
 
 /**
  * successful operation
  */
-export const zPostPurgeTaskResponse = zPurgeTaskHelperApiResponse;
+export const zPostHelperPurgeTaskResponse = zPurgeTaskHelperApiResponse;
 
-export const zPostRebuildChunkCacheBody = zRebuildChunkCacheHelperApi;
+export const zPostHelperRebuildChunkCacheBody = zRebuildChunkCacheHelperApi;
 
 /**
  * successful operation
  */
-export const zPostRebuildChunkCacheResponse = zRebuildChunkCacheHelperApiResponse;
+export const zPostHelperRebuildChunkCacheResponse = zRebuildChunkCacheHelperApiResponse;
 
 /**
  * FileId is the id of the file whose checksum needs to be recomputed.
  */
-export const zPostRecomputeFileChecksumBody = zRecomputeFileChecksumHelperApi;
+export const zPostHelperRecomputeFileChecksumBody = zRecomputeFileChecksumHelperApi;
 
 /**
  * successful operation
  */
-export const zPostRecomputeFileChecksumResponse = zFileSingleResponse;
+export const zPostHelperRecomputeFileChecksumResponse = zFileSingleResponse;
 
 /**
  * FileId is the id of the file that needs to be recounted.
  */
-export const zPostRecountFileLinesBody = zRecountFileLinesHelperApi;
+export const zPostHelperRecountFileLinesBody = zRecountFileLinesHelperApi;
 
 /**
  * successful operation
  */
-export const zPostRecountFileLinesResponse = zFileSingleResponse;
+export const zPostHelperRecountFileLinesResponse = zFileSingleResponse;
 
 /**
  * crackerBinaryId is the id of the cracker binary which should be scanned again.
  */
-export const zPostRescanCrackerBinaryBody = zRescanCrackerBinaryHelperApi;
+export const zPostHelperRescanCrackerBinaryBody = zRescanCrackerBinaryHelperApi;
 
 /**
  * successful operation
  */
-export const zPostRescanCrackerBinaryResponse = zCrackerBinarySingleResponse;
+export const zPostHelperRescanCrackerBinaryResponse = zCrackerBinarySingleResponse;
 
-export const zPostRescanGlobalFilesBody = zRescanGlobalFilesHelperApi;
+export const zPostHelperRescanGlobalFilesBody = zRescanGlobalFilesHelperApi;
 
 /**
  * successful operation
  */
-export const zPostRescanGlobalFilesResponse = zRescanGlobalFilesHelperApiResponse;
+export const zPostHelperRescanGlobalFilesResponse = zRescanGlobalFilesHelperApiResponse;
 
 /**
  * chunkId is the id of the chunk which you want to reset.
  */
-export const zPostResetChunkBody = zResetChunkHelperApi;
+export const zPostHelperResetChunkBody = zResetChunkHelperApi;
 
 /**
  * successful operation
  */
-export const zPostResetChunkResponse = zResetChunkHelperApiResponse;
+export const zPostHelperResetChunkResponse = zResetChunkHelperApiResponse;
 
-export const zPostResetUserPasswordBody = zResetUserPasswordHelperApi;
-
-/**
- * successful operation
- */
-export const zPostResetUserPasswordResponse = zResetUserPasswordHelperApiResponse;
-
-export const zPostSearchHashesBody = zSearchHashesHelperApi;
+export const zPostHelperResetUserPasswordBody = zResetUserPasswordHelperApi;
 
 /**
  * successful operation
  */
-export const zPostSearchHashesResponse = zSearchHashesHelperApiResponse;
+export const zPostHelperResetUserPasswordResponse = zResetUserPasswordHelperApiResponse;
+
+export const zPostHelperSearchHashesBody = zSearchHashesHelperApi;
+
+/**
+ * successful operation
+ */
+export const zPostHelperSearchHashesResponse = zSearchHashesHelperApiResponse;
 
 /**
  * userId is the id of the user of which you want to change the password.<br />password is the new password that you want to set.
  */
-export const zPostSetUserPasswordBody = zSetUserPasswordHelperApi;
+export const zPostHelperSetUserPasswordBody = zSetUserPasswordHelperApi;
 
 /**
  * successful operation
  */
-export const zPostSetUserPasswordResponse = zSetUserPasswordHelperApiResponse;
+export const zPostHelperSetUserPasswordResponse = zSetUserPasswordHelperApiResponse;
 
 /**
  * agentId is the id of the agent which you want to unassign.
  */
-export const zPostUnassignAgentBody = zUnassignAgentHelperApi;
+export const zPostHelperUnassignAgentBody = zUnassignAgentHelperApi;
 
 /**
  * successful operation
  */
-export const zPostUnassignAgentResponse = zUnassignAgentHelperApiResponse;
-
-/**
- * Success
- */
-export const zDeleteRefreshResponse = z.void();
-
-/**
- * Success
- */
-export const zPostRefreshResponse = zToken;
+export const zPostHelperUnassignAgentResponse = zUnassignAgentHelperApiResponse;

@@ -10,6 +10,7 @@ import type { UserResponse } from './user';
 export type AgentPatch = {
   data: {
     type: 'agent';
+    id: number;
     attributes: {
       agentName?: string;
       cmdPars?: string;
@@ -226,6 +227,9 @@ export type AgentResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -234,6 +238,9 @@ export type AgentResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -241,6 +248,16 @@ export type AgentResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -250,6 +267,11 @@ export type AgentResponse = {
           taskId: number;
           agentId: number;
           benchmark: string;
+          crackingTime?: number;
+          cracked?: number;
+          currentSpeed?: number;
+          currentChunkId?: number;
+          searched?: number;
         };
       }
   >;
@@ -432,6 +454,9 @@ export type AgentPostPatchResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -440,6 +465,9 @@ export type AgentPostPatchResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -447,6 +475,16 @@ export type AgentPostPatchResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -456,6 +494,11 @@ export type AgentPostPatchResponse = {
           taskId: number;
           agentId: number;
           benchmark: string;
+          crackingTime?: number;
+          cracked?: number;
+          currentSpeed?: number;
+          currentChunkId?: number;
+          searched?: number;
         };
       }
   >;
@@ -647,6 +690,9 @@ export type AgentListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -655,6 +701,9 @@ export type AgentListResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -662,6 +711,16 @@ export type AgentListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -671,6 +730,11 @@ export type AgentListResponse = {
           taskId: number;
           agentId: number;
           benchmark: string;
+          crackingTime?: number;
+          cracked?: number;
+          currentSpeed?: number;
+          currentChunkId?: number;
+          searched?: number;
         };
       }
   >;
@@ -703,7 +767,7 @@ export type AgentRelationUser = {
   data: {
     type: 'user';
     id: number;
-  };
+  } | null;
 };
 
 export type AgentRelationUserGetResponse = {
@@ -869,15 +933,36 @@ export type GetAgentsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
      */
     include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: agent: crackingTime
+     * Computed fields to add to every `agent` in the response, included ones as well.
      */
-    aggregate?: {
-      [key: string]: string;
-    };
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agentAssignment` in the response, included ones as well.
+     */
+    'aggregate[assignment]'?: Array<'crackingTime' | 'cracked' | 'currentSpeed' | 'currentChunkId' | 'searched'>;
   };
   url: '/api/v2/ui/agents';
 };
@@ -998,7 +1083,12 @@ export type GetAgentsByIdUserData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: globalPermissionGroup, accessGroups
+     */
+    include?: Array<'globalPermissionGroup' | 'accessGroups'>;
+  };
   url: '/api/v2/ui/agents/{id}/user';
 };
 
@@ -1123,7 +1213,50 @@ export type GetAgentsByIdAccessGroupsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"accessGroupId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFjY2Vzc0dyb3VwSWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"accessGroupId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFjY2Vzc0dyb3VwSWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[accessGroupId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
+     */
+    include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/agents/{id}/accessGroups';
 };
 
@@ -1335,7 +1468,46 @@ export type GetAgentsByIdAgentStatsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentStatId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50U3RhdElkIjogMTIzfX0=`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentStatId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50U3RhdElkIjogMTIzfX0=`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[agentStatId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options:
+     */
+    include?: Array<string>;
+  };
   url: '/api/v2/ui/agents/{id}/agentStats';
 };
 
@@ -1546,7 +1718,61 @@ export type GetAgentsByIdAgentErrorsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentErrorId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50RXJyb3JJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"agentErrorId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFnZW50RXJyb3JJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[agentErrorId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: task
+     */
+    include?: Array<'task'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/agents/{id}/agentErrors';
 };
 
@@ -1758,7 +1984,65 @@ export type GetAgentsByIdChunksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"chunkId": 123}}` -> `eyJwcmltYXJ5Ijp7ImNodW5rSWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"chunkId": 123}}` -> `eyJwcmltYXJ5Ijp7ImNodW5rSWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[chunkId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: agent, task
+     */
+    include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/agents/{id}/chunks';
 };
 
@@ -1969,7 +2253,65 @@ export type GetAgentsByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/agents/{id}/tasks';
 };
 
@@ -2180,7 +2522,69 @@ export type GetAgentsByIdAssignmentsData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"assignmentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFzc2lnbm1lbnRJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"assignmentId": 123}}` -> `eyJwcmltYXJ5Ijp7ImFzc2lnbm1lbnRJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[assignmentId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: agent, task
+     */
+    include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add to every `agentAssignment` in the response, included ones as well.
+     */
+    'aggregate[assignment]'?: Array<'crackingTime' | 'cracked' | 'currentSpeed' | 'currentChunkId' | 'searched'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/agents/{id}/assignments';
 };
 
@@ -2436,6 +2840,29 @@ export type GetAgentsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
      */
     include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agentAssignment` in the response, included ones as well.
+     */
+    'aggregate[assignment]'?: Array<'crackingTime' | 'cracked' | 'currentSpeed' | 'currentChunkId' | 'searched'>;
   };
   url: '/api/v2/ui/agents/{id}';
 };
@@ -2497,7 +2924,7 @@ export type PatchAgentsByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

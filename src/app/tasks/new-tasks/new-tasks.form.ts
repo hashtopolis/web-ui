@@ -68,8 +68,8 @@ export const getNewTaskForm = (uiService: UIConfigService) => {
       validators: [Validators.required, Validators.pattern('^[0-9]*$')]
     }),
     maxAgents: new FormControl<number>(maxAgents, { nonNullable: true }),
-    chunkTime: new FormControl<number | null>(uiService.getUISettings()?.chunktime ?? null),
-    statusTimer: new FormControl<number | null>(uiService.getUISettings()?.statustimer ?? null),
+    chunkTime: new FormControl<number | null>(uiService.getUISettings()?.chunktime ?? null, [Validators.required]),
+    statusTimer: new FormControl<number | null>(uiService.getUISettings()?.statustimer ?? null, [Validators.required]),
     color: new FormControl<string>('', { nonNullable: true }),
     isCpuTask: new FormControl<boolean>(false, { nonNullable: true }),
     skipKeyspace: new FormControl<number>(0, { nonNullable: true }),

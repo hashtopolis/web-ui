@@ -34,6 +34,7 @@ export type CrackerBinaryCreate = {
 export type CrackerBinaryPatch = {
   data: {
     type: 'crackerBinary';
+    id: number;
     attributes: {
       accessGroupId?: number;
       binaryName?: string;
@@ -143,6 +144,9 @@ export type CrackerBinaryResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Hashtopolis only supports crackers that do, so a create sets it to true and ignores a value sent; an update stores the value sent.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -165,6 +169,9 @@ export type CrackerBinaryResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -173,6 +180,9 @@ export type CrackerBinaryResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -180,6 +190,16 @@ export type CrackerBinaryResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -274,6 +294,9 @@ export type CrackerBinarySingleResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Hashtopolis only supports crackers that do, so a create sets it to true and ignores a value sent; an update stores the value sent.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -296,6 +319,9 @@ export type CrackerBinarySingleResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -304,6 +330,9 @@ export type CrackerBinarySingleResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -311,6 +340,16 @@ export type CrackerBinarySingleResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -405,6 +444,9 @@ export type CrackerBinaryPostPatchResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Hashtopolis only supports crackers that do, so a create sets it to true and ignores a value sent; an update stores the value sent.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -427,6 +469,9 @@ export type CrackerBinaryPostPatchResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -435,6 +480,9 @@ export type CrackerBinaryPostPatchResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -442,6 +490,16 @@ export type CrackerBinaryPostPatchResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -545,6 +603,9 @@ export type CrackerBinaryListResponse = {
         type: 'crackerBinaryType';
         attributes: {
           typeName: string;
+          /**
+           * Whether crackers of this type support chunking. Hashtopolis only supports crackers that do, so a create sets it to true and ignores a value sent; an update stores the value sent.
+           */
           isChunkingAvailable: boolean | null;
         };
       }
@@ -567,6 +628,9 @@ export type CrackerBinaryListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -575,6 +639,9 @@ export type CrackerBinaryListResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -582,6 +649,16 @@ export type CrackerBinaryListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
     | {
@@ -617,13 +694,6 @@ export type CrackerBinaryCountResponse = {
   data: Array<{
     [key: string]: unknown;
   }>;
-};
-
-export type CrackerBinaryRelationCrackerBinaryType = {
-  data: {
-    type: 'crackerBinaryType';
-    id: number;
-  };
 };
 
 export type CrackerBinaryRelationCrackerBinaryTypeGetResponse = {
@@ -747,9 +817,28 @@ export type GetCrackersData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: crackerBinaryType, accessGroup, tasks, hashtypes
      */
     include?: Array<'crackerBinaryType' | 'accessGroup' | 'tasks' | 'hashtypes'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/crackers';
 };
@@ -907,7 +996,27 @@ export type GetCrackersByIdCrackerBinaryTypeData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerVersions, tasks
+     */
+    include?: Array<'crackerVersions' | 'tasks'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+  };
   url: '/api/v2/ui/crackers/{id}/crackerBinaryType';
 };
 
@@ -984,57 +1093,21 @@ export type GetCrackersByIdRelationshipsCrackerBinaryTypeResponses = {
 export type GetCrackersByIdRelationshipsCrackerBinaryTypeResponse =
   GetCrackersByIdRelationshipsCrackerBinaryTypeResponses[keyof GetCrackersByIdRelationshipsCrackerBinaryTypeResponses];
 
-export type PatchCrackersByIdRelationshipsCrackerBinaryTypeData = {
-  body: CrackerBinaryRelationCrackerBinaryType;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/crackers/{id}/relationships/crackerBinaryType';
-};
-
-export type PatchCrackersByIdRelationshipsCrackerBinaryTypeErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchCrackersByIdRelationshipsCrackerBinaryTypeError =
-  PatchCrackersByIdRelationshipsCrackerBinaryTypeErrors[keyof PatchCrackersByIdRelationshipsCrackerBinaryTypeErrors];
-
-export type PatchCrackersByIdRelationshipsCrackerBinaryTypeResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchCrackersByIdRelationshipsCrackerBinaryTypeResponse =
-  PatchCrackersByIdRelationshipsCrackerBinaryTypeResponses[keyof PatchCrackersByIdRelationshipsCrackerBinaryTypeResponses];
-
 export type GetCrackersByIdAccessGroupData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
+     */
+    include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/crackers/{id}/accessGroup';
 };
 
@@ -1160,7 +1233,65 @@ export type GetCrackersByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/crackers/{id}/tasks';
 };
 
@@ -1371,7 +1502,46 @@ export type GetCrackersByIdHashtypesData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashTypeId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hUeXBlSWQiOiAxMjN9fQ==`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"hashTypeId": 123}}` -> `eyJwcmltYXJ5Ijp7Imhhc2hUeXBlSWQiOiAxMjN9fQ==`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[hashTypeId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinaries
+     */
+    include?: Array<'crackerBinaries'>;
+  };
   url: '/api/v2/ui/crackers/{id}/hashtypes';
 };
 
@@ -1627,6 +1797,21 @@ export type GetCrackersByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: crackerBinaryType, accessGroup, tasks, hashtypes
      */
     include?: Array<'crackerBinaryType' | 'accessGroup' | 'tasks' | 'hashtypes'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/crackers/{id}';
 };
@@ -1688,7 +1873,7 @@ export type PatchCrackersByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

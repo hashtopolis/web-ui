@@ -20,7 +20,6 @@ export interface NewPretaskForm {
   crackerBinaryTypeId: FormControl<number>;
   isSmall: FormControl<boolean>;
   useNewBench: FormControl<boolean>;
-  isMaskImport: FormControl<boolean>;
   files: FormControl<number[]>;
 }
 
@@ -47,7 +46,6 @@ export function getNewPretaskForm(uiService: UIConfigService): FormGroup<NewPret
     crackerBinaryTypeId: new FormControl(1, { nonNullable: true }),
     isSmall: new FormControl(false, { nonNullable: true }),
     useNewBench: new FormControl(useSpeedBenchmark, { nonNullable: true }),
-    isMaskImport: new FormControl(false, { nonNullable: true }),
     files: new FormControl([], { nonNullable: true })
   });
 }

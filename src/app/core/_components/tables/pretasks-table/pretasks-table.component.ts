@@ -456,7 +456,7 @@ export class PretasksTableComponent extends BaseTableComponent implements OnInit
           this.pretasksChanged.emit();
         });
     } else {
-      const pretaskData = pretasks.map((pretask) => ({ type: RelationshipType.PRETASKS, id: pretask.id }));
+      const pretaskData = pretasks.map((pretask) => ({ type: 'preTask', id: pretask.id }));
       const responseBody = { data: pretaskData };
 
       this.gs
@@ -642,7 +642,7 @@ export class PretasksTableComponent extends BaseTableComponent implements OnInit
           this.pretasksChanged.emit();
         });
     } else {
-      const responseBody = { data: [{ type: RelationshipType.PRETASKS, id: pretasks[0].id }] };
+      const responseBody = { data: [{ type: 'preTask', id: pretasks[0].id }] };
 
       this.gs
         .deleteRelationships(SERV.SUPER_TASKS, this.supertTaskId, RelationshipType.PRETASKS, responseBody)

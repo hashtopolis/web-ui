@@ -71,7 +71,8 @@ export const zSpeedResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         }),
         z.object({
@@ -100,7 +101,17 @@ export const zSpeedResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -202,7 +213,8 @@ export const zSpeedListResponse = z.object({
             lastIp: z.string(),
             userId: z.int().nullable(),
             cpuOnly: z.boolean(),
-            clientSignature: z.string()
+            clientSignature: z.string(),
+            crackingTime: z.int().optional()
           })
         }),
         z.object({
@@ -231,7 +243,17 @@ export const zSpeedListResponse = z.object({
             chunkSize: z.number(),
             forcePipe: z.boolean(),
             preprocessorId: z.int(),
-            preprocessorCommand: z.string()
+            preprocessorCommand: z.string(),
+            totalAssignedAgents: z.int().optional(),
+            dispatched: z.string().optional(),
+            searched: z.string().optional(),
+            status: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+            totalNumberOfChunks: z.int().optional(),
+            currentSpeed: z.int().optional(),
+            estimatedTime: z.int().optional(),
+            cprogress: z.int().optional(),
+            timeSpent: z.int().optional(),
+            cracked: z.int().optional()
           })
         })
       ])
@@ -251,13 +273,6 @@ export const zSpeedCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zSpeedRelationAgent = z.object({
-  data: z.object({
-    type: z.literal('agent'),
-    id: z.int()
-  })
-});
-
 export const zSpeedRelationAgentGetResponse = z.object({
   data: z
     .object({
@@ -265,13 +280,6 @@ export const zSpeedRelationAgentGetResponse = z.object({
       id: z.int()
     })
     .nullable()
-});
-
-export const zSpeedRelationTask = z.object({
-  data: z.object({
-    type: z.literal('task'),
-    id: z.int()
-  })
 });
 
 export const zSpeedRelationTaskGetResponse = z.object({
@@ -298,7 +306,25 @@ export const zGetSpeedsQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
-  include: z.array(z.enum(['agent', 'task'])).optional()
+  sort: z.array(z.string()).optional(),
+  include: z.array(z.enum(['agent', 'task'])).optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional()
 });
 
 /**
@@ -323,6 +349,32 @@ export const zGetSpeedsByIdAgentPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetSpeedsByIdAgentQuery = z.object({
+  include: z
+    .array(z.enum(['user', 'accessGroups', 'agentStats', 'agentErrors', 'chunks', 'tasks', 'assignments']))
+    .optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional(),
+  'aggregate[assignment]': z
+    .array(z.enum(['crackingTime', 'cracked', 'currentSpeed', 'currentChunkId', 'searched']))
+    .optional()
+});
+
 /**
  * successful operation
  */
@@ -340,22 +392,34 @@ export const zGetSpeedsByIdRelationshipsAgentPath = z.object({
  */
 export const zGetSpeedsByIdRelationshipsAgentResponse = zSpeedRelationAgentGetResponse;
 
-export const zPatchSpeedsByIdRelationshipsAgentBody = zSpeedRelationAgent;
-
-export const zPatchSpeedsByIdRelationshipsAgentPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchSpeedsByIdRelationshipsAgentResponse = z.void();
-
 export const zGetSpeedsByIdTaskPath = z.object({
   id: z
     .int()
     .min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' })
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
+});
+
+export const zGetSpeedsByIdTaskQuery = z.object({
+  include: z
+    .array(z.enum(['crackerBinary', 'crackerBinaryType', 'hashlist', 'assignedAgents', 'files', 'speeds']))
+    .optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional()
 });
 
 /**
@@ -375,17 +439,6 @@ export const zGetSpeedsByIdRelationshipsTaskPath = z.object({
  */
 export const zGetSpeedsByIdRelationshipsTaskResponse = zSpeedRelationTaskGetResponse;
 
-export const zPatchSpeedsByIdRelationshipsTaskBody = zSpeedRelationTask;
-
-export const zPatchSpeedsByIdRelationshipsTaskPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchSpeedsByIdRelationshipsTaskResponse = z.void();
-
 export const zGetSpeedsByIdPath = z.object({
   id: z
     .int()
@@ -394,7 +447,24 @@ export const zGetSpeedsByIdPath = z.object({
 });
 
 export const zGetSpeedsByIdQuery = z.object({
-  include: z.array(z.enum(['agent', 'task'])).optional()
+  include: z.array(z.enum(['agent', 'task'])).optional(),
+  'aggregate[agent]': z.array(z.enum(['crackingTime'])).optional(),
+  'aggregate[task]': z
+    .array(
+      z.enum([
+        'totalAssignedAgents',
+        'dispatched',
+        'searched',
+        'status',
+        'totalNumberOfChunks',
+        'currentSpeed',
+        'estimatedTime',
+        'cprogress',
+        'timeSpent',
+        'cracked'
+      ])
+    )
+    .optional()
 });
 
 /**

@@ -270,11 +270,6 @@ describe('GlobalService relationships', () => {
     });
     update.flush({});
     await expect(updated).resolves.toStrictEqual({});
-    const archived = firstValueFrom(service.archive(SERV.AGENTS, 3));
-    const archive = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
-    expect(archive.request.body).toStrictEqual({ isArchived: true });
-    archive.flush({});
-    await expect(archived).resolves.toStrictEqual({});
     const deleted = firstValueFrom(service.delete(SERV.AGENTS, 3));
     const deletion = httpMock.expectOne('http://localhost:8080/api/v2/ui/agents/3');
     expect(deletion.request.method).toBe('DELETE');

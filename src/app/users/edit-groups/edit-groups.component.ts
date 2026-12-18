@@ -255,7 +255,7 @@ export class EditGroupsComponent implements OnInit {
     if (this.addUsersForm.valid) {
       this.isUpdatingLoading = true;
       const users = (this.addUsersForm.controls.userIds.value ?? []).map((id) => ({
-        type: RelationshipType.USERMEMBERS,
+        type: 'user',
         id
       }));
       try {
@@ -292,7 +292,7 @@ export class EditGroupsComponent implements OnInit {
     if (this.addAgentsForm.valid) {
       this.isUpdatingLoading = true;
       const agents = (this.addAgentsForm.controls.agentIds.value ?? []).map((id) => ({
-        type: RelationshipType.AGENTMEMBER,
+        type: 'agent',
         id
       }));
       try {

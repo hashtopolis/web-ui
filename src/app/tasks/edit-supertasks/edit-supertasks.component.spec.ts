@@ -154,7 +154,7 @@ describe('EditSupertasksComponent', () => {
     component.onPretaskAdd([pretask]);
 
     expect(post).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 5, RelationshipType.PRETASKS, {
-      data: [{ id: 17, type: RelationshipType.PRETASKS }]
+      data: [{ id: 17, type: 'preTask' }]
     });
     expect(feedback.showSuccessMessage).toHaveBeenCalledExactlyOnceWith('1 pretask(s) added to Supertask');
   });

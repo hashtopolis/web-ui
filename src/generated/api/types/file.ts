@@ -18,6 +18,7 @@ export type FileCreate = {
 export type FilePatch = {
   data: {
     type: 'file';
+    id: number;
     attributes: {
       accessGroupId?: number;
       fileType?: 0 | 1 | 2 | 100;
@@ -345,6 +346,10 @@ export type GetFilesData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: accessGroup
      */
     include?: Array<'accessGroup'>;
@@ -505,7 +510,16 @@ export type GetFilesByIdAccessGroupData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: userMembers, agentMembers
+     */
+    include?: Array<'userMembers' | 'agentMembers'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/files/{id}/accessGroup';
 };
 
@@ -735,7 +749,7 @@ export type PatchFilesByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

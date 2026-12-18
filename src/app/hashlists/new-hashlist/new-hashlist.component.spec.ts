@@ -298,6 +298,9 @@ describe('NewHashlistComponent', () => {
         '/hashlists/hashlist'
       ]);
 
+      // The server counts the hashes itself and refuses a create that sends hashCount
+      expect(uploadSpy.uploadFile.mock.calls[0][3]).not.toHaveProperty('hashCount');
+
       expect(component.uploadProgress).toBe(100);
       expect(component.isCreatingLoading).toBe(false);
     });
@@ -350,6 +353,9 @@ describe('NewHashlistComponent', () => {
       expect(component.form.controls.sourceData.value).toBe('some data');
       expect(alertSpy.showSuccessMessage).toHaveBeenCalledWith('New Hashlist created');
       expect(routerSpy.navigate).toHaveBeenCalledWith(['/hashlists/hashlist']);
+
+      // The server counts the hashes itself and refuses a create that sends hashCount
+      expect(gsSpy.create.mock.calls[0][1]).not.toHaveProperty('hashCount');
     });
 
     it('should surface the backend error and skip the global dialog when "import" creation fails', async () => {

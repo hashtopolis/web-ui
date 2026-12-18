@@ -1,5 +1,5 @@
 import type { AccessGroupResourceObject } from './access-group';
-import type { ErrorResponse, Token } from './common';
+import type { ErrorResponse } from './common';
 import type { ConfigResourceObject } from './config';
 import type { CrackerBinarySingleResponse } from './cracker-binary';
 import type { FileSingleResponse } from './file';
@@ -18,7 +18,7 @@ import type {
 import type { UserResourceObject } from './user';
 
 export type AbortChunkHelperApi = {
-  chunkId?: number;
+  chunkId: number;
 };
 
 export type AbortChunkHelperApiResponse = {
@@ -38,8 +38,8 @@ export type AbortChunkHelperApiResponse = {
 };
 
 export type AssignAgentHelperApi = {
-  agentId?: number;
-  taskId?: number;
+  agentId: number;
+  taskId: number;
 };
 
 export type AssignAgentHelperApiResponse = {
@@ -59,21 +59,21 @@ export type AssignAgentHelperApiResponse = {
 };
 
 export type BulkSupertaskBuilderHelperApi = {
-  name?: string;
-  isCpu?: boolean;
-  isSmall?: boolean;
-  crackerBinaryTypeId?: number;
-  benchtype?: string;
-  command?: string;
-  maxAgents?: number;
-  basefiles?: Array<number>;
-  iterfiles?: Array<number>;
+  name: string;
+  isCpu: boolean;
+  isSmall: boolean;
+  crackerBinaryTypeId: number;
+  benchtype: string;
+  command: string;
+  maxAgents: number;
+  basefiles: Array<number>;
+  iterfiles: Array<number>;
 };
 
 export type ChangeOwnPasswordHelperApi = {
-  oldPassword?: string;
-  newPassword?: string;
-  confirmPassword?: string;
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
 };
 
 export type ChangeOwnPasswordHelperApiResponse = {
@@ -93,14 +93,14 @@ export type ChangeOwnPasswordHelperApiResponse = {
 };
 
 export type CreateSuperHashlistHelperApi = {
-  hashlistIds?: Array<number>;
-  name?: string;
+  hashlistIds: Array<number>;
+  name: string;
 };
 
 export type CreateSupertaskHelperApi = {
-  supertaskTemplateId?: number;
-  hashlistId?: number;
-  crackerVersionId?: number;
+  supertaskTemplateId: number;
+  hashlistId: number;
+  crackerVersionId: number;
 };
 
 export type CurrentUserHelperApiResponse = {
@@ -111,16 +111,42 @@ export type CurrentUserHelperApiResponse = {
   data: UserResourceObject;
 };
 
+export type CurrentUserHelperApiPatch = {
+  data: {
+    /**
+     * Not used
+     */
+    type?: string;
+    /**
+     * Not used
+     */
+    id?: number;
+    /**
+     * The attributes to change; the ones left out stay unchanged.
+     */
+    attributes: {
+      /**
+       * The new email address, checked with PHP's FILTER_VALIDATE_EMAIL
+       */
+      email?: string;
+      /**
+       * The new session lifetime in seconds, from 7200 up to the maxSessionLength setting, which is given in hours
+       */
+      sessionLifetime?: number;
+    };
+  };
+};
+
 export type ExportCrackedHashesHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type ExportLeftHashesHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type ExportWordlistHelperApi = {
-  hashlistId?: number;
+  hashlistId: number;
 };
 
 export type GetAccessGroupsHelperApiResponse = {
@@ -131,7 +157,7 @@ export type GetAccessGroupsHelperApiResponse = {
   data: Array<AccessGroupResourceObject>;
 };
 
-export type GetBestTasksAgentResponse = {
+export type GetBestTasksAgentHelperApiResponse = {
   jsonapi: {
     version: string;
     ext?: Array<string>;
@@ -156,7 +182,7 @@ export type GetCompletedCountHelperApiResponse = {
   }>;
 };
 
-export type GetCracksOfTaskHelperResponse = {
+export type GetCracksOfTaskHelperApiResponse = {
   jsonapi: {
     version: string;
     ext?: Array<string>;
@@ -260,11 +286,14 @@ export type GetUserPermissionHelperApiResponse = {
 };
 
 export type ImportCrackedHashesHelperApi = {
-  hashlistId?: number;
-  sourceType?: string;
-  sourceData?: string;
-  separator?: string;
-  overwrite?: number;
+  hashlistId: number;
+  sourceType: 'paste' | 'import' | 'url';
+  /**
+   * The base64 encoded hashes for sourceType paste, a file name in the import directory for import, a URL for url
+   */
+  sourceData: string;
+  separator: string;
+  overwrite?: number | null;
 };
 
 export type ImportCrackedHashesHelperApiResponse = {
@@ -290,7 +319,7 @@ export type ImportCrackedHashesHelperApiResponse = {
 };
 
 export type ImportFileHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type ImportFileHelperApiResponse = {
@@ -311,18 +340,18 @@ export type ImportFileHelperApiResponse = {
 };
 
 export type MaskSupertaskBuilderHelperApi = {
-  name?: string;
-  isCpu?: boolean;
-  isSmall?: boolean;
-  optimized?: boolean;
-  crackerBinaryTypeId?: number;
-  benchtype?: string;
-  masks?: string;
-  maxAgents?: number;
+  name: string;
+  isCpu: boolean;
+  isSmall: boolean;
+  optimized: boolean;
+  crackerBinaryTypeId: number;
+  benchtype: string;
+  masks: string;
+  maxAgents: number;
 };
 
 export type PurgeTaskHelperApi = {
-  taskId?: number;
+  taskId: number;
 };
 
 export type PurgeTaskHelperApiResponse = {
@@ -342,7 +371,7 @@ export type PurgeTaskHelperApiResponse = {
 };
 
 export type RebuildChunkCacheHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type RebuildChunkCacheHelperApiResponse = {
@@ -362,19 +391,19 @@ export type RebuildChunkCacheHelperApiResponse = {
 };
 
 export type RecomputeFileChecksumHelperApi = {
-  fileId?: number;
+  fileId: number;
 };
 
 export type RecountFileLinesHelperApi = {
-  fileId?: number;
+  fileId: number;
 };
 
 export type RescanCrackerBinaryHelperApi = {
-  crackerBinaryId?: number;
+  crackerBinaryId: number;
 };
 
 export type RescanGlobalFilesHelperApi = {
-  [key: string]: unknown;
+  [key: string]: never;
 };
 
 export type RescanGlobalFilesHelperApiResponse = {
@@ -394,7 +423,7 @@ export type RescanGlobalFilesHelperApiResponse = {
 };
 
 export type ResetChunkHelperApi = {
-  chunkId?: number;
+  chunkId: number;
 };
 
 export type ResetChunkHelperApiResponse = {
@@ -414,8 +443,8 @@ export type ResetChunkHelperApiResponse = {
 };
 
 export type ResetUserPasswordHelperApi = {
-  email?: string;
-  username?: string;
+  email: string;
+  username: string;
 };
 
 export type ResetUserPasswordHelperApiResponse = {
@@ -435,9 +464,9 @@ export type ResetUserPasswordHelperApiResponse = {
 };
 
 export type SearchHashesHelperApi = {
-  searchData?: string;
-  separator?: string;
-  isSalted?: boolean;
+  searchData: string;
+  separator: string;
+  isSalted: boolean;
 };
 
 export type SearchHashesHelperApiResponse = {
@@ -462,8 +491,8 @@ export type SearchHashesHelperApiResponse = {
 };
 
 export type SetUserPasswordHelperApi = {
-  userId?: number;
-  password?: string;
+  userId: number;
+  password: string;
 };
 
 export type SetUserPasswordHelperApiResponse = {
@@ -483,7 +512,7 @@ export type SetUserPasswordHelperApiResponse = {
 };
 
 export type UnassignAgentHelperApi = {
-  agentId?: number;
+  agentId: number;
 };
 
 export type UnassignAgentHelperApiResponse = {
@@ -537,15 +566,41 @@ export type GetTaskwrapperdisplaysData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: tasks
      */
     include?: Array<'tasks'>;
     /**
-     * Aggregated fields to include by type (comma separated values). Possible options: taskwrapperdisplay: totalAssignedAgents, dispatched, searched, status, currentSpeed, estimatedTime, cprogress, timeSpent
+     * Computed fields to add to every `taskWrapperDisplay` in the response, included ones as well.
      */
-    aggregate?: {
-      [key: string]: string;
-    };
+    'aggregate[taskwrapperdisplay]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+    >;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/taskwrapperdisplays';
 };
@@ -627,7 +682,65 @@ export type GetTaskwrapperdisplaysByIdTasksData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Pointer to paginate to retrieve the data after the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[after]'?: string;
+    /**
+     * Pointer to paginate to retrieve the data before the object provided. Specify the `base64` encoded JSON string in a **uniquely identifiable** manner (e.g. object IDs), i.e. by using one (primary) or two (primary and secondary) fields that allow for **stable** sorting.
+     *
+     *
+     * Format: `{"primary":{"someField": 123},"secondary":{"someOtherOptionalField": "Foo"}}`
+     *
+     *
+     * Example: `{"primary":{"taskId": 123}}` -> `eyJwcmltYXJ5Ijp7InRhc2tJZCI6IDEyM319`
+     */
+    'page[before]'?: string;
+    /**
+     * Amount of data to retrieve inside a single page
+     */
+    'page[size]'?: number;
+    /**
+     * Filters results using a query. Every key is an attribute name optionally suffixed with a comparison operator, e.g. `filter[taskId__gt]=200`.
+     */
+    filter?: {
+      [key: string]: string;
+    };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/taskwrapperdisplays/{id}/tasks';
 };
 
@@ -714,6 +827,34 @@ export type GetTaskwrapperdisplaysByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: tasks
      */
     include?: Array<'tasks'>;
+    /**
+     * Computed fields to add to every `taskWrapperDisplay` in the response, included ones as well.
+     */
+    'aggregate[taskwrapperdisplay]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+    >;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/taskwrapperdisplays/{id}';
 };
@@ -749,7 +890,7 @@ export type GetTaskwrapperdisplaysByIdResponses = {
 export type GetTaskwrapperdisplaysByIdResponse =
   GetTaskwrapperdisplaysByIdResponses[keyof GetTaskwrapperdisplaysByIdResponses];
 
-export type PostAbortChunkData = {
+export type PostHelperAbortChunkData = {
   /**
    * ChunkID is the ID of the chunk that needs to be aborted.
    */
@@ -759,7 +900,7 @@ export type PostAbortChunkData = {
   url: '/api/v2/helper/abortChunk';
 };
 
-export type PostAbortChunkErrors = {
+export type PostHelperAbortChunkErrors = {
   /**
    * Invalid request
    */
@@ -778,18 +919,18 @@ export type PostAbortChunkErrors = {
   404: ErrorResponse;
 };
 
-export type PostAbortChunkError = PostAbortChunkErrors[keyof PostAbortChunkErrors];
+export type PostHelperAbortChunkError = PostHelperAbortChunkErrors[keyof PostHelperAbortChunkErrors];
 
-export type PostAbortChunkResponses = {
+export type PostHelperAbortChunkResponses = {
   /**
    * successful operation
    */
   200: AbortChunkHelperApiResponse;
 };
 
-export type PostAbortChunkResponse = PostAbortChunkResponses[keyof PostAbortChunkResponses];
+export type PostHelperAbortChunkResponse = PostHelperAbortChunkResponses[keyof PostHelperAbortChunkResponses];
 
-export type PostAssignAgentData = {
+export type PostHelperAssignAgentData = {
   /**
    * The agentId is the Id of the agent that has to be assigned to the task.<br />The taskId is the Id of the task that will be assigned to the agent. If this is set to 0,<br />the agent will be unassigned from its current assigned task.
    */
@@ -799,7 +940,7 @@ export type PostAssignAgentData = {
   url: '/api/v2/helper/assignAgent';
 };
 
-export type PostAssignAgentErrors = {
+export type PostHelperAssignAgentErrors = {
   /**
    * Invalid request
    */
@@ -818,25 +959,25 @@ export type PostAssignAgentErrors = {
   404: ErrorResponse;
 };
 
-export type PostAssignAgentError = PostAssignAgentErrors[keyof PostAssignAgentErrors];
+export type PostHelperAssignAgentError = PostHelperAssignAgentErrors[keyof PostHelperAssignAgentErrors];
 
-export type PostAssignAgentResponses = {
+export type PostHelperAssignAgentResponses = {
   /**
    * successful operation
    */
   200: AssignAgentHelperApiResponse;
 };
 
-export type PostAssignAgentResponse = PostAssignAgentResponses[keyof PostAssignAgentResponses];
+export type PostHelperAssignAgentResponse = PostHelperAssignAgentResponses[keyof PostHelperAssignAgentResponses];
 
-export type PostBulkSupertaskBuilderData = {
+export type PostHelperBulkSupertaskBuilderData = {
   body: BulkSupertaskBuilderHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/bulkSupertaskBuilder';
 };
 
-export type PostBulkSupertaskBuilderErrors = {
+export type PostHelperBulkSupertaskBuilderErrors = {
   /**
    * Invalid request
    */
@@ -855,19 +996,20 @@ export type PostBulkSupertaskBuilderErrors = {
   404: ErrorResponse;
 };
 
-export type PostBulkSupertaskBuilderError = PostBulkSupertaskBuilderErrors[keyof PostBulkSupertaskBuilderErrors];
+export type PostHelperBulkSupertaskBuilderError =
+  PostHelperBulkSupertaskBuilderErrors[keyof PostHelperBulkSupertaskBuilderErrors];
 
-export type PostBulkSupertaskBuilderResponses = {
+export type PostHelperBulkSupertaskBuilderResponses = {
   /**
    * successful operation
    */
   200: SupertaskSingleResponse;
 };
 
-export type PostBulkSupertaskBuilderResponse =
-  PostBulkSupertaskBuilderResponses[keyof PostBulkSupertaskBuilderResponses];
+export type PostHelperBulkSupertaskBuilderResponse =
+  PostHelperBulkSupertaskBuilderResponses[keyof PostHelperBulkSupertaskBuilderResponses];
 
-export type PostChangeOwnPasswordData = {
+export type PostHelperChangeOwnPasswordData = {
   /**
    * oldPassword is the current password of the user.<br />newPassword is the new password that you want to set.<br />confirmPassword is the new password again to confirm it.
    */
@@ -877,7 +1019,7 @@ export type PostChangeOwnPasswordData = {
   url: '/api/v2/helper/changeOwnPassword';
 };
 
-export type PostChangeOwnPasswordErrors = {
+export type PostHelperChangeOwnPasswordErrors = {
   /**
    * Invalid request
    */
@@ -896,18 +1038,20 @@ export type PostChangeOwnPasswordErrors = {
   404: ErrorResponse;
 };
 
-export type PostChangeOwnPasswordError = PostChangeOwnPasswordErrors[keyof PostChangeOwnPasswordErrors];
+export type PostHelperChangeOwnPasswordError =
+  PostHelperChangeOwnPasswordErrors[keyof PostHelperChangeOwnPasswordErrors];
 
-export type PostChangeOwnPasswordResponses = {
+export type PostHelperChangeOwnPasswordResponses = {
   /**
    * successful operation
    */
   200: ChangeOwnPasswordHelperApiResponse;
 };
 
-export type PostChangeOwnPasswordResponse = PostChangeOwnPasswordResponses[keyof PostChangeOwnPasswordResponses];
+export type PostHelperChangeOwnPasswordResponse =
+  PostHelperChangeOwnPasswordResponses[keyof PostHelperChangeOwnPasswordResponses];
 
-export type PostCreateSuperHashlistData = {
+export type PostHelperCreateSuperHashlistData = {
   /**
    * HashlistIds is an array of hashlist ids of the hashlists that have to be combined into a superHashlist.<br />Name is the name of the newly created superHashlist.
    */
@@ -917,7 +1061,7 @@ export type PostCreateSuperHashlistData = {
   url: '/api/v2/helper/createSuperHashlist';
 };
 
-export type PostCreateSuperHashlistErrors = {
+export type PostHelperCreateSuperHashlistErrors = {
   /**
    * Invalid request
    */
@@ -936,18 +1080,20 @@ export type PostCreateSuperHashlistErrors = {
   404: ErrorResponse;
 };
 
-export type PostCreateSuperHashlistError = PostCreateSuperHashlistErrors[keyof PostCreateSuperHashlistErrors];
+export type PostHelperCreateSuperHashlistError =
+  PostHelperCreateSuperHashlistErrors[keyof PostHelperCreateSuperHashlistErrors];
 
-export type PostCreateSuperHashlistResponses = {
+export type PostHelperCreateSuperHashlistResponses = {
   /**
    * successful operation
    */
   200: HashlistSingleResponse;
 };
 
-export type PostCreateSuperHashlistResponse = PostCreateSuperHashlistResponses[keyof PostCreateSuperHashlistResponses];
+export type PostHelperCreateSuperHashlistResponse =
+  PostHelperCreateSuperHashlistResponses[keyof PostHelperCreateSuperHashlistResponses];
 
-export type PostCreateSupertaskData = {
+export type PostHelperCreateSupertaskData = {
   /**
    * supertaskTemplateId is the the Id of the supertasktemplate of which you want to create a supertask of.<br />hashlistId is the Id of the hashlist that has to be used for the supertask.<br />crackerVersionId is the Id of the crackerversion that is used for the created supertask.
    */
@@ -957,7 +1103,7 @@ export type PostCreateSupertaskData = {
   url: '/api/v2/helper/createSupertask';
 };
 
-export type PostCreateSupertaskErrors = {
+export type PostHelperCreateSupertaskErrors = {
   /**
    * Invalid request
    */
@@ -976,25 +1122,26 @@ export type PostCreateSupertaskErrors = {
   404: ErrorResponse;
 };
 
-export type PostCreateSupertaskError = PostCreateSupertaskErrors[keyof PostCreateSupertaskErrors];
+export type PostHelperCreateSupertaskError = PostHelperCreateSupertaskErrors[keyof PostHelperCreateSupertaskErrors];
 
-export type PostCreateSupertaskResponses = {
+export type PostHelperCreateSupertaskResponses = {
   /**
    * successful operation
    */
   200: TaskWrapperSingleResponse;
 };
 
-export type PostCreateSupertaskResponse = PostCreateSupertaskResponses[keyof PostCreateSupertaskResponses];
+export type PostHelperCreateSupertaskResponse =
+  PostHelperCreateSupertaskResponses[keyof PostHelperCreateSupertaskResponses];
 
-export type GetCurrentUserData = {
+export type GetHelperCurrentUserData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/currentUser';
 };
 
-export type GetCurrentUserErrors = {
+export type GetHelperCurrentUserErrors = {
   /**
    * Invalid request
    */
@@ -1013,25 +1160,25 @@ export type GetCurrentUserErrors = {
   404: ErrorResponse;
 };
 
-export type GetCurrentUserError = GetCurrentUserErrors[keyof GetCurrentUserErrors];
+export type GetHelperCurrentUserError = GetHelperCurrentUserErrors[keyof GetHelperCurrentUserErrors];
 
-export type GetCurrentUserResponses = {
+export type GetHelperCurrentUserResponses = {
   /**
    * successful operation
    */
   200: CurrentUserHelperApiResponse;
 };
 
-export type GetCurrentUserResponse = GetCurrentUserResponses[keyof GetCurrentUserResponses];
+export type GetHelperCurrentUserResponse = GetHelperCurrentUserResponses[keyof GetHelperCurrentUserResponses];
 
-export type PatchCurrentUserData = {
-  body?: never;
+export type PatchHelperCurrentUserData = {
+  body: CurrentUserHelperApiPatch;
   path?: never;
   query?: never;
   url: '/api/v2/helper/currentUser';
 };
 
-export type PatchCurrentUserErrors = {
+export type PatchHelperCurrentUserErrors = {
   /**
    * Invalid request
    */
@@ -1050,18 +1197,18 @@ export type PatchCurrentUserErrors = {
   404: ErrorResponse;
 };
 
-export type PatchCurrentUserError = PatchCurrentUserErrors[keyof PatchCurrentUserErrors];
+export type PatchHelperCurrentUserError = PatchHelperCurrentUserErrors[keyof PatchHelperCurrentUserErrors];
 
-export type PatchCurrentUserResponses = {
+export type PatchHelperCurrentUserResponses = {
   /**
    * No content
    */
   204: void;
 };
 
-export type PatchCurrentUserResponse = PatchCurrentUserResponses[keyof PatchCurrentUserResponses];
+export type PatchHelperCurrentUserResponse = PatchHelperCurrentUserResponses[keyof PatchHelperCurrentUserResponses];
 
-export type PostExportCrackedHashesData = {
+export type PostHelperExportCrackedHashesData = {
   /**
    * hashlistId is the Id of the hashlist where you want to export the hashes of.
    */
@@ -1071,7 +1218,7 @@ export type PostExportCrackedHashesData = {
   url: '/api/v2/helper/exportCrackedHashes';
 };
 
-export type PostExportCrackedHashesErrors = {
+export type PostHelperExportCrackedHashesErrors = {
   /**
    * Invalid request
    */
@@ -1090,18 +1237,20 @@ export type PostExportCrackedHashesErrors = {
   404: ErrorResponse;
 };
 
-export type PostExportCrackedHashesError = PostExportCrackedHashesErrors[keyof PostExportCrackedHashesErrors];
+export type PostHelperExportCrackedHashesError =
+  PostHelperExportCrackedHashesErrors[keyof PostHelperExportCrackedHashesErrors];
 
-export type PostExportCrackedHashesResponses = {
+export type PostHelperExportCrackedHashesResponses = {
   /**
    * successful operation
    */
   200: FileSingleResponse;
 };
 
-export type PostExportCrackedHashesResponse = PostExportCrackedHashesResponses[keyof PostExportCrackedHashesResponses];
+export type PostHelperExportCrackedHashesResponse =
+  PostHelperExportCrackedHashesResponses[keyof PostHelperExportCrackedHashesResponses];
 
-export type PostExportLeftHashesData = {
+export type PostHelperExportLeftHashesData = {
   /**
    * hashlistId is the id of the hashlist where you want to export the uncracked hashes of.
    */
@@ -1111,7 +1260,7 @@ export type PostExportLeftHashesData = {
   url: '/api/v2/helper/exportLeftHashes';
 };
 
-export type PostExportLeftHashesErrors = {
+export type PostHelperExportLeftHashesErrors = {
   /**
    * Invalid request
    */
@@ -1130,18 +1279,19 @@ export type PostExportLeftHashesErrors = {
   404: ErrorResponse;
 };
 
-export type PostExportLeftHashesError = PostExportLeftHashesErrors[keyof PostExportLeftHashesErrors];
+export type PostHelperExportLeftHashesError = PostHelperExportLeftHashesErrors[keyof PostHelperExportLeftHashesErrors];
 
-export type PostExportLeftHashesResponses = {
+export type PostHelperExportLeftHashesResponses = {
   /**
    * successful operation
    */
   200: FileSingleResponse;
 };
 
-export type PostExportLeftHashesResponse = PostExportLeftHashesResponses[keyof PostExportLeftHashesResponses];
+export type PostHelperExportLeftHashesResponse =
+  PostHelperExportLeftHashesResponses[keyof PostHelperExportLeftHashesResponses];
 
-export type PostExportWordlistData = {
+export type PostHelperExportWordlistData = {
   /**
    * hashlistId is the Id of the hashlist where you want to export the wordlist of.
    */
@@ -1151,7 +1301,7 @@ export type PostExportWordlistData = {
   url: '/api/v2/helper/exportWordlist';
 };
 
-export type PostExportWordlistErrors = {
+export type PostHelperExportWordlistErrors = {
   /**
    * Invalid request
    */
@@ -1170,25 +1320,26 @@ export type PostExportWordlistErrors = {
   404: ErrorResponse;
 };
 
-export type PostExportWordlistError = PostExportWordlistErrors[keyof PostExportWordlistErrors];
+export type PostHelperExportWordlistError = PostHelperExportWordlistErrors[keyof PostHelperExportWordlistErrors];
 
-export type PostExportWordlistResponses = {
+export type PostHelperExportWordlistResponses = {
   /**
    * successful operation
    */
   200: FileSingleResponse;
 };
 
-export type PostExportWordlistResponse = PostExportWordlistResponses[keyof PostExportWordlistResponses];
+export type PostHelperExportWordlistResponse =
+  PostHelperExportWordlistResponses[keyof PostHelperExportWordlistResponses];
 
-export type GetGetAccessGroupsData = {
+export type GetHelperGetAccessGroupsData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getAccessGroups';
 };
 
-export type GetGetAccessGroupsErrors = {
+export type GetHelperGetAccessGroupsErrors = {
   /**
    * Invalid request
    */
@@ -1207,19 +1358,30 @@ export type GetGetAccessGroupsErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetAccessGroupsError = GetGetAccessGroupsErrors[keyof GetGetAccessGroupsErrors];
+export type GetHelperGetAccessGroupsError = GetHelperGetAccessGroupsErrors[keyof GetHelperGetAccessGroupsErrors];
 
-export type GetGetAccessGroupsResponses = {
+export type GetHelperGetAccessGroupsResponses = {
   /**
    * successful operation
    */
   200: GetAccessGroupsHelperApiResponse;
 };
 
-export type GetGetAccessGroupsResponse = GetGetAccessGroupsResponses[keyof GetGetAccessGroupsResponses];
+export type GetHelperGetAccessGroupsResponse =
+  GetHelperGetAccessGroupsResponses[keyof GetHelperGetAccessGroupsResponses];
 
-export type GetGetAgentBinaryData = {
+export type GetHelperGetAgentBinaryData = {
   body?: never;
+  headers?: {
+    /**
+     * A single byte range to download: `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<suffix length>`. A range that ends past the file is cut at its end.
+     */
+    Range?: string;
+    /**
+     * The ETag of a previous download; the answer is 304 without a body when the file is unchanged
+     */
+    'If-None-Match'?: string;
+  };
   path?: never;
   query: {
     /**
@@ -1230,7 +1392,7 @@ export type GetGetAgentBinaryData = {
   url: '/api/v2/helper/getAgentBinary';
 };
 
-export type GetGetAgentBinaryErrors = {
+export type GetHelperGetAgentBinaryErrors = {
   /**
    * Invalid request
    */
@@ -1247,18 +1409,28 @@ export type GetGetAgentBinaryErrors = {
    * Not Found
    */
   404: ErrorResponse;
-};
-
-export type GetGetAgentBinaryError = GetGetAgentBinaryErrors[keyof GetGetAgentBinaryErrors];
-
-export type GetGetAgentBinaryResponses = {
   /**
-   * successful operation
+   * The Range header can't be served: several ranges, a malformed or empty range, or one that starts past the end of the file
    */
-  200: unknown;
+  416: unknown;
 };
 
-export type GetGetBestTasksAgentData = {
+export type GetHelperGetAgentBinaryError = GetHelperGetAgentBinaryErrors[keyof GetHelperGetAgentBinaryErrors];
+
+export type GetHelperGetAgentBinaryResponses = {
+  /**
+   * The file
+   */
+  200: Blob | File;
+  /**
+   * The requested byte range of the file
+   */
+  206: Blob | File;
+};
+
+export type GetHelperGetAgentBinaryResponse = GetHelperGetAgentBinaryResponses[keyof GetHelperGetAgentBinaryResponses];
+
+export type GetHelperGetBestTasksAgentData = {
   body?: never;
   path?: never;
   query: {
@@ -1270,7 +1442,7 @@ export type GetGetBestTasksAgentData = {
   url: '/api/v2/helper/getBestTasksAgent';
 };
 
-export type GetGetBestTasksAgentErrors = {
+export type GetHelperGetBestTasksAgentErrors = {
   /**
    * Invalid request
    */
@@ -1289,25 +1461,26 @@ export type GetGetBestTasksAgentErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetBestTasksAgentError = GetGetBestTasksAgentErrors[keyof GetGetBestTasksAgentErrors];
+export type GetHelperGetBestTasksAgentError = GetHelperGetBestTasksAgentErrors[keyof GetHelperGetBestTasksAgentErrors];
 
-export type GetGetBestTasksAgentResponses = {
+export type GetHelperGetBestTasksAgentResponses = {
   /**
    * successful operation
    */
-  200: GetBestTasksAgentResponse;
+  200: GetBestTasksAgentHelperApiResponse;
 };
 
-export type GetGetBestTasksAgentResponse = GetGetBestTasksAgentResponses[keyof GetGetBestTasksAgentResponses];
+export type GetHelperGetBestTasksAgentResponse =
+  GetHelperGetBestTasksAgentResponses[keyof GetHelperGetBestTasksAgentResponses];
 
-export type GetGetCompletedCountData = {
+export type GetHelperGetCompletedCountData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getCompletedCount';
 };
 
-export type GetGetCompletedCountErrors = {
+export type GetHelperGetCompletedCountErrors = {
   /**
    * Invalid request
    */
@@ -1326,18 +1499,19 @@ export type GetGetCompletedCountErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetCompletedCountError = GetGetCompletedCountErrors[keyof GetGetCompletedCountErrors];
+export type GetHelperGetCompletedCountError = GetHelperGetCompletedCountErrors[keyof GetHelperGetCompletedCountErrors];
 
-export type GetGetCompletedCountResponses = {
+export type GetHelperGetCompletedCountResponses = {
   /**
    * successful operation
    */
   200: GetCompletedCountHelperApiResponse;
 };
 
-export type GetGetCompletedCountResponse = GetGetCompletedCountResponses[keyof GetGetCompletedCountResponses];
+export type GetHelperGetCompletedCountResponse =
+  GetHelperGetCompletedCountResponses[keyof GetHelperGetCompletedCountResponses];
 
-export type GetGetCracksOfTaskData = {
+export type GetHelperGetCracksOfTaskData = {
   body?: never;
   path?: never;
   query: {
@@ -1349,7 +1523,7 @@ export type GetGetCracksOfTaskData = {
   url: '/api/v2/helper/getCracksOfTask';
 };
 
-export type GetGetCracksOfTaskErrors = {
+export type GetHelperGetCracksOfTaskErrors = {
   /**
    * Invalid request
    */
@@ -1368,25 +1542,26 @@ export type GetGetCracksOfTaskErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetCracksOfTaskError = GetGetCracksOfTaskErrors[keyof GetGetCracksOfTaskErrors];
+export type GetHelperGetCracksOfTaskError = GetHelperGetCracksOfTaskErrors[keyof GetHelperGetCracksOfTaskErrors];
 
-export type GetGetCracksOfTaskResponses = {
+export type GetHelperGetCracksOfTaskResponses = {
   /**
    * successful operation
    */
-  200: GetCracksOfTaskHelperResponse;
+  200: GetCracksOfTaskHelperApiResponse;
 };
 
-export type GetGetCracksOfTaskResponse = GetGetCracksOfTaskResponses[keyof GetGetCracksOfTaskResponses];
+export type GetHelperGetCracksOfTaskResponse =
+  GetHelperGetCracksOfTaskResponses[keyof GetHelperGetCracksOfTaskResponses];
 
-export type GetGetCracksPerDayData = {
+export type GetHelperGetCracksPerDayData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getCracksPerDay';
 };
 
-export type GetGetCracksPerDayErrors = {
+export type GetHelperGetCracksPerDayErrors = {
   /**
    * Invalid request
    */
@@ -1405,19 +1580,30 @@ export type GetGetCracksPerDayErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetCracksPerDayError = GetGetCracksPerDayErrors[keyof GetGetCracksPerDayErrors];
+export type GetHelperGetCracksPerDayError = GetHelperGetCracksPerDayErrors[keyof GetHelperGetCracksPerDayErrors];
 
-export type GetGetCracksPerDayResponses = {
+export type GetHelperGetCracksPerDayResponses = {
   /**
    * successful operation
    */
   200: GetCracksPerDayHelperApiResponse;
 };
 
-export type GetGetCracksPerDayResponse = GetGetCracksPerDayResponses[keyof GetGetCracksPerDayResponses];
+export type GetHelperGetCracksPerDayResponse =
+  GetHelperGetCracksPerDayResponses[keyof GetHelperGetCracksPerDayResponses];
 
-export type GetGetFileData = {
+export type GetHelperGetFileData = {
   body?: never;
+  headers?: {
+    /**
+     * A single byte range to download: `bytes=<start>-<end>`, `bytes=<start>-` or `bytes=-<suffix length>`. A range that ends past the file is cut at its end.
+     */
+    Range?: string;
+    /**
+     * The ETag of a previous download; the answer is 304 without a body when the file is unchanged
+     */
+    'If-None-Match'?: string;
+  };
   path?: never;
   query: {
     /**
@@ -1428,7 +1614,7 @@ export type GetGetFileData = {
   url: '/api/v2/helper/getFile';
 };
 
-export type GetGetFileErrors = {
+export type GetHelperGetFileErrors = {
   /**
    * Invalid request
    */
@@ -1445,25 +1631,35 @@ export type GetGetFileErrors = {
    * Not Found
    */
   404: ErrorResponse;
-};
-
-export type GetGetFileError = GetGetFileErrors[keyof GetGetFileErrors];
-
-export type GetGetFileResponses = {
   /**
-   * successful operation
+   * The Range header can't be served: several ranges, a malformed or empty range, or one that starts past the end of the file
    */
-  200: unknown;
+  416: unknown;
 };
 
-export type GetGetGlobalConfigData = {
+export type GetHelperGetFileError = GetHelperGetFileErrors[keyof GetHelperGetFileErrors];
+
+export type GetHelperGetFileResponses = {
+  /**
+   * The file
+   */
+  200: Blob | File;
+  /**
+   * The requested byte range of the file
+   */
+  206: Blob | File;
+};
+
+export type GetHelperGetFileResponse = GetHelperGetFileResponses[keyof GetHelperGetFileResponses];
+
+export type GetHelperGetGlobalConfigData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getGlobalConfig';
 };
 
-export type GetGetGlobalConfigErrors = {
+export type GetHelperGetGlobalConfigErrors = {
   /**
    * Invalid request
    */
@@ -1482,25 +1678,26 @@ export type GetGetGlobalConfigErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetGlobalConfigError = GetGetGlobalConfigErrors[keyof GetGetGlobalConfigErrors];
+export type GetHelperGetGlobalConfigError = GetHelperGetGlobalConfigErrors[keyof GetHelperGetGlobalConfigErrors];
 
-export type GetGetGlobalConfigResponses = {
+export type GetHelperGetGlobalConfigResponses = {
   /**
    * successful operation
    */
   200: GetGlobalConfigHelperApiResponse;
 };
 
-export type GetGetGlobalConfigResponse = GetGetGlobalConfigResponses[keyof GetGetGlobalConfigResponses];
+export type GetHelperGetGlobalConfigResponse =
+  GetHelperGetGlobalConfigResponses[keyof GetHelperGetGlobalConfigResponses];
 
-export type GetGetNotificationActionsData = {
+export type GetHelperGetNotificationActionsData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getNotificationActions';
 };
 
-export type GetGetNotificationActionsErrors = {
+export type GetHelperGetNotificationActionsErrors = {
   /**
    * Invalid request
    */
@@ -1519,26 +1716,27 @@ export type GetGetNotificationActionsErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetNotificationActionsError = GetGetNotificationActionsErrors[keyof GetGetNotificationActionsErrors];
+export type GetHelperGetNotificationActionsError =
+  GetHelperGetNotificationActionsErrors[keyof GetHelperGetNotificationActionsErrors];
 
-export type GetGetNotificationActionsResponses = {
+export type GetHelperGetNotificationActionsResponses = {
   /**
    * successful operation
    */
   200: GetNotificationActionsHelperApiResponse;
 };
 
-export type GetGetNotificationActionsResponse =
-  GetGetNotificationActionsResponses[keyof GetGetNotificationActionsResponses];
+export type GetHelperGetNotificationActionsResponse =
+  GetHelperGetNotificationActionsResponses[keyof GetHelperGetNotificationActionsResponses];
 
-export type GetGetNotificationChannelsData = {
+export type GetHelperGetNotificationChannelsData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getNotificationChannels';
 };
 
-export type GetGetNotificationChannelsErrors = {
+export type GetHelperGetNotificationChannelsErrors = {
   /**
    * Invalid request
    */
@@ -1557,35 +1755,36 @@ export type GetGetNotificationChannelsErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetNotificationChannelsError = GetGetNotificationChannelsErrors[keyof GetGetNotificationChannelsErrors];
+export type GetHelperGetNotificationChannelsError =
+  GetHelperGetNotificationChannelsErrors[keyof GetHelperGetNotificationChannelsErrors];
 
-export type GetGetNotificationChannelsResponses = {
+export type GetHelperGetNotificationChannelsResponses = {
   /**
    * successful operation
    */
   200: GetNotificationChannelsHelperApiResponse;
 };
 
-export type GetGetNotificationChannelsResponse =
-  GetGetNotificationChannelsResponses[keyof GetGetNotificationChannelsResponses];
+export type GetHelperGetNotificationChannelsResponse =
+  GetHelperGetNotificationChannelsResponses[keyof GetHelperGetNotificationChannelsResponses];
 
-export type GetGetTaskProgressImageData = {
+export type GetHelperGetTaskProgressImageData = {
   body?: never;
   path?: never;
   query?: {
     /**
-     * The ID of the supertask where you want to create the progress image of.
+     * The ID of the task wrapper of a supertask (the taskWrapperId of its tasks) to draw the progress of. Give task or supertask, not both; with neither the request is refused.
      */
     supertask?: number;
     /**
-     * The ID of the task where you want to create the progress image of.
+     * The ID of the task to draw the progress of. Give task or supertask, not both; with neither the request is refused.
      */
     task?: number;
   };
   url: '/api/v2/helper/getTaskProgressImage';
 };
 
-export type GetGetTaskProgressImageErrors = {
+export type GetHelperGetTaskProgressImageErrors = {
   /**
    * Invalid request
    */
@@ -1604,23 +1803,27 @@ export type GetGetTaskProgressImageErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetTaskProgressImageError = GetGetTaskProgressImageErrors[keyof GetGetTaskProgressImageErrors];
+export type GetHelperGetTaskProgressImageError =
+  GetHelperGetTaskProgressImageErrors[keyof GetHelperGetTaskProgressImageErrors];
 
-export type GetGetTaskProgressImageResponses = {
+export type GetHelperGetTaskProgressImageResponses = {
   /**
-   * successful operation
+   * The file
    */
-  200: unknown;
+  200: Blob | File;
 };
 
-export type GetGetUserPermissionData = {
+export type GetHelperGetTaskProgressImageResponse =
+  GetHelperGetTaskProgressImageResponses[keyof GetHelperGetTaskProgressImageResponses];
+
+export type GetHelperGetUserPermissionData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/getUserPermission';
 };
 
-export type GetGetUserPermissionErrors = {
+export type GetHelperGetUserPermissionErrors = {
   /**
    * Invalid request
    */
@@ -1639,18 +1842,19 @@ export type GetGetUserPermissionErrors = {
   404: ErrorResponse;
 };
 
-export type GetGetUserPermissionError = GetGetUserPermissionErrors[keyof GetGetUserPermissionErrors];
+export type GetHelperGetUserPermissionError = GetHelperGetUserPermissionErrors[keyof GetHelperGetUserPermissionErrors];
 
-export type GetGetUserPermissionResponses = {
+export type GetHelperGetUserPermissionResponses = {
   /**
    * successful operation
    */
   200: GetUserPermissionHelperApiResponse;
 };
 
-export type GetGetUserPermissionResponse = GetGetUserPermissionResponses[keyof GetGetUserPermissionResponses];
+export type GetHelperGetUserPermissionResponse =
+  GetHelperGetUserPermissionResponses[keyof GetHelperGetUserPermissionResponses];
 
-export type PostImportCrackedHashesData = {
+export type PostHelperImportCrackedHashesData = {
   /**
    * HashlistId is the Id of the hashlist where you want to import the cracked hashes into.<br />SourceData is the cracked hashes you want to import.<br />Seperator is the seperator that has been used for the salt in the hashes.
    */
@@ -1660,7 +1864,7 @@ export type PostImportCrackedHashesData = {
   url: '/api/v2/helper/importCrackedHashes';
 };
 
-export type PostImportCrackedHashesErrors = {
+export type PostHelperImportCrackedHashesErrors = {
   /**
    * Invalid request
    */
@@ -1679,25 +1883,27 @@ export type PostImportCrackedHashesErrors = {
   404: ErrorResponse;
 };
 
-export type PostImportCrackedHashesError = PostImportCrackedHashesErrors[keyof PostImportCrackedHashesErrors];
+export type PostHelperImportCrackedHashesError =
+  PostHelperImportCrackedHashesErrors[keyof PostHelperImportCrackedHashesErrors];
 
-export type PostImportCrackedHashesResponses = {
+export type PostHelperImportCrackedHashesResponses = {
   /**
    * successful operation
    */
   200: ImportCrackedHashesHelperApiResponse;
 };
 
-export type PostImportCrackedHashesResponse = PostImportCrackedHashesResponses[keyof PostImportCrackedHashesResponses];
+export type PostHelperImportCrackedHashesResponse =
+  PostHelperImportCrackedHashesResponses[keyof PostHelperImportCrackedHashesResponses];
 
-export type GetImportFileData = {
+export type GetHelperImportFileData = {
   body?: never;
   path?: never;
   query?: never;
   url: '/api/v2/helper/importFile';
 };
 
-export type GetImportFileErrors = {
+export type GetHelperImportFileErrors = {
   /**
    * Invalid request
    */
@@ -1716,22 +1922,22 @@ export type GetImportFileErrors = {
   404: ErrorResponse;
 };
 
-export type GetImportFileError = GetImportFileErrors[keyof GetImportFileErrors];
+export type GetHelperImportFileError = GetHelperImportFileErrors[keyof GetHelperImportFileErrors];
 
-export type GetImportFileResponses = {
+export type GetHelperImportFileResponses = {
   /**
    * successful operation
    */
   200: ImportFileHelperApiResponse;
 };
 
-export type GetImportFileResponse = GetImportFileResponses[keyof GetImportFileResponses];
+export type GetHelperImportFileResponse = GetHelperImportFileResponses[keyof GetHelperImportFileResponses];
 
-export type PostImportFileData = {
+export type PostHelperImportFileData = {
   /**
    * Import file has no POST parameters
    */
-  body: ImportFileHelperApi;
+  body?: ImportFileHelperApi;
   headers: {
     /**
      *  The Upload-Metadata header contains one or more comma-separated key-value pairs.
@@ -1756,7 +1962,7 @@ export type PostImportFileData = {
   url: '/api/v2/helper/importFile';
 };
 
-export type PostImportFileErrors = {
+export type PostHelperImportFileErrors = {
   /**
    * Invalid request
    */
@@ -1775,9 +1981,9 @@ export type PostImportFileErrors = {
   404: ErrorResponse;
 };
 
-export type PostImportFileError = PostImportFileErrors[keyof PostImportFileErrors];
+export type PostHelperImportFileError = PostHelperImportFileErrors[keyof PostHelperImportFileErrors];
 
-export type PostImportFileResponses = {
+export type PostHelperImportFileResponses = {
   /**
    * successful operation
    */
@@ -1788,9 +1994,9 @@ export type PostImportFileResponses = {
   201: unknown;
 };
 
-export type PostImportFileResponse = PostImportFileResponses[keyof PostImportFileResponses];
+export type PostHelperImportFileResponse = PostHelperImportFileResponses[keyof PostHelperImportFileResponses];
 
-export type DeleteImportFileByIdData = {
+export type DeleteHelperImportFileByIdData = {
   body?: never;
   path: {
     id: number;
@@ -1799,7 +2005,7 @@ export type DeleteImportFileByIdData = {
   url: '/api/v2/helper/importFile/{id}';
 };
 
-export type DeleteImportFileByIdErrors = {
+export type DeleteHelperImportFileByIdErrors = {
   /**
    * Invalid request
    */
@@ -1818,18 +2024,19 @@ export type DeleteImportFileByIdErrors = {
   404: ErrorResponse;
 };
 
-export type DeleteImportFileByIdError = DeleteImportFileByIdErrors[keyof DeleteImportFileByIdErrors];
+export type DeleteHelperImportFileByIdError = DeleteHelperImportFileByIdErrors[keyof DeleteHelperImportFileByIdErrors];
 
-export type DeleteImportFileByIdResponses = {
+export type DeleteHelperImportFileByIdResponses = {
   /**
    * successful operation
    */
   200: ImportFileHelperApiResponse;
 };
 
-export type DeleteImportFileByIdResponse = DeleteImportFileByIdResponses[keyof DeleteImportFileByIdResponses];
+export type DeleteHelperImportFileByIdResponse =
+  DeleteHelperImportFileByIdResponses[keyof DeleteHelperImportFileByIdResponses];
 
-export type HeadImportFileByIdData = {
+export type HeadHelperImportFileByIdData = {
   body?: never;
   path: {
     id: number;
@@ -1838,7 +2045,7 @@ export type HeadImportFileByIdData = {
   url: '/api/v2/helper/importFile/{id}';
 };
 
-export type HeadImportFileByIdErrors = {
+export type HeadHelperImportFileByIdErrors = {
   /**
    * Invalid request
    */
@@ -1857,16 +2064,16 @@ export type HeadImportFileByIdErrors = {
   404: ErrorResponse;
 };
 
-export type HeadImportFileByIdError = HeadImportFileByIdErrors[keyof HeadImportFileByIdErrors];
+export type HeadHelperImportFileByIdError = HeadHelperImportFileByIdErrors[keyof HeadHelperImportFileByIdErrors];
 
-export type HeadImportFileByIdResponses = {
+export type HeadHelperImportFileByIdResponses = {
   /**
    * successful request
    */
   200: unknown;
 };
 
-export type PatchImportFileByIdData = {
+export type PatchHelperImportFileByIdData = {
   /**
    * The binary data to push to the file
    */
@@ -1885,7 +2092,7 @@ export type PatchImportFileByIdData = {
   url: '/api/v2/helper/importFile/{id}';
 };
 
-export type PatchImportFileByIdErrors = {
+export type PatchHelperImportFileByIdErrors = {
   /**
    * Invalid request
    */
@@ -1904,9 +2111,9 @@ export type PatchImportFileByIdErrors = {
   404: ErrorResponse;
 };
 
-export type PatchImportFileByIdError = PatchImportFileByIdErrors[keyof PatchImportFileByIdErrors];
+export type PatchHelperImportFileByIdError = PatchHelperImportFileByIdErrors[keyof PatchHelperImportFileByIdErrors];
 
-export type PatchImportFileByIdResponses = {
+export type PatchHelperImportFileByIdResponses = {
   /**
    * successful operation
    */
@@ -1917,16 +2124,17 @@ export type PatchImportFileByIdResponses = {
   204: void;
 };
 
-export type PatchImportFileByIdResponse = PatchImportFileByIdResponses[keyof PatchImportFileByIdResponses];
+export type PatchHelperImportFileByIdResponse =
+  PatchHelperImportFileByIdResponses[keyof PatchHelperImportFileByIdResponses];
 
-export type PostMaskSupertaskBuilderData = {
+export type PostHelperMaskSupertaskBuilderData = {
   body: MaskSupertaskBuilderHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/maskSupertaskBuilder';
 };
 
-export type PostMaskSupertaskBuilderErrors = {
+export type PostHelperMaskSupertaskBuilderErrors = {
   /**
    * Invalid request
    */
@@ -1945,19 +2153,20 @@ export type PostMaskSupertaskBuilderErrors = {
   404: ErrorResponse;
 };
 
-export type PostMaskSupertaskBuilderError = PostMaskSupertaskBuilderErrors[keyof PostMaskSupertaskBuilderErrors];
+export type PostHelperMaskSupertaskBuilderError =
+  PostHelperMaskSupertaskBuilderErrors[keyof PostHelperMaskSupertaskBuilderErrors];
 
-export type PostMaskSupertaskBuilderResponses = {
+export type PostHelperMaskSupertaskBuilderResponses = {
   /**
    * successful operation
    */
   200: SupertaskSingleResponse;
 };
 
-export type PostMaskSupertaskBuilderResponse =
-  PostMaskSupertaskBuilderResponses[keyof PostMaskSupertaskBuilderResponses];
+export type PostHelperMaskSupertaskBuilderResponse =
+  PostHelperMaskSupertaskBuilderResponses[keyof PostHelperMaskSupertaskBuilderResponses];
 
-export type PostPurgeTaskData = {
+export type PostHelperPurgeTaskData = {
   /**
    * taskId is the id of the task that should be purged.
    */
@@ -1967,7 +2176,7 @@ export type PostPurgeTaskData = {
   url: '/api/v2/helper/purgeTask';
 };
 
-export type PostPurgeTaskErrors = {
+export type PostHelperPurgeTaskErrors = {
   /**
    * Invalid request
    */
@@ -1986,25 +2195,25 @@ export type PostPurgeTaskErrors = {
   404: ErrorResponse;
 };
 
-export type PostPurgeTaskError = PostPurgeTaskErrors[keyof PostPurgeTaskErrors];
+export type PostHelperPurgeTaskError = PostHelperPurgeTaskErrors[keyof PostHelperPurgeTaskErrors];
 
-export type PostPurgeTaskResponses = {
+export type PostHelperPurgeTaskResponses = {
   /**
    * successful operation
    */
   200: PurgeTaskHelperApiResponse;
 };
 
-export type PostPurgeTaskResponse = PostPurgeTaskResponses[keyof PostPurgeTaskResponses];
+export type PostHelperPurgeTaskResponse = PostHelperPurgeTaskResponses[keyof PostHelperPurgeTaskResponses];
 
-export type PostRebuildChunkCacheData = {
-  body: RebuildChunkCacheHelperApi;
+export type PostHelperRebuildChunkCacheData = {
+  body?: RebuildChunkCacheHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/rebuildChunkCache';
 };
 
-export type PostRebuildChunkCacheErrors = {
+export type PostHelperRebuildChunkCacheErrors = {
   /**
    * Invalid request
    */
@@ -2023,18 +2232,20 @@ export type PostRebuildChunkCacheErrors = {
   404: ErrorResponse;
 };
 
-export type PostRebuildChunkCacheError = PostRebuildChunkCacheErrors[keyof PostRebuildChunkCacheErrors];
+export type PostHelperRebuildChunkCacheError =
+  PostHelperRebuildChunkCacheErrors[keyof PostHelperRebuildChunkCacheErrors];
 
-export type PostRebuildChunkCacheResponses = {
+export type PostHelperRebuildChunkCacheResponses = {
   /**
    * successful operation
    */
   200: RebuildChunkCacheHelperApiResponse;
 };
 
-export type PostRebuildChunkCacheResponse = PostRebuildChunkCacheResponses[keyof PostRebuildChunkCacheResponses];
+export type PostHelperRebuildChunkCacheResponse =
+  PostHelperRebuildChunkCacheResponses[keyof PostHelperRebuildChunkCacheResponses];
 
-export type PostRecomputeFileChecksumData = {
+export type PostHelperRecomputeFileChecksumData = {
   /**
    * FileId is the id of the file whose checksum needs to be recomputed.
    */
@@ -2044,7 +2255,7 @@ export type PostRecomputeFileChecksumData = {
   url: '/api/v2/helper/recomputeFileChecksum';
 };
 
-export type PostRecomputeFileChecksumErrors = {
+export type PostHelperRecomputeFileChecksumErrors = {
   /**
    * Invalid request
    */
@@ -2063,19 +2274,20 @@ export type PostRecomputeFileChecksumErrors = {
   404: ErrorResponse;
 };
 
-export type PostRecomputeFileChecksumError = PostRecomputeFileChecksumErrors[keyof PostRecomputeFileChecksumErrors];
+export type PostHelperRecomputeFileChecksumError =
+  PostHelperRecomputeFileChecksumErrors[keyof PostHelperRecomputeFileChecksumErrors];
 
-export type PostRecomputeFileChecksumResponses = {
+export type PostHelperRecomputeFileChecksumResponses = {
   /**
    * successful operation
    */
   200: FileSingleResponse;
 };
 
-export type PostRecomputeFileChecksumResponse =
-  PostRecomputeFileChecksumResponses[keyof PostRecomputeFileChecksumResponses];
+export type PostHelperRecomputeFileChecksumResponse =
+  PostHelperRecomputeFileChecksumResponses[keyof PostHelperRecomputeFileChecksumResponses];
 
-export type PostRecountFileLinesData = {
+export type PostHelperRecountFileLinesData = {
   /**
    * FileId is the id of the file that needs to be recounted.
    */
@@ -2085,7 +2297,7 @@ export type PostRecountFileLinesData = {
   url: '/api/v2/helper/recountFileLines';
 };
 
-export type PostRecountFileLinesErrors = {
+export type PostHelperRecountFileLinesErrors = {
   /**
    * Invalid request
    */
@@ -2104,18 +2316,19 @@ export type PostRecountFileLinesErrors = {
   404: ErrorResponse;
 };
 
-export type PostRecountFileLinesError = PostRecountFileLinesErrors[keyof PostRecountFileLinesErrors];
+export type PostHelperRecountFileLinesError = PostHelperRecountFileLinesErrors[keyof PostHelperRecountFileLinesErrors];
 
-export type PostRecountFileLinesResponses = {
+export type PostHelperRecountFileLinesResponses = {
   /**
    * successful operation
    */
   200: FileSingleResponse;
 };
 
-export type PostRecountFileLinesResponse = PostRecountFileLinesResponses[keyof PostRecountFileLinesResponses];
+export type PostHelperRecountFileLinesResponse =
+  PostHelperRecountFileLinesResponses[keyof PostHelperRecountFileLinesResponses];
 
-export type PostRescanCrackerBinaryData = {
+export type PostHelperRescanCrackerBinaryData = {
   /**
    * crackerBinaryId is the id of the cracker binary which should be scanned again.
    */
@@ -2125,7 +2338,7 @@ export type PostRescanCrackerBinaryData = {
   url: '/api/v2/helper/rescanCrackerBinary';
 };
 
-export type PostRescanCrackerBinaryErrors = {
+export type PostHelperRescanCrackerBinaryErrors = {
   /**
    * Invalid request
    */
@@ -2144,25 +2357,27 @@ export type PostRescanCrackerBinaryErrors = {
   404: ErrorResponse;
 };
 
-export type PostRescanCrackerBinaryError = PostRescanCrackerBinaryErrors[keyof PostRescanCrackerBinaryErrors];
+export type PostHelperRescanCrackerBinaryError =
+  PostHelperRescanCrackerBinaryErrors[keyof PostHelperRescanCrackerBinaryErrors];
 
-export type PostRescanCrackerBinaryResponses = {
+export type PostHelperRescanCrackerBinaryResponses = {
   /**
    * successful operation
    */
   200: CrackerBinarySingleResponse;
 };
 
-export type PostRescanCrackerBinaryResponse = PostRescanCrackerBinaryResponses[keyof PostRescanCrackerBinaryResponses];
+export type PostHelperRescanCrackerBinaryResponse =
+  PostHelperRescanCrackerBinaryResponses[keyof PostHelperRescanCrackerBinaryResponses];
 
-export type PostRescanGlobalFilesData = {
-  body: RescanGlobalFilesHelperApi;
+export type PostHelperRescanGlobalFilesData = {
+  body?: RescanGlobalFilesHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/rescanGlobalFiles';
 };
 
-export type PostRescanGlobalFilesErrors = {
+export type PostHelperRescanGlobalFilesErrors = {
   /**
    * Invalid request
    */
@@ -2181,18 +2396,20 @@ export type PostRescanGlobalFilesErrors = {
   404: ErrorResponse;
 };
 
-export type PostRescanGlobalFilesError = PostRescanGlobalFilesErrors[keyof PostRescanGlobalFilesErrors];
+export type PostHelperRescanGlobalFilesError =
+  PostHelperRescanGlobalFilesErrors[keyof PostHelperRescanGlobalFilesErrors];
 
-export type PostRescanGlobalFilesResponses = {
+export type PostHelperRescanGlobalFilesResponses = {
   /**
    * successful operation
    */
   200: RescanGlobalFilesHelperApiResponse;
 };
 
-export type PostRescanGlobalFilesResponse = PostRescanGlobalFilesResponses[keyof PostRescanGlobalFilesResponses];
+export type PostHelperRescanGlobalFilesResponse =
+  PostHelperRescanGlobalFilesResponses[keyof PostHelperRescanGlobalFilesResponses];
 
-export type PostResetChunkData = {
+export type PostHelperResetChunkData = {
   /**
    * chunkId is the id of the chunk which you want to reset.
    */
@@ -2202,7 +2419,7 @@ export type PostResetChunkData = {
   url: '/api/v2/helper/resetChunk';
 };
 
-export type PostResetChunkErrors = {
+export type PostHelperResetChunkErrors = {
   /**
    * Invalid request
    */
@@ -2221,25 +2438,25 @@ export type PostResetChunkErrors = {
   404: ErrorResponse;
 };
 
-export type PostResetChunkError = PostResetChunkErrors[keyof PostResetChunkErrors];
+export type PostHelperResetChunkError = PostHelperResetChunkErrors[keyof PostHelperResetChunkErrors];
 
-export type PostResetChunkResponses = {
+export type PostHelperResetChunkResponses = {
   /**
    * successful operation
    */
   200: ResetChunkHelperApiResponse;
 };
 
-export type PostResetChunkResponse = PostResetChunkResponses[keyof PostResetChunkResponses];
+export type PostHelperResetChunkResponse = PostHelperResetChunkResponses[keyof PostHelperResetChunkResponses];
 
-export type PostResetUserPasswordData = {
+export type PostHelperResetUserPasswordData = {
   body: ResetUserPasswordHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/resetUserPassword';
 };
 
-export type PostResetUserPasswordErrors = {
+export type PostHelperResetUserPasswordErrors = {
   /**
    * Invalid request
    */
@@ -2258,25 +2475,27 @@ export type PostResetUserPasswordErrors = {
   404: ErrorResponse;
 };
 
-export type PostResetUserPasswordError = PostResetUserPasswordErrors[keyof PostResetUserPasswordErrors];
+export type PostHelperResetUserPasswordError =
+  PostHelperResetUserPasswordErrors[keyof PostHelperResetUserPasswordErrors];
 
-export type PostResetUserPasswordResponses = {
+export type PostHelperResetUserPasswordResponses = {
   /**
    * successful operation
    */
   200: ResetUserPasswordHelperApiResponse;
 };
 
-export type PostResetUserPasswordResponse = PostResetUserPasswordResponses[keyof PostResetUserPasswordResponses];
+export type PostHelperResetUserPasswordResponse =
+  PostHelperResetUserPasswordResponses[keyof PostHelperResetUserPasswordResponses];
 
-export type PostSearchHashesData = {
+export type PostHelperSearchHashesData = {
   body: SearchHashesHelperApi;
   path?: never;
   query?: never;
   url: '/api/v2/helper/searchHashes';
 };
 
-export type PostSearchHashesErrors = {
+export type PostHelperSearchHashesErrors = {
   /**
    * Invalid request
    */
@@ -2295,18 +2514,18 @@ export type PostSearchHashesErrors = {
   404: ErrorResponse;
 };
 
-export type PostSearchHashesError = PostSearchHashesErrors[keyof PostSearchHashesErrors];
+export type PostHelperSearchHashesError = PostHelperSearchHashesErrors[keyof PostHelperSearchHashesErrors];
 
-export type PostSearchHashesResponses = {
+export type PostHelperSearchHashesResponses = {
   /**
    * successful operation
    */
   200: SearchHashesHelperApiResponse;
 };
 
-export type PostSearchHashesResponse = PostSearchHashesResponses[keyof PostSearchHashesResponses];
+export type PostHelperSearchHashesResponse = PostHelperSearchHashesResponses[keyof PostHelperSearchHashesResponses];
 
-export type PostSetUserPasswordData = {
+export type PostHelperSetUserPasswordData = {
   /**
    * userId is the id of the user of which you want to change the password.<br />password is the new password that you want to set.
    */
@@ -2316,7 +2535,7 @@ export type PostSetUserPasswordData = {
   url: '/api/v2/helper/setUserPassword';
 };
 
-export type PostSetUserPasswordErrors = {
+export type PostHelperSetUserPasswordErrors = {
   /**
    * Invalid request
    */
@@ -2335,18 +2554,19 @@ export type PostSetUserPasswordErrors = {
   404: ErrorResponse;
 };
 
-export type PostSetUserPasswordError = PostSetUserPasswordErrors[keyof PostSetUserPasswordErrors];
+export type PostHelperSetUserPasswordError = PostHelperSetUserPasswordErrors[keyof PostHelperSetUserPasswordErrors];
 
-export type PostSetUserPasswordResponses = {
+export type PostHelperSetUserPasswordResponses = {
   /**
    * successful operation
    */
   200: SetUserPasswordHelperApiResponse;
 };
 
-export type PostSetUserPasswordResponse = PostSetUserPasswordResponses[keyof PostSetUserPasswordResponses];
+export type PostHelperSetUserPasswordResponse =
+  PostHelperSetUserPasswordResponses[keyof PostHelperSetUserPasswordResponses];
 
-export type PostUnassignAgentData = {
+export type PostHelperUnassignAgentData = {
   /**
    * agentId is the id of the agent which you want to unassign.
    */
@@ -2356,7 +2576,7 @@ export type PostUnassignAgentData = {
   url: '/api/v2/helper/unassignAgent';
 };
 
-export type PostUnassignAgentErrors = {
+export type PostHelperUnassignAgentErrors = {
   /**
    * Invalid request
    */
@@ -2375,67 +2595,13 @@ export type PostUnassignAgentErrors = {
   404: ErrorResponse;
 };
 
-export type PostUnassignAgentError = PostUnassignAgentErrors[keyof PostUnassignAgentErrors];
+export type PostHelperUnassignAgentError = PostHelperUnassignAgentErrors[keyof PostHelperUnassignAgentErrors];
 
-export type PostUnassignAgentResponses = {
+export type PostHelperUnassignAgentResponses = {
   /**
    * successful operation
    */
   200: UnassignAgentHelperApiResponse;
 };
 
-export type PostUnassignAgentResponse = PostUnassignAgentResponses[keyof PostUnassignAgentResponses];
-
-export type DeleteRefreshData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/v2/auth/refresh';
-};
-
-export type DeleteRefreshErrors = {
-  /**
-   * The request origin is not allowed to send credentials
-   */
-  403: ErrorResponse;
-};
-
-export type DeleteRefreshError = DeleteRefreshErrors[keyof DeleteRefreshErrors];
-
-export type DeleteRefreshResponses = {
-  /**
-   * Success
-   */
-  204: void;
-};
-
-export type DeleteRefreshResponse = DeleteRefreshResponses[keyof DeleteRefreshResponses];
-
-export type PostRefreshData = {
-  body?: never;
-  path?: never;
-  query?: never;
-  url: '/api/v2/auth/refresh';
-};
-
-export type PostRefreshErrors = {
-  /**
-   * The refresh token is missing, expired, revoked or already used
-   */
-  401: ErrorResponse;
-  /**
-   * The user has been deactivated
-   */
-  403: ErrorResponse;
-};
-
-export type PostRefreshError = PostRefreshErrors[keyof PostRefreshErrors];
-
-export type PostRefreshResponses = {
-  /**
-   * Success
-   */
-  201: Token;
-};
-
-export type PostRefreshResponse = PostRefreshResponses[keyof PostRefreshResponses];
+export type PostHelperUnassignAgentResponse = PostHelperUnassignAgentResponses[keyof PostHelperUnassignAgentResponses];

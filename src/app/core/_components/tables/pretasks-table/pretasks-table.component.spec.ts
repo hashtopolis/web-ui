@@ -938,8 +938,8 @@ describe('PretasksTableComponent lifecycle and interactions', () => {
 
     expect(api.deleteRelationships).toHaveBeenCalledExactlyOnceWith(SERV.SUPER_TASKS, 23, RelationshipType.PRETASKS, {
       data: [
-        { id: 17, type: RelationshipType.PRETASKS },
-        { id: 29, type: RelationshipType.PRETASKS }
+        { id: 17, type: 'preTask' },
+        { id: 29, type: 'preTask' }
       ]
     });
     expect(api.bulkDelete).not.toHaveBeenCalled();

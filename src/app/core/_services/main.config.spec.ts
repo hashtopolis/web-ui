@@ -2,7 +2,7 @@ import { HELPER_ENDPOINTS, RelationshipType, SERV, ValidationPatterns } from '@s
 
 describe('service configuration', () => {
   it('defines API resources, helpers and relationships', () => {
-    expect(SERV.FILES).toStrictEqual({ URL: '/ui/files', RESOURCE: 'Files' });
+    expect(SERV.FILES).toStrictEqual({ URL: '/ui/files', RESOURCE: 'file' });
     expect(SERV.HELPER).toStrictEqual({ URL: '/helper', RESOURCE: 'Helper' });
     expect(HELPER_ENDPOINTS).toContain('importFile');
     expect(new Set(HELPER_ENDPOINTS).size).toBe(HELPER_ENDPOINTS.length);

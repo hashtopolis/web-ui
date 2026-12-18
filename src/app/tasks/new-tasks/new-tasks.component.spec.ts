@@ -654,6 +654,28 @@ describe('NewTasksComponent', () => {
       expect(globalServiceSpy.create).not.toHaveBeenCalled();
       expect(component.form.touched).toBe(true);
     });
+
+    it.each(['chunkTime', 'statusTimer'] as const)('requires %s on an otherwise valid form', async (control) => {
+      await initComponent(fixture);
+
+      component.form.patchValue({
+        taskName: 'My Task',
+        hashlistId: 1,
+        attackCmd: '-a 0 #HL# dict.txt',
+        priority: 0,
+        crackerBinaryId: 10
+      });
+      component.form.controls[control].setValue(null);
+
+      await component['onSubmit']();
+
+      const invalidControls = Object.entries(component.form.controls)
+        .filter(([, formControl]) => formControl.invalid)
+        .map(([name]) => name);
+      expect(invalidControls).toStrictEqual([control]);
+      expect(component.form.controls[control].hasError('required')).toBe(true);
+      expect(globalServiceSpy.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('Copy Task flow', () => {

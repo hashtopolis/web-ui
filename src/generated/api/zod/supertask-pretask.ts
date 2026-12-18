@@ -3,6 +3,7 @@ import * as z from 'zod';
 export const zSupertaskPretaskPatch = z.object({
   data: z.object({
     type: z.literal('supertaskPretask'),
+    id: z.int(),
     attributes: z.object({
       priority: z.int().optional()
     })
@@ -140,6 +141,7 @@ export const zGetSupertaskpretasksQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.string()).optional()
 });
 

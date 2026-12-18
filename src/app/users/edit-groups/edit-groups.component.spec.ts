@@ -283,8 +283,8 @@ describe('EditGroupsComponent', () => {
         RelationshipType.USERMEMBERS,
         {
           data: [
-            { type: RelationshipType.USERMEMBERS, id: 10 },
-            { type: RelationshipType.USERMEMBERS, id: 20 }
+            { type: 'user', id: 10 },
+            { type: 'user', id: 20 }
           ]
         }
       );
@@ -301,7 +301,7 @@ describe('EditGroupsComponent', () => {
         component.editedAccessGroupIndex,
         RelationshipType.AGENTMEMBER,
         {
-          data: [{ type: RelationshipType.AGENTMEMBER, id: 5 }]
+          data: [{ type: 'agent', id: 5 }]
         }
       );
     });

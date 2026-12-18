@@ -19,6 +19,7 @@ export const zApiTokenCreate = z.object({
 export const zApiTokenPatch = z.object({
   data: z.object({
     type: z.literal('apiToken'),
+    id: z.int(),
     attributes: z.object({
       isRevoked: z.boolean().optional(),
       tokenName: z.string().optional()
@@ -257,13 +258,6 @@ export const zApiTokenCountResponse = z.object({
   data: z.array(z.record(z.string(), z.unknown())).max(0)
 });
 
-export const zApiTokenRelationUser = z.object({
-  data: z.object({
-    type: z.literal('user'),
-    id: z.int()
-  })
-});
-
 export const zApiTokenRelationUserGetResponse = z.object({
   data: z
     .object({
@@ -295,6 +289,7 @@ export const zGetApiTokensQuery = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
     .optional(),
   filter: z.record(z.string(), z.string()).optional(),
+  sort: z.array(z.string()).optional(),
   include: z.array(z.enum(['user'])).optional()
 });
 
@@ -334,6 +329,10 @@ export const zGetApiTokensByIdUserPath = z.object({
     .max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' })
 });
 
+export const zGetApiTokensByIdUserQuery = z.object({
+  include: z.array(z.enum(['globalPermissionGroup', 'accessGroups'])).optional()
+});
+
 /**
  * successful operation
  */
@@ -350,17 +349,6 @@ export const zGetApiTokensByIdRelationshipsUserPath = z.object({
  * successful operation
  */
 export const zGetApiTokensByIdRelationshipsUserResponse = zApiTokenRelationUserGetResponse;
-
-export const zPatchApiTokensByIdRelationshipsUserBody = zApiTokenRelationUser;
-
-export const zPatchApiTokensByIdRelationshipsUserPath = z.object({
-  id: z.int()
-});
-
-/**
- * Successfull operation
- */
-export const zPatchApiTokensByIdRelationshipsUserResponse = z.void();
 
 export const zDeleteApiTokensByIdPath = z.object({
   id: z.int()

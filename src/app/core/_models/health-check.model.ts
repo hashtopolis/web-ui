@@ -1,4 +1,4 @@
-import { HealthCheckHashType } from '@constants/healthchecks.config';
+import { HealthCheckType } from '@constants/healthchecks.config';
 
 import { JAgent } from '@models/agent.model';
 import { BaseModel } from '@models/base.model';
@@ -25,8 +25,7 @@ export type HealthCheckStatus = (typeof HealthCheckStatus)[keyof typeof HealthCh
  */
 export interface JHealthCheck extends BaseModel {
   attackCmd: string;
-  /** The API declares `checkType` with the hashcat mode values, not the `HealthCheckType` attack modes. */
-  checkType: HealthCheckHashType;
+  checkType: HealthCheckType;
   crackerBinaryId: CrackerBinaryId;
   crackerBinary?: JCrackerBinary;
   expectedCracks: number;

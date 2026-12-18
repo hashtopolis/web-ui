@@ -325,8 +325,8 @@ describe('AccessGroupsAgentsTableComponent', () => {
         RelationshipType.AGENTMEMBER,
         {
           data: [
-            { type: RelationshipType.AGENTMEMBER, id: 10 },
-            { type: RelationshipType.AGENTMEMBER, id: 20 }
+            { type: 'agent', id: 10 },
+            { type: 'agent', id: 20 }
           ]
         }
       );

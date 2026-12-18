@@ -65,6 +65,7 @@ export type SpeedResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -79,6 +80,9 @@ export type SpeedResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -87,6 +91,9 @@ export type SpeedResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -94,6 +101,16 @@ export type SpeedResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -171,6 +188,7 @@ export type SpeedListResponse = {
           userId: number | null;
           cpuOnly: boolean;
           clientSignature: string;
+          crackingTime?: number;
         };
       }
     | {
@@ -185,6 +203,9 @@ export type SpeedListResponse = {
           keyspaceProgress: number;
           priority: number;
           maxAgents: number;
+          /**
+           * Six hex digits without a leading #, or null for no color. A create or update also accepts the digits with a leading #; any other string of up to 20 characters, an empty one included, means no color, and a longer string or a value that is not a string is refused with 400. Running a pretask or supertask copies the color of the pretask unchanged, so those tasks can hold other values.
+           */
           color: string | null;
           isSmall: boolean;
           isCpuTask: boolean;
@@ -193,6 +214,9 @@ export type SpeedListResponse = {
           crackerBinaryId: number;
           crackerBinaryTypeId: number | null;
           taskWrapperId: number;
+          /**
+           * Whether the task is archived; agents are not given archived tasks. A create with true creates the task and its wrapper archived.
+           */
           isArchived: boolean;
           notes: string;
           staticChunks: number;
@@ -200,6 +224,16 @@ export type SpeedListResponse = {
           forcePipe: boolean;
           preprocessorId: number;
           preprocessorCommand: string;
+          totalAssignedAgents?: number;
+          dispatched?: string;
+          searched?: string;
+          status?: 0 | 1 | 2 | 3 | 4;
+          totalNumberOfChunks?: number;
+          currentSpeed?: number;
+          estimatedTime?: number;
+          cprogress?: number;
+          timeSpent?: number;
+          cracked?: number;
         };
       }
   >;
@@ -228,25 +262,11 @@ export type SpeedCountResponse = {
   }>;
 };
 
-export type SpeedRelationAgent = {
-  data: {
-    type: 'agent';
-    id: number;
-  };
-};
-
 export type SpeedRelationAgentGetResponse = {
   data: {
     type: 'agent';
     id: number;
   } | null;
-};
-
-export type SpeedRelationTask = {
-  data: {
-    type: 'task';
-    id: number;
-  };
 };
 
 export type SpeedRelationTaskGetResponse = {
@@ -291,9 +311,32 @@ export type GetSpeedsData = {
       [key: string]: string;
     };
     /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
+    /**
      * Relationships to include in the response, comma seperated. Possible options: agent, task
      */
     include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/speeds';
 };
@@ -373,7 +416,35 @@ export type GetSpeedsByIdAgentData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: user, accessGroups, agentStats, agentErrors, chunks, tasks, assignments
+     */
+    include?: Array<'user' | 'accessGroups' | 'agentStats' | 'agentErrors' | 'chunks' | 'tasks' | 'assignments'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agentAssignment` in the response, included ones as well.
+     */
+    'aggregate[assignment]'?: Array<'crackingTime' | 'cracked' | 'currentSpeed' | 'currentChunkId' | 'searched'>;
+  };
   url: '/api/v2/ui/speeds/{id}/agent';
 };
 
@@ -448,57 +519,36 @@ export type GetSpeedsByIdRelationshipsAgentResponses = {
 export type GetSpeedsByIdRelationshipsAgentResponse =
   GetSpeedsByIdRelationshipsAgentResponses[keyof GetSpeedsByIdRelationshipsAgentResponses];
 
-export type PatchSpeedsByIdRelationshipsAgentData = {
-  body: SpeedRelationAgent;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/speeds/{id}/relationships/agent';
-};
-
-export type PatchSpeedsByIdRelationshipsAgentErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchSpeedsByIdRelationshipsAgentError =
-  PatchSpeedsByIdRelationshipsAgentErrors[keyof PatchSpeedsByIdRelationshipsAgentErrors];
-
-export type PatchSpeedsByIdRelationshipsAgentResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchSpeedsByIdRelationshipsAgentResponse =
-  PatchSpeedsByIdRelationshipsAgentResponses[keyof PatchSpeedsByIdRelationshipsAgentResponses];
-
 export type GetSpeedsByIdTaskData = {
   body?: never;
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: crackerBinary, crackerBinaryType, hashlist, assignedAgents, files, speeds
+     */
+    include?: Array<'crackerBinary' | 'crackerBinaryType' | 'hashlist' | 'assignedAgents' | 'files' | 'speeds'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+  };
   url: '/api/v2/ui/speeds/{id}/task';
 };
 
@@ -573,51 +623,6 @@ export type GetSpeedsByIdRelationshipsTaskResponses = {
 export type GetSpeedsByIdRelationshipsTaskResponse =
   GetSpeedsByIdRelationshipsTaskResponses[keyof GetSpeedsByIdRelationshipsTaskResponses];
 
-export type PatchSpeedsByIdRelationshipsTaskData = {
-  body: SpeedRelationTask;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/speeds/{id}/relationships/task';
-};
-
-export type PatchSpeedsByIdRelationshipsTaskErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchSpeedsByIdRelationshipsTaskError =
-  PatchSpeedsByIdRelationshipsTaskErrors[keyof PatchSpeedsByIdRelationshipsTaskErrors];
-
-export type PatchSpeedsByIdRelationshipsTaskResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchSpeedsByIdRelationshipsTaskResponse =
-  PatchSpeedsByIdRelationshipsTaskResponses[keyof PatchSpeedsByIdRelationshipsTaskResponses];
-
 export type GetSpeedsByIdData = {
   body?: never;
   path: {
@@ -628,6 +633,25 @@ export type GetSpeedsByIdData = {
      * Relationships to include in the response, comma seperated. Possible options: agent, task
      */
     include?: Array<'agent' | 'task'>;
+    /**
+     * Computed fields to add to every `agent` in the response, included ones as well.
+     */
+    'aggregate[agent]'?: Array<'crackingTime'>;
+    /**
+     * Computed fields to add to every `task` in the response, included ones as well.
+     */
+    'aggregate[task]'?: Array<
+      | 'totalAssignedAgents'
+      | 'dispatched'
+      | 'searched'
+      | 'status'
+      | 'totalNumberOfChunks'
+      | 'currentSpeed'
+      | 'estimatedTime'
+      | 'cprogress'
+      | 'timeSpent'
+      | 'cracked'
+    >;
   };
   url: '/api/v2/ui/speeds/{id}';
 };

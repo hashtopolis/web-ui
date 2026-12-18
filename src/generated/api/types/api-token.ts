@@ -18,6 +18,7 @@ export type ApiTokenCreate = {
 export type ApiTokenPatch = {
   data: {
     type: 'apiToken';
+    id: number;
     attributes: {
       isRevoked?: boolean;
       tokenName?: string;
@@ -228,13 +229,6 @@ export type ApiTokenCountResponse = {
   }>;
 };
 
-export type ApiTokenRelationUser = {
-  data: {
-    type: 'user';
-    id: number;
-  };
-};
-
 export type ApiTokenRelationUserGetResponse = {
   data: {
     type: 'user';
@@ -313,6 +307,10 @@ export type GetApiTokensData = {
     filter?: {
       [key: string]: string;
     };
+    /**
+     * Attributes to sort by, comma separated and applied in order. Prefix an attribute with `-` to sort it descending. `id` stands for the primary key, and a related resource's attribute can be given as `<relationship>.<attribute>` (one level). Without the primary key in the list, it is added as the last sort key, so equal values keep a stable order.
+     */
+    sort?: Array<string>;
     /**
      * Relationships to include in the response, comma seperated. Possible options: user
      */
@@ -474,7 +472,12 @@ export type GetApiTokensByIdUserData = {
   path: {
     id: number;
   };
-  query?: never;
+  query?: {
+    /**
+     * Relationships to include in the response, comma seperated. Possible options: globalPermissionGroup, accessGroups
+     */
+    include?: Array<'globalPermissionGroup' | 'accessGroups'>;
+  };
   url: '/api/v2/ui/apiTokens/{id}/user';
 };
 
@@ -548,51 +551,6 @@ export type GetApiTokensByIdRelationshipsUserResponses = {
 
 export type GetApiTokensByIdRelationshipsUserResponse =
   GetApiTokensByIdRelationshipsUserResponses[keyof GetApiTokensByIdRelationshipsUserResponses];
-
-export type PatchApiTokensByIdRelationshipsUserData = {
-  body: ApiTokenRelationUser;
-  path: {
-    id: number;
-  };
-  query?: never;
-  url: '/api/v2/ui/apiTokens/{id}/relationships/user';
-};
-
-export type PatchApiTokensByIdRelationshipsUserErrors = {
-  /**
-   * Invalid request
-   */
-  400: ErrorResponse;
-  /**
-   * Authentication failed
-   */
-  401: ErrorResponse;
-  /**
-   * Permission denied
-   */
-  403: ErrorResponse;
-  /**
-   * Not Found
-   */
-  404: ErrorResponse;
-  /**
-   * Resource already exists
-   */
-  409: ErrorResponse;
-};
-
-export type PatchApiTokensByIdRelationshipsUserError =
-  PatchApiTokensByIdRelationshipsUserErrors[keyof PatchApiTokensByIdRelationshipsUserErrors];
-
-export type PatchApiTokensByIdRelationshipsUserResponses = {
-  /**
-   * Successfull operation
-   */
-  204: void;
-};
-
-export type PatchApiTokensByIdRelationshipsUserResponse =
-  PatchApiTokensByIdRelationshipsUserResponses[keyof PatchApiTokensByIdRelationshipsUserResponses];
 
 export type DeleteApiTokensByIdData = {
   body?: never;
@@ -704,7 +662,7 @@ export type PatchApiTokensByIdErrors = {
    */
   404: ErrorResponse;
   /**
-   * Resource already exists
+   * Resource already exists, or data.id does not match the id in the path
    */
   409: ErrorResponse;
 };

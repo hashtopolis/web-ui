@@ -2,9 +2,19 @@ import * as z from 'zod';
 
 import { zToken, zTokenRequest } from './common';
 
-export const zPostTokenBody = zTokenRequest;
+export const zPostAuthTokenBody = zTokenRequest;
 
 /**
  * Success
  */
-export const zPostTokenResponse = zToken;
+export const zPostAuthTokenResponse = zToken;
+
+/**
+ * Success
+ */
+export const zDeleteAuthRefreshResponse = z.void();
+
+/**
+ * Success
+ */
+export const zPostAuthRefreshResponse = zToken;
