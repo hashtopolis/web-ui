@@ -1,8 +1,16 @@
 import { HttpMethod } from '@constants/http.config';
 import { zGetAccessGroupsHelperApiResponse } from '@generated/api/zod';
-import { firstValueFrom, lastValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, forkJoin, last, lastValueFrom, map, of, tap } from 'rxjs';
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, Validators } from '@angular/forms';
 import { MatCheckboxChange } from '@angular/material/checkbox';
@@ -24,6 +32,7 @@ import { AutoTitleService } from '@services/shared/autotitle.service';
 
 import { ACCESS_GROUP_FIELD_MAPPING } from '@src/app/core/_constants/select.config';
 import { NewFilesForm, PreparedFormData, getNewFilesForm } from '@src/app/files/new-files/new-files.form';
+import { InputFileComponent } from '@src/app/shared/input/file/file.component';
 import { SelectOption, transformSelectOptions } from '@src/app/shared/utils/forms';
 import { formatFileSize } from '@src/app/shared/utils/util';
 import { WordlistGeneratorComponent } from '@src/app/shared/wordlist-generator/wordlist-generator.component';
@@ -35,6 +44,39 @@ const NewFileTab = {
   SERVER_IMPORT: 'tab3'
 } as const;
 type NewFileTab = (typeof NewFileTab)[keyof typeof NewFileTab];
+
+/** Highest progress shown while a batch is in flight; 100 is reserved for the forkJoin success handler. */
+const MAX_INTERMEDIATE_PROGRESS = 99;
+
+/**
+ * Aggregates per-file upload percentages into one batch percentage, weighted by file size so that a
+ * finished tiny file does not dominate a large one still in flight. If every file is empty (total size 0),
+ * each file counts equally. Non-finite progress values (e.g. NaN from a zero-byte TUS upload) count as 0.
+ * The result is floored and capped at {@link MAX_INTERMEDIATE_PROGRESS}, so the UI only reaches 100%
+ * (and shows "Upload completed!") once every upload has actually completed.
+ *
+ * @param progressPerFile - Upload percentage (0-100) for each file
+ * @param fileSizes - Size in bytes for each file, same order as `progressPerFile`
+ * @returns Batch progress in the range 0-99
+ */
+export function computeBatchUploadProgress(progressPerFile: readonly number[], fileSizes: readonly number[]): number {
+  const totalBytes = fileSizes.reduce((sum, size) => sum + size, 0);
+  const weights = totalBytes > 0 ? fileSizes : fileSizes.map(() => 1);
+  const totalWeight = totalBytes > 0 ? totalBytes : fileSizes.length;
+  if (totalWeight === 0) {
+    return 0;
+  }
+
+  // UploadTUSService computes bytesUploaded / bytesTotal, which is NaN for a zero-byte file. NaN * 0 is still
+  // NaN, so normalize non-finite values before weighting or one empty file poisons the whole batch.
+  const weighted =
+    progressPerFile.reduce((sum, progress, i) => sum + (Number.isFinite(progress) ? progress : 0) * weights[i], 0) /
+    totalWeight;
+  return Math.min(MAX_INTERMEDIATE_PROGRESS, Math.floor(weighted));
+}
+
+/** Outcome of one file in an upload batch; a failure carries the error so it can be reported per file. */
+type FileUploadResult = { file: File; error?: unknown };
 
 /**
  * Represents the NewFilesComponent responsible for creating and uploading files
@@ -71,7 +113,9 @@ export class NewFilesComponent implements OnInit {
   selectAccessgroup: SelectOption<AccessGroupId>[];
 
   // Upload files
-  selectedFiles: FileList | null = null;
+  selectedFiles: FileList | File[] | null = null;
+
+  @ViewChild(InputFileComponent) private fileInput?: InputFileComponent;
   fileName: string;
   uploadProgress = 0;
 
@@ -323,57 +367,110 @@ export class NewFilesComponent implements OnInit {
 
   /**
    * Handles the upload of files.
-   * Prepares form data and initiates the file upload process.
+   * Every file is uploaded with its own payload. A failing file does not cancel the others: once all uploads have
+   * settled, the component redirects if every file succeeded, and otherwise reports which files failed and keeps
+   * only those selected, so a retry does not re-create files that already exist.
    *
-   * @param {FileList | null} files - List of files to be uploaded.
+   * @param {FileList | File[] | null} files - List of files to be uploaded.
    */
-  onuploadFile(files: FileList | null): void {
+  onuploadFile(files: FileList | File[] | null): void {
     if (!files || files.length === 0) {
       this.alert.showErrorMessage('Please select a file to upload.');
       return;
     }
-    const form = this.onBeforeSubmit(this.form.value as FormGroup<NewFilesForm>['value'], false);
-    this.isCreatingLoading = true;
-    for (let i = 0; i < files.length; i++) {
-      this.uploadService
-        .uploadFile(files[0], files[0].name, SERV.FILES, form.update, ['/files', this.redirect])
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (progress) => {
-            this.uploadProgress = progress;
-            this.changeDetectorRef.detectChanges();
-            if (this.uploadProgress === 100) {
-              this.isCreatingLoading = false;
-            }
-          },
-          error: (error) => {
-            this.uploadProgress = 0;
-            this.isCreatingLoading = false;
-            this.alert.showErrorMessage(this.buildUploadErrorMessage(error));
-            this.changeDetectorRef.detectChanges();
-          }
-        });
+    const fileList = Array.from(files);
+
+    // The backend does not store zero-byte TUS uploads, so creating their file record would fail.
+    const emptyFiles = fileList.filter((file) => file.size === 0);
+    if (emptyFiles.length > 0) {
+      const names = emptyFiles.map((file) => file.name).join(', ');
+      this.alert.showErrorMessage(
+        emptyFiles.length === 1
+          ? `${names} is empty and cannot be uploaded.`
+          : `These files are empty and cannot be uploaded: ${names}`
+      );
+      return;
     }
+
+    const baseForm = this.onBeforeSubmit(this.form.value as FormGroup<NewFilesForm>['value'], false).update;
+    const progressPerFile = fileList.map(() => 0);
+    const fileSizes = fileList.map((file) => file.size);
+    this.isCreatingLoading = true;
+    this.uploadProgress = 0;
+
+    const uploads = fileList.map((file, index) =>
+      this.uploadService
+        .uploadFile(file, file.name, SERV.FILES, { ...baseForm, filename: file.name, sourceData: file.name }, null)
+        .pipe(
+          tap((progress) => {
+            progressPerFile[index] = progress;
+            this.uploadProgress = computeBatchUploadProgress(progressPerFile, fileSizes);
+            this.changeDetectorRef.detectChanges();
+          }),
+          last(),
+          map((): FileUploadResult => ({ file })),
+          catchError((error: unknown) => of<FileUploadResult>({ file, error }))
+        )
+    );
+
+    forkJoin(uploads)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((results) => {
+        this.isCreatingLoading = false;
+        const failed = results.filter((result) => 'error' in result);
+        if (failed.length === 0) {
+          this.uploadProgress = 100;
+          void this.router.navigate(['/files', this.redirect]);
+          return;
+        }
+
+        this.uploadProgress = 0;
+        const remaining = failed.map((result) => result.file);
+        this.selectedFiles = remaining;
+        this.fileName = remaining[0].name;
+        this.fileInput?.showFiles(remaining);
+        this.alert.showErrorMessage(this.buildBatchErrorMessage(failed, results.length));
+        this.changeDetectorRef.detectChanges();
+      });
+  }
+
+  /**
+   * Builds the alert for a batch with failures. A single-file batch keeps the plain message; a larger batch names
+   * each failed file and says how many succeeded.
+   */
+  private buildBatchErrorMessage(failed: FileUploadResult[], total: number): string {
+    if (total === 1) {
+      return this.buildUploadErrorMessage(failed[0].error);
+    }
+    const details = failed.map((result) => `${result.file.name} (${this.describeUploadError(result.error)})`);
+    const succeeded = total - failed.length;
+    return (
+      `Uploaded ${succeeded} of ${total} files. Failed: ${details.join('; ')}. ` +
+      'Only the failed files are still selected; click Create to retry them.'
+    );
   }
 
   private buildUploadErrorMessage(error: unknown): string {
+    const reason = this.extractUploadErrorReason(error);
+    return reason ? `Failed to upload file: ${reason}` : 'Failed to upload file.';
+  }
+
+  private describeUploadError(error: unknown): string {
+    return this.extractUploadErrorReason(error) ?? 'unknown error';
+  }
+
+  /** Returns the most specific message available from a string, backend error body or Error, if any. */
+  private extractUploadErrorReason(error: unknown): string | undefined {
     if (typeof error === 'string') {
-      return `Failed to upload file: ${error}`;
+      return error;
     }
 
     if (error && typeof error === 'object') {
       const errorObject = error as { error?: { title?: string; message?: string }; message?: string };
-      const backendMessage = errorObject.error?.title || errorObject.error?.message;
-      if (backendMessage) {
-        return `Failed to upload file: ${backendMessage}`;
-      }
-
-      if (errorObject.message) {
-        return `Failed to upload file: ${errorObject.message}`;
-      }
+      return errorObject.error?.title || errorObject.error?.message || errorObject.message || undefined;
     }
 
-    return 'Failed to upload file.';
+    return undefined;
   }
 
   /**

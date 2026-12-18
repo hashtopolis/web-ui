@@ -14,10 +14,11 @@ import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 
 import { ACCESS_GROUP_FIELD_MAPPING } from '@src/app/core/_constants/select.config';
-import { NewFilesComponent } from '@src/app/files/new-files/new-files.component';
+import { NewFilesComponent, computeBatchUploadProgress } from '@src/app/files/new-files/new-files.component';
 import { ButtonsModule } from '@src/app/shared/buttons/buttons.module';
 import { ComponentsModule } from '@src/app/shared/components.module';
 import { GridModule } from '@src/app/shared/grid-containers/grid.module';
+import { InputFileComponent } from '@src/app/shared/input/file/file.component';
 import { InputModule } from '@src/app/shared/input/input.module';
 import { PageTitleModule } from '@src/app/shared/page-headers/page-title.module';
 import { SelectOption, transformSelectOptions } from '@src/app/shared/utils/forms';
@@ -200,8 +201,238 @@ describe('NewFilesComponent', () => {
           sourceType: 'import',
           sourceData: file.name
         },
-        ['/files', expectedRedirect] // redirect path
+        null // redirect is handled by the component once all uploads finish
       );
+
+      const router = TestBed.inject(Router) as unknown as MockRouter;
+      expect(router.navigate).toHaveBeenCalledTimes(1);
+      expect(router.navigate).toHaveBeenCalledWith(['/files', expectedRedirect]);
+    });
+  });
+
+  it('should upload every selected file with its own filename and redirect once', () => {
+    setup(cases[0].kind);
+
+    const files = [
+      new File(['a'], 'first.txt', { type: 'text/plain' }),
+      new File(['b'], 'second.txt', { type: 'text/plain' })
+    ];
+    component.selectedFiles = {
+      0: files[0],
+      1: files[1],
+      length: files.length,
+      item: (i: number) => files[i],
+      [Symbol.iterator]: function* () {
+        yield* files;
+      }
+    } as unknown as FileList;
+
+    const uploadService = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+
+    component.onuploadFile(component.selectedFiles);
+
+    expect(uploadService.uploadFile).toHaveBeenCalledTimes(2);
+    files.forEach((file) => {
+      expect(uploadService.uploadFile).toHaveBeenCalledWith(
+        file,
+        file.name,
+        SERV.FILES,
+        expect.objectContaining({ filename: file.name, sourceData: file.name }),
+        null
+      );
+    });
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+    expect(component.uploadProgress).toBe(100);
+    expect(component.isCreatingLoading).toBe(false);
+  });
+
+  it('should keep batch progress below 100 until every upload has completed', () => {
+    setup(cases[0].kind);
+
+    const small = new File(['a'], 'small.txt', { type: 'text/plain' });
+    const large = new File(['b'.repeat(999)], 'large.txt', { type: 'text/plain' });
+    const files = [small, large];
+    const smallUpload = new Subject<number>();
+    const largeUpload = new Subject<number>();
+
+    const uploadService = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    uploadService.uploadFile.mockReturnValueOnce(smallUpload).mockReturnValueOnce(largeUpload);
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+
+    component.onuploadFile({
+      0: small,
+      1: large,
+      length: files.length,
+      item: (i: number) => files[i],
+      [Symbol.iterator]: function* () {
+        yield* files;
+      }
+    } as unknown as FileList);
+
+    smallUpload.next(100);
+    smallUpload.complete();
+    expect(component.uploadProgress).toBe(0);
+
+    largeUpload.next(100);
+    expect(component.uploadProgress).toBe(99);
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    largeUpload.complete();
+    expect(component.uploadProgress).toBe(100);
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  /** Builds a FileList-like object, since FileList cannot be constructed directly. */
+  function toFileList(files: File[]): FileList {
+    const list: Record<number, File> = {};
+    files.forEach((file, i) => (list[i] = file));
+    return Object.assign(list, {
+      length: files.length,
+      item: (i: number) => files[i] ?? null,
+      [Symbol.iterator]: function* () {
+        yield* files;
+      }
+    }) as unknown as FileList;
+  }
+
+  it('rejects empty files before starting any upload', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+
+    component.onuploadFile(toFileList([new File([], 'empty.txt'), new File(['data'], 'words.txt')]));
+
+    expect(upload.uploadFile).not.toHaveBeenCalled();
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith('empty.txt is empty and cannot be uploaded.');
+    expect(component.isCreatingLoading).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('names every empty file when several are selected', () => {
+    setup('wordlist-new');
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+
+    component.onuploadFile(toFileList([new File([], 'a.txt'), new File([], 'b.txt')]));
+
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      'These files are empty and cannot be uploaded: a.txt, b.txt'
+    );
+  });
+
+  it('lets the other uploads finish when one file fails, then keeps only the failed file selected', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt'), new File(['c'], 'third.txt')];
+    const first = new Subject<number>();
+    const third = new Subject<number>();
+    upload.uploadFile
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(throwError(() => ({ error: { title: "File 'second.txt' not found" } })))
+      .mockReturnValueOnce(third);
+
+    component.onuploadFile(toFileList(files));
+
+    // The failure must not cancel the uploads still in flight.
+    expect(first.observed).toBe(true);
+    expect(third.observed).toBe(true);
+    expect(component.isCreatingLoading).toBe(true);
+    expect(alert.showErrorMessage).not.toHaveBeenCalled();
+
+    first.next(100);
+    first.complete();
+    third.next(100);
+    third.complete();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(0);
+    expect(component.selectedFiles).toStrictEqual([files[1]]);
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      "Uploaded 2 of 3 files. Failed: second.txt (File 'second.txt' not found). " +
+        'Only the failed files are still selected; click Create to retry them.'
+    );
+  });
+
+  it('retries only the files that failed and redirects once they succeed', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt')];
+    upload.uploadFile.mockReturnValueOnce(of(100)).mockReturnValueOnce(throwError(() => new Error('offline')));
+
+    component.onuploadFile(toFileList(files));
+    expect(router.navigate).not.toHaveBeenCalled();
+    upload.uploadFile.mockClear();
+
+    component.onuploadFile(component.selectedFiles);
+
+    expect(upload.uploadFile).toHaveBeenCalledExactlyOnceWith(
+      files[1],
+      'second.txt',
+      SERV.FILES,
+      expect.objectContaining({ filename: 'second.txt', sourceData: 'second.txt' }),
+      null
+    );
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/files', 'wordlist']);
+    expect(component.uploadProgress).toBe(100);
+  });
+
+  it('narrows the file input label to the failed files', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt')];
+    upload.uploadFile.mockReturnValueOnce(of(100)).mockReturnValueOnce(throwError(() => 'offline'));
+    const input = fixture.debugElement.query(By.directive(InputFileComponent)).componentInstance as InputFileComponent;
+    const showFiles = vi.spyOn(input, 'showFiles');
+
+    component.onuploadFile(toFileList(files));
+
+    expect(showFiles).toHaveBeenCalledExactlyOnceWith([files[1]]);
+  });
+
+  it('cancels uploads still in flight when the component is destroyed', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const pending = new Subject<number>();
+    upload.uploadFile.mockReturnValue(pending);
+
+    component.onuploadFile(toFileList([new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]));
+    expect(pending.observed).toBe(true);
+
+    fixture.destroy();
+
+    expect(pending.observed).toBe(false);
+  });
+
+  describe('computeBatchUploadProgress', () => {
+    it('should weight progress by file size', () => {
+      expect(computeBatchUploadProgress([100, 0], [1024, 1024 ** 3])).toBe(0);
+      expect(computeBatchUploadProgress([0, 50], [100, 300])).toBe(37);
+    });
+
+    it('should not round [100, 99] up to 100', () => {
+      expect(computeBatchUploadProgress([100, 99], [10, 10])).toBe(99);
+    });
+
+    it('should cap at 99 even when every file reports 100', () => {
+      expect(computeBatchUploadProgress([100, 100], [10, 20])).toBe(99);
+    });
+
+    it('should weight empty files equally when the whole selection is empty', () => {
+      expect(computeBatchUploadProgress([100, 0], [0, 0])).toBe(50);
+    });
+
+    it('should treat non-finite progress (zero-byte TUS uploads) as 0', () => {
+      expect(computeBatchUploadProgress([NaN, 50], [0, 100])).toBe(50);
+      expect(computeBatchUploadProgress([NaN, Infinity, 100], [0, 0, 0])).toBe(33);
+    });
+
+    it('should return 0 for an empty selection', () => {
+      expect(computeBatchUploadProgress([], [])).toBe(0);
     });
   });
 
@@ -222,7 +453,7 @@ describe('NewFilesComponent', () => {
     });
   });
 
-  it('keeps the upload loading until progress reaches 100', () => {
+  it('keeps the upload loading until the upload has completed', () => {
     setup('wordlist-new');
     const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
     const progress = new Subject<number>();
@@ -243,7 +474,10 @@ describe('NewFilesComponent', () => {
     expect(component.isCreatingLoading).toBe(true);
     expect(component.uploadProgress).toBe(42);
     progress.next(100);
+    expect(component.isCreatingLoading).toBe(true);
+    progress.complete();
     expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(100);
   });
 
   it('clears loading and displays the backend upload error', () => {

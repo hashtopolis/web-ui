@@ -1,5 +1,5 @@
 import { HTTP_SKIP_ERROR_HEADER_CONFIG } from '@constants/http.config';
-import { Observable } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import * as tus from 'tus-js-client';
 
 import { HttpHeaders } from '@angular/common/http';
@@ -69,7 +69,8 @@ export class UploadTUSService {
    * @param serviceConfig - Service (URL and Resource) for which upload should be made
    * @param form - Creation form.
    * @param redirect - Link to redirect.
-   * @returns Observable<number> representing the upload progress.
+   * @returns Observable<number> representing the upload progress. Unsubscribing aborts the TUS upload and
+   * cancels a pending file creation request.
    */
   // public fileStatusArr: UploadFileTUS[] = [];
 
@@ -81,6 +82,9 @@ export class UploadTUSService {
     redirect: string[] | null = null
   ): Observable<number> {
     return new Observable<number>((observer) => {
+      let aborted = false;
+      let createSubscription: Subscription | undefined;
+
       // Get the current authentication token dynamically
       const token = this.getCurrentToken();
 
@@ -115,7 +119,7 @@ export class UploadTUSService {
             const progress = 100;
             observer.next(progress);
             if (form !== null) {
-              this.gs.create(serviceConfig, form, this.skipErrorDialogHeaders).subscribe({
+              createSubscription = this.gs.create(serviceConfig, form, this.skipErrorDialogHeaders).subscribe({
                 next: () => {
                   if (redirect) {
                     this.router.navigate(redirect);
@@ -142,7 +146,7 @@ export class UploadTUSService {
         },
         onSuccess: async () => {
           if (form !== null) {
-            this.gs.create(serviceConfig, form, this.skipErrorDialogHeaders).subscribe({
+            createSubscription = this.gs.create(serviceConfig, form, this.skipErrorDialogHeaders).subscribe({
               next: () => {
                 if (redirect) {
                   this.router.navigate(redirect);
@@ -160,12 +164,20 @@ export class UploadTUSService {
         }
       });
 
-      checkPreviousuploads(upload).catch((error) => {
+      checkPreviousuploads(upload, () => aborted).catch((error) => {
         console.error(error);
       });
+
+      return () => {
+        aborted = true;
+        createSubscription?.unsubscribe();
+        upload.abort().catch((error) => {
+          console.error(error);
+        });
+      };
     });
 
-    async function checkPreviousuploads(upload: tus.Upload) {
+    async function checkPreviousuploads(upload: tus.Upload, isAborted: () => boolean) {
       // Look for previous uploads of the same file
       const previousUploads = await upload.findPreviousUploads();
 
@@ -188,8 +200,10 @@ export class UploadTUSService {
         }
       }
 
-      // Start or continue the upload
-      upload.start();
+      // Start or continue the upload, unless the subscriber went away while previous uploads were looked up
+      if (!isAborted()) {
+        upload.start();
+      }
     }
   }
 }
