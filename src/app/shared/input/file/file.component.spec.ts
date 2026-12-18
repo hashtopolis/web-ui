@@ -77,4 +77,23 @@ describe('InputFileComponent', () => {
     expect(component.fileInfoText).toBe('2 files (first.txt, second.txt) / Total size: 5 B ');
     expect(emit).toHaveBeenCalledExactlyOnceWith(files);
   });
+  it('narrows the label to the given files and clears the native input without emitting', () => {
+    fixture.componentRef.setInput('multiple', true);
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[type=file]');
+    const change = vi.fn().mockName('change');
+    const emit = vi.spyOn(component.filesSelected, 'emit');
+    component.registerOnChange(change);
+    component.fileInfoText = '2 files (a.txt, b.txt) / Total size: 2 B ';
+
+    component.showFiles([new File(['bb'], 'b.txt')]);
+
+    expect(component.fileInfoText).toBe('b.txt / Size: 2 B ');
+    expect(input.value).toBe('');
+    expect(change).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+
+    component.showFiles([]);
+    expect(component.fileInfoText).toBe('');
+  });
 });

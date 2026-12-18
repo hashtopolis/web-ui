@@ -55,6 +55,19 @@ export class InputFileComponent extends AbstractInputComponent<FileList> {
   }
 
   /**
+   * Narrows the displayed selection to the given files, e.g. after a partial upload failure the parent keeps only
+   * the files that still need uploading. The native input is cleared so choosing the same files again still fires
+   * a change event. Does not emit `filesSelected` or call `onChange`, because the parent already holds the list.
+   */
+  showFiles(files: readonly File[]): void {
+    this.fileInfoText = files.length > 0 ? this.buildFileInfoText([...files]) : '';
+    if (this.inputField) {
+      this.inputField.nativeElement.value = '';
+    }
+    this.cdr.markForCheck();
+  }
+
+  /**
    * Builds the label shown next to the button: name and size for a single file,
    * count, names and total size when several files are selected.
    */

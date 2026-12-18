@@ -1,5 +1,5 @@
 import { HttpHeaderName } from '@constants/http.config';
-import { lastValueFrom, materialize, of, throwError, toArray } from 'rxjs';
+import { Subject, lastValueFrom, materialize, of, throwError, toArray } from 'rxjs';
 import * as tus from 'tus-js-client';
 import type { MockedObject } from 'vitest';
 
@@ -272,6 +272,76 @@ describe('UploadTUSService', () => {
       { headers: expect.any(HttpHeaders) }
     );
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('aborts the TUS upload when the subscriber unsubscribes', async () => {
+    vi.spyOn(tus.Upload.prototype, 'findPreviousUploads').mockResolvedValue([]);
+    const start = vi.spyOn(tus.Upload.prototype, 'start').mockImplementation(() => {});
+    const abort = vi.spyOn(tus.Upload.prototype, 'abort').mockResolvedValue();
+    const subscription = TestBed.inject(UploadTUSService)
+      .uploadFile(new File(['a'], 'a.txt'), 'a.txt', SERV.FILES, { filename: 'a.txt' })
+      .subscribe();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith());
+
+    subscription.unsubscribe();
+
+    expect(abort).toHaveBeenCalledExactlyOnceWith();
+    expect(abort.mock.contexts[0]).toBe(start.mock.contexts[0]);
+    expect(gs.create).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending file creation when the subscriber unsubscribes', async () => {
+    vi.spyOn(tus.Upload.prototype, 'findPreviousUploads').mockResolvedValue([]);
+    const start = vi.spyOn(tus.Upload.prototype, 'start').mockImplementation(() => {});
+    vi.spyOn(tus.Upload.prototype, 'abort').mockResolvedValue();
+    const creation = new Subject<ReturnType<typeof mockResponse>>();
+    gs.create.mockReturnValue(creation);
+    const subscription = TestBed.inject(UploadTUSService)
+      .uploadFile(new File(['a'], 'a.txt'), 'a.txt', SERV.FILES, { filename: 'a.txt' }, ['/files'])
+      .subscribe();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith());
+    (start.mock.contexts[0] as tus.Upload).options.onSuccess?.();
+    expect(creation.observed).toBe(true);
+
+    subscription.unsubscribe();
+
+    expect(creation.observed).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('does not start the upload if the subscriber left while previous uploads were looked up', async () => {
+    let resolveLookup!: (uploads: tus.PreviousUpload[]) => void;
+    const lookup = vi
+      .spyOn(tus.Upload.prototype, 'findPreviousUploads')
+      .mockReturnValue(new Promise((resolve) => (resolveLookup = resolve)));
+    const start = vi.spyOn(tus.Upload.prototype, 'start').mockImplementation(() => {});
+    vi.spyOn(tus.Upload.prototype, 'abort').mockResolvedValue();
+    const subscription = TestBed.inject(UploadTUSService)
+      .uploadFile(new File(['a'], 'a.txt'), 'a.txt', SERV.FILES)
+      .subscribe();
+    expect(lookup).toHaveBeenCalledTimes(1);
+
+    subscription.unsubscribe();
+    resolveLookup([]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('logs a failed abort instead of throwing from teardown', async () => {
+    vi.spyOn(tus.Upload.prototype, 'findPreviousUploads').mockResolvedValue([]);
+    const start = vi.spyOn(tus.Upload.prototype, 'start').mockImplementation(() => {});
+    const error = new Error('abort failed');
+    vi.spyOn(tus.Upload.prototype, 'abort').mockRejectedValue(error);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const subscription = TestBed.inject(UploadTUSService)
+      .uploadFile(new File(['a'], 'a.txt'), 'a.txt', SERV.FILES)
+      .subscribe();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledExactlyOnceWith());
+
+    expect(() => subscription.unsubscribe()).not.toThrow();
+    await vi.waitFor(() => expect(log).toHaveBeenCalledExactlyOnceWith(error));
   });
 
   it('uses an unlimited chunk size when the configured size is NaN', async () => {

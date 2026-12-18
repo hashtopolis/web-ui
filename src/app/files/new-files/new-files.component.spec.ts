@@ -18,6 +18,7 @@ import { NewFilesComponent, computeBatchUploadProgress } from '@src/app/files/ne
 import { ButtonsModule } from '@src/app/shared/buttons/buttons.module';
 import { ComponentsModule } from '@src/app/shared/components.module';
 import { GridModule } from '@src/app/shared/grid-containers/grid.module';
+import { InputFileComponent } from '@src/app/shared/input/file/file.component';
 import { InputModule } from '@src/app/shared/input/input.module';
 import { PageTitleModule } from '@src/app/shared/page-headers/page-title.module';
 import { SelectOption, transformSelectOptions } from '@src/app/shared/utils/forms';
@@ -280,6 +281,131 @@ describe('NewFilesComponent', () => {
     largeUpload.complete();
     expect(component.uploadProgress).toBe(100);
     expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  /** Builds a FileList-like object, since FileList cannot be constructed directly. */
+  function toFileList(files: File[]): FileList {
+    const list: Record<number, File> = {};
+    files.forEach((file, i) => (list[i] = file));
+    return Object.assign(list, {
+      length: files.length,
+      item: (i: number) => files[i] ?? null,
+      [Symbol.iterator]: function* () {
+        yield* files;
+      }
+    }) as unknown as FileList;
+  }
+
+  it('rejects empty files before starting any upload', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+
+    component.onuploadFile(toFileList([new File([], 'empty.txt'), new File(['data'], 'words.txt')]));
+
+    expect(upload.uploadFile).not.toHaveBeenCalled();
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith('empty.txt is empty and cannot be uploaded.');
+    expect(component.isCreatingLoading).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('names every empty file when several are selected', () => {
+    setup('wordlist-new');
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+
+    component.onuploadFile(toFileList([new File([], 'a.txt'), new File([], 'b.txt')]));
+
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      'These files are empty and cannot be uploaded: a.txt, b.txt'
+    );
+  });
+
+  it('lets the other uploads finish when one file fails, then keeps only the failed file selected', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const alert = TestBed.inject(AlertService) as unknown as MockAlertService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt'), new File(['c'], 'third.txt')];
+    const first = new Subject<number>();
+    const third = new Subject<number>();
+    upload.uploadFile
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(throwError(() => ({ error: { title: "File 'second.txt' not found" } })))
+      .mockReturnValueOnce(third);
+
+    component.onuploadFile(toFileList(files));
+
+    // The failure must not cancel the uploads still in flight.
+    expect(first.observed).toBe(true);
+    expect(third.observed).toBe(true);
+    expect(component.isCreatingLoading).toBe(true);
+    expect(alert.showErrorMessage).not.toHaveBeenCalled();
+
+    first.next(100);
+    first.complete();
+    third.next(100);
+    third.complete();
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(component.isCreatingLoading).toBe(false);
+    expect(component.uploadProgress).toBe(0);
+    expect(component.selectedFiles).toStrictEqual([files[1]]);
+    expect(alert.showErrorMessage).toHaveBeenCalledExactlyOnceWith(
+      "Uploaded 2 of 3 files. Failed: second.txt (File 'second.txt' not found). " +
+        'Only the failed files are still selected; click Create to retry them.'
+    );
+  });
+
+  it('retries only the files that failed and redirects once they succeed', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const router = TestBed.inject(Router) as unknown as MockRouter;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt')];
+    upload.uploadFile.mockReturnValueOnce(of(100)).mockReturnValueOnce(throwError(() => new Error('offline')));
+
+    component.onuploadFile(toFileList(files));
+    expect(router.navigate).not.toHaveBeenCalled();
+    upload.uploadFile.mockClear();
+
+    component.onuploadFile(component.selectedFiles);
+
+    expect(upload.uploadFile).toHaveBeenCalledExactlyOnceWith(
+      files[1],
+      'second.txt',
+      SERV.FILES,
+      expect.objectContaining({ filename: 'second.txt', sourceData: 'second.txt' }),
+      null
+    );
+    expect(router.navigate).toHaveBeenCalledExactlyOnceWith(['/files', 'wordlist']);
+    expect(component.uploadProgress).toBe(100);
+  });
+
+  it('narrows the file input label to the failed files', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const files = [new File(['a'], 'first.txt'), new File(['b'], 'second.txt')];
+    upload.uploadFile.mockReturnValueOnce(of(100)).mockReturnValueOnce(throwError(() => 'offline'));
+    const input = fixture.debugElement.query(By.directive(InputFileComponent)).componentInstance as InputFileComponent;
+    const showFiles = vi.spyOn(input, 'showFiles');
+
+    component.onuploadFile(toFileList(files));
+
+    expect(showFiles).toHaveBeenCalledExactlyOnceWith([files[1]]);
+  });
+
+  it('cancels uploads still in flight when the component is destroyed', () => {
+    setup('wordlist-new');
+    const upload = TestBed.inject(UploadTUSService) as unknown as MockUploadTUSService;
+    const pending = new Subject<number>();
+    upload.uploadFile.mockReturnValue(pending);
+
+    component.onuploadFile(toFileList([new File(['a'], 'a.txt'), new File(['b'], 'b.txt')]));
+    expect(pending.observed).toBe(true);
+
+    fixture.destroy();
+
+    expect(pending.observed).toBe(false);
   });
 
   describe('computeBatchUploadProgress', () => {
