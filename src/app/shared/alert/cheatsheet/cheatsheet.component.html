@@ -32,7 +32,22 @@
                 </ng-container>
                 <ng-container matColumnDef="name">
                   <mat-header-cell *matHeaderCellDef scope="col">Attack</mat-header-cell>
-                  <mat-cell *matCellDef="let c">{{ c.name }}</mat-cell>
+                  <mat-cell *matCellDef="let c">
+                    {{ c.name }}
+                    @if (c.tooltip) {
+                      <mat-icon
+                        class="ml-1"
+                        tabindex="0"
+                        role="img"
+                        aria-hidden="false"
+                        [matTooltip]="c.tooltip"
+                        matTooltipPosition="right"
+                        [attr.aria-label]="c.tooltip"
+                      >
+                        info
+                      </mat-icon>
+                    }
+                  </mat-cell>
                 </ng-container>
                 <mat-header-row *matHeaderRowDef="['value', 'name']"></mat-header-row>
                 <mat-row *matRowDef="let row; columns: ['value', 'name']"></mat-row>
