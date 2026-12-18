@@ -7,7 +7,7 @@ import { CrackerBinaryId } from '@models/id.types';
 import { FilterType } from '@models/request-params.model';
 
 import { CrackerHashtypesContextMenuService } from '@services/context-menu/crackers/cracker-hashtypes-menu.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 
 import { ActionMenuEvent } from '@components/menus/action-menu/action-menu.model';
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
@@ -174,9 +174,9 @@ export class CrackerHashtypesTableComponent extends BaseTableComponent implement
   }
 
   private removeHashtypes(hashtypes: JHashtype[]): void {
-    const payload = { data: hashtypes.map((hashtype) => ({ type: 'hashType', id: hashtype.id })) };
+    const payload = { data: hashtypes.map((hashtype) => ({ type: 'hashType' as const, id: hashtype.id })) };
     this.gs
-      .deleteRelationships(SERV.CRACKERS, this.crackerBinaryId, RelationshipType.HASHTYPES, payload)
+      .deleteRelationships(SERV.CRACKERS, this.crackerBinaryId, 'hashtypes', payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {

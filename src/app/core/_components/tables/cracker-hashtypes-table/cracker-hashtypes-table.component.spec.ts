@@ -11,7 +11,7 @@ import { BaseModel } from '@models/base.model';
 import { JHashtype } from '@models/hashtype.model';
 import { Filter, FilterType } from '@models/request-params.model';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 
 import { BulkActionMenuAction } from '@components/menus/bulk-action-menu/bulk-action-menu.constants';
 import { RowActionMenuAction } from '@components/menus/row-action-menu/row-action-menu.constants';
@@ -137,7 +137,7 @@ describe('CrackerHashtypesTableComponent', () => {
 
       component.rowActionClicked({ data: row, menuItem: { action: RowActionMenuAction.DELETE, label: '' } });
 
-      expect(deleteRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, RelationshipType.HASHTYPES, {
+      expect(deleteRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, 'hashtypes', {
         data: [{ type: 'hashType', id: 1000 }]
       });
       expect(showSuccess).toHaveBeenCalledWith('Removed 1 hashtype');
@@ -151,7 +151,7 @@ describe('CrackerHashtypesTableComponent', () => {
 
       component.bulkActionClicked({ data: rows, menuItem: { action: BulkActionMenuAction.DELETE, label: '' } });
 
-      expect(deleteRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, RelationshipType.HASHTYPES, {
+      expect(deleteRelationships).toHaveBeenCalledWith(SERV.CRACKERS, 12, 'hashtypes', {
         data: [
           { type: 'hashType', id: 0 },
           { type: 'hashType', id: 1000 }

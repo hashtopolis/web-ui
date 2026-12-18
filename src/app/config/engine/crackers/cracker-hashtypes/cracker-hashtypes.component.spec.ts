@@ -7,7 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 import { AlertService } from '@services/shared/alert.service';
 
@@ -126,7 +126,7 @@ describe('CrackerHashtypesComponent', () => {
     });
 
     it('loads the ids of the assigned hashtypes', () => {
-      expect(gs.getRelationshipLink).toHaveBeenCalledWith(SERV.CRACKERS, 12, RelationshipType.HASHTYPES);
+      expect(gs.getRelationshipLink).toHaveBeenCalledWith(SERV.CRACKERS, 12, 'hashtypes');
       expect(component.assignedHashtypeIds).toStrictEqual([1000]);
       expect(el().querySelector('[data-testid="hashcat-scan-pending"]')).toBeNull();
     });

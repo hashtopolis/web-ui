@@ -16,7 +16,7 @@ import {
   filterSupportedCrackerVersions,
   pickDefaultCrackerTypeId
 } from '@services/crackers/cracker-hashtype-support.service';
-import { RelationshipType, SERV } from '@services/main.config';
+import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
 
 import { mockResponse, mockValidResponse } from '@src/app/testing/mock-response';
@@ -104,12 +104,7 @@ describe('CrackerHashtypeSupportService', () => {
 
     const ids = await firstValueFrom(service.getSupportedCrackerBinaryIds(1000));
 
-    expect(gs.getRelationshipLink).toHaveBeenCalledWith(
-      SERV.HASHTYPES,
-      1000,
-      RelationshipType.CRACKERBINARIES,
-      expect.anything()
-    );
+    expect(gs.getRelationshipLink).toHaveBeenCalledWith(SERV.HASHTYPES, 1000, 'crackerBinaries', expect.anything());
     expect([...ids]).toStrictEqual([5, 9]);
   });
 
