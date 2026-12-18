@@ -2,7 +2,7 @@ import { HttpStatus } from '@constants/http.config';
 import { zPreTaskResponse } from '@generated/api/zod';
 import { lastValueFrom } from 'rxjs';
 
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -18,7 +18,6 @@ import { GlobalService } from '@services/main.service';
 import { PreconfiguredTasksRoleService } from '@services/roles/tasks/preconfiguredTasks-role.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
-import { ConfigService } from '@services/shared/config.service';
 
 import { YesNoOptions } from '@src/app/core/_constants/general.config';
 import { BenchmarkTypeOptions } from '@src/app/core/_constants/tasks.config';
@@ -62,8 +61,6 @@ export class EditPreconfiguredTasksComponent implements OnInit {
   private gs = inject(GlobalService);
   private router = inject(Router);
   private serializer = inject(JsonAPISerializer);
-  private cs = inject(ConfigService);
-  private http = inject(HttpClient);
   protected roleService = inject(PreconfiguredTasksRoleService);
 
   constructor() {
@@ -138,9 +135,7 @@ export class EditPreconfiguredTasksComponent implements OnInit {
    * Loads the pretask into the form. Used when the page opens and after saving; the files table loads its own data.
    */
   private async loadPretask(): Promise<void> {
-    const url = `${this.cs.getEndpoint()}${SERV.PRETASKS.URL}/${this.editedPretaskIndex}`;
-
-    const response = await lastValueFrom<ResponseWrapper>(this.http.get<ResponseWrapper>(url));
+    const response = await lastValueFrom<ResponseWrapper>(this.gs.get(SERV.PRETASKS, this.editedPretaskIndex));
 
     const pretask: JPretask = this.serializer.deserialize(response, zPreTaskResponse);
 

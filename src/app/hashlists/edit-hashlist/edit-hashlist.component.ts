@@ -2,7 +2,7 @@ import { HttpStatus } from '@constants/http.config';
 import { zGetAccessGroupsHelperApiResponse, zHashlistResponse } from '@generated/api/zod';
 import { lastValueFrom } from 'rxjs';
 
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -25,10 +25,10 @@ import { zIdRouteParams } from '@models/routes.schema';
 import { JsonAPISerializer } from '@services/api/serializer-service';
 import { SERV } from '@services/main.config';
 import { GlobalService } from '@services/main.service';
+import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 import { HashListRoleService } from '@services/roles/hashlists/hashlist-role.service';
 import { AlertService } from '@services/shared/alert.service';
 import { AutoTitleService } from '@services/shared/autotitle.service';
-import { ConfigService } from '@services/shared/config.service';
 import { UnsavedChangesService } from '@services/shared/unsaved-changes.service';
 
 import { TasksTableComponent } from '@components/tables/tasks-table/tasks-table.component';
@@ -80,8 +80,6 @@ export class EditHashlistComponent implements OnInit, CanComponentDeactivate {
   private alert = inject(AlertService);
   private gs = inject(GlobalService);
   private router = inject(Router);
-  private cs = inject(ConfigService);
-  private http = inject(HttpClient);
   protected roleService = inject(HashListRoleService);
 
   get isSuperhashlist(): boolean {
@@ -151,13 +149,14 @@ export class EditHashlistComponent implements OnInit, CanComponentDeactivate {
   }
 
   private async loadHashlist(): Promise<void> {
-    const base = this.cs.getEndpoint() + SERV.HASHLISTS.URL;
-    const url = `${base}/${this.editedHashlistIndex}`;
-
-    // Mismos includes que antes
-    const params: { [k: string]: string } = { include: 'tasks,hashlists,hashType' };
-
-    const response = await lastValueFrom<ResponseWrapper>(this.http.get<ResponseWrapper>(url, { params }));
+    const params = new RequestParamBuilder()
+      .addInclude('tasks')
+      .addInclude('hashlists')
+      .addInclude('hashType')
+      .create();
+    const response = await lastValueFrom<ResponseWrapper>(
+      this.gs.get(SERV.HASHLISTS, this.editedHashlistIndex, params)
+    );
     const hashlist: JHashlist = new JsonAPISerializer().deserialize(response, zHashlistResponse);
 
     this.editedHashlist = hashlist;

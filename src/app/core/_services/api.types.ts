@@ -3,7 +3,8 @@
  *
  * The generated zod module only holds values, so `typeof Z` lists every schema the spec defines. Their names follow
  * the server's operationIds: the HTTP method, then the path below /api/v2/ui/ in PascalCase, then the part of the
- * operation, e.g. GET /api/v2/ui/hashtypes/{id} is zGetHashtypesByIdResponse. Nothing here exists at runtime.
+ * operation, e.g. GET /api/v2/ui/hashtypes/{id} is zGetHashtypesByIdResponse. Helper operations keep their segment,
+ * e.g. POST /api/v2/helper/abortChunk is zPostHelperAbortChunkBody. Nothing here exists at runtime.
  */
 import type * as Z from '@generated/api/zod';
 import type { z } from 'zod';
@@ -112,3 +113,64 @@ export type RelationshipDataOf<U extends string, R extends string> = string exte
   : U extends `/ui/${string}`
     ? RelationshipData<RelatedTypeOf<U, R>>
     : RelationshipData;
+
+type HttpVerb = 'Get' | 'Post' | 'Patch' | 'Delete' | 'Head';
+
+/** The operation an operation schema belongs to, e.g. 'AbortChunk' for 'AbortChunkBody' */
+type OperationOf<Rest extends string> = Rest extends `${infer Operation}Response`
+  ? Operation
+  : Rest extends `${infer Operation}Body`
+    ? Operation
+    : Rest extends `${infer Operation}Query`
+      ? Operation
+      : Rest extends `${infer Operation}Path`
+        ? Operation
+        : Rest extends `${infer Operation}Headers`
+          ? Operation
+          : never;
+
+/**
+ * Helpers below /api/v2/helper/ that accept the method, e.g. 'currentUser' for 'Patch'. The upload helper's
+ * /importFile/{id} routes are left out, they are not called through the GlobalService helper methods.
+ */
+export type HelperFor<M extends HttpVerb> = keyof Schemas extends infer Name
+  ? Name extends `z${M}Helper${infer Rest}`
+    ? OperationOf<Rest> extends `${string}ById${string}`
+      ? never
+      : Uncapitalize<OperationOf<Rest>>
+    : never
+  : never;
+
+/** Every helper below /api/v2/helper/ */
+export type HelperEndpoint = HelperFor<HttpVerb>;
+
+/** The include names a query schema lists, never when the operation takes no include */
+type IncludeListOf<Name extends string> =
+  Has<Name> extends true
+    ? Name extends keyof Schemas
+      ? NonNullable<z.infer<Schemas[Name]> extends { include?: infer List } ? List : never> extends Array<infer Include>
+        ? Include
+        : never
+      : never
+    : never;
+
+/** Relationships a GET on a /ui URL accepts in ?include=, for the collection ('getAll') or one resource ('get') */
+export type IncludeOf<U extends string, M extends 'getAll' | 'get' = 'getAll'> = IncludeListOf<
+  M extends 'get' ? `zGet${OperationName<U>}ByIdQuery` : `zGet${OperationName<U>}Query`
+>;
+
+/**
+ * Accepts the includes of a request when its URL is not a literal /ui URL or its includes are not literal (plain
+ * `RequestParams`). Otherwise every include has to be one the spec lists for the operation.
+ */
+export type AllowIncludes<U extends string, Includes, M extends 'getAll' | 'get'> = string extends U
+  ? unknown
+  : U extends `/ui/${string}`
+    ? [Includes] extends [never]
+      ? unknown
+      : string extends Includes
+        ? unknown
+        : [Exclude<Includes, IncludeOf<U, M>>] extends [never]
+          ? unknown
+          : { error: `${U} cannot include ${Exclude<Includes, IncludeOf<U, M>> & string}` }
+    : unknown;

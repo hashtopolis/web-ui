@@ -1,6 +1,13 @@
-import { zAccessGroupListResponse, zApiTokenListResponse, zUserListResponse, zUserResponse } from '@generated/api/zod';
+import {
+  zAccessGroupListResponse,
+  zApiTokenListResponse,
+  zTaskResponse,
+  zUserListResponse,
+  zUserResponse
+} from '@generated/api/zod';
 
 import { JsonAPISerializer } from '@services/api/serializer-service';
+import { RequestParamBuilder } from '@services/params/builder-implementation.service';
 
 import { mockResource, mockResponse } from '@src/app/testing/mock-response';
 
@@ -154,6 +161,37 @@ describe('JsonAPISerializer', () => {
       serializer.deserialize(body, zUserListResponse);
 
       expect(consoleSpy).toHaveBeenCalledWith('API response validation failed', expect.anything());
+    });
+  });
+
+  describe('result types from request params', () => {
+    it('types only the aggregates the builder requested, and none for plain params', () => {
+      const typecheck = (serializer: JsonAPISerializer, body: Parameters<JsonAPISerializer['deserialize']>[0]) => {
+        const built = new RequestParamBuilder()
+          .addInclude('hashlist')
+          .addAggregate({ field: 'task', values: ['searched'] as const })
+          .create();
+        const fromBuilder = serializer.deserialize(body, zTaskResponse, built);
+        const fromInline = serializer.deserialize(body, zTaskResponse, { include: ['hashlist'] });
+
+        expectTypeOf(fromBuilder).toHaveProperty('searched');
+        expectTypeOf(fromBuilder).not.toHaveProperty('timeSpent');
+        expectTypeOf(fromInline).toHaveProperty('hashlist');
+        expectTypeOf(fromInline).not.toHaveProperty('searched');
+      };
+
+      expect(typecheck).toBeTypeOf('function');
+    });
+
+    it('rejects plain params whose includes are not literal', () => {
+      const typecheck = (serializer: JsonAPISerializer, body: Parameters<JsonAPISerializer['deserialize']>[0]) => {
+        const params = { include: ['hashlist'], aggregate: [{ field: 'task', values: ['searched'] }] };
+
+        // @ts-expect-error without the builder's types every aggregate would look present
+        return serializer.deserialize(body, zTaskResponse, params);
+      };
+
+      expect(typecheck).toBeTypeOf('function');
     });
   });
 });

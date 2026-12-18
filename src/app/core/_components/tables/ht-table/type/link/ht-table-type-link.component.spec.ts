@@ -6,6 +6,9 @@ import { provideRouter } from '@angular/router';
 
 import { BaseModel } from '@models/base.model';
 
+import { AuthService } from '@services/access/auth.service';
+import { ConfigService } from '@services/shared/config.service';
+
 import { HTTableColumn, HTTableRouterLink } from '@components/tables/ht-table/ht-table.models';
 import { HTTableTypeLinkComponent } from '@components/tables/ht-table/type/link/ht-table-type-link.component';
 
@@ -16,13 +19,13 @@ describe('HTTableTypeLinkComponent', () => {
 
   const element: BaseModel = { id: 1, type: 'task' };
   const tableColumn: HTTableColumn = { id: 1, dataKey: 'taskName' };
-  const imageUrl = '/api/tasks/7/graph';
+  const imageUrl = '/helper/getTaskProgressImage?task=7';
 
   function graphLink(overrides: Partial<NonNullable<HTTableRouterLink['visualGraph']>> = {}): HTTableRouterLink {
     return {
       label: 'Task 7',
       routerLink: ['/tasks', 7],
-      visualGraph: { enabled: true, taskId: 7, imageUrl, ...overrides }
+      visualGraph: { enabled: true, taskId: 7, ...overrides }
     };
   }
 
@@ -40,7 +43,13 @@ describe('HTTableTypeLinkComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [HTTableTypeLinkComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ConfigService, useValue: { getEndpoint: () => '' } },
+        { provide: AuthService, useValue: {} }
+      ],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();
 
@@ -106,8 +115,7 @@ describe('HTTableTypeLinkComponent', () => {
     it.each([
       ['no visual graph', { label: 'x', routerLink: null } as HTTableRouterLink],
       ['the graph is disabled', graphLink({ enabled: false })],
-      ['the task id is missing', graphLink({ taskId: 0 })],
-      ['the image URL is empty', graphLink({ imageUrl: '' })]
+      ['the task id is missing', graphLink({ taskId: 0 })]
     ])('should not request an image when %s', (_case, link) => {
       component.prefetchVisualGraph(link);
 
@@ -257,8 +265,8 @@ describe('HTTableTypeLinkComponent', () => {
       const png = new Blob(['png'], { type: 'image/png' });
       component.prefetchVisualGraph(graphLink());
       httpMock.expectOne(imageUrl).flush(png);
-      component.prefetchVisualGraph(graphLink({ taskId: 8, imageUrl: '/api/tasks/8/graph' }));
-      httpMock.expectOne('/api/tasks/8/graph').flush(png);
+      component.prefetchVisualGraph(graphLink({ taskId: 8 }));
+      httpMock.expectOne('/helper/getTaskProgressImage?task=8').flush(png);
       component.showPreview(graphLink(), hoverEvent());
       fixture.detectChanges();
 

@@ -1,7 +1,7 @@
 import { HTTP_SKIP_CACHE_HEADER_CONFIG, HTTP_SKIP_ERROR_HEADER_CONFIG } from '@constants/http.config';
 import { Observable, map, of, switchMap } from 'rxjs';
 
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 
 import { FilePreviewPage } from '@models/file-preview.model';
@@ -17,7 +17,7 @@ import {
 } from '@services/files/file-preview-formats';
 import { MemorySource, PreviewSource, RangeSource } from '@services/files/file-preview-source';
 import { SERV } from '@services/main.config';
-import { ConfigService } from '@services/shared/config.service';
+import { GlobalService } from '@services/main.service';
 
 /** Byte value of the line terminator pages are cut on. */
 const LINE_FEED = 0x0a;
@@ -64,8 +64,7 @@ export interface FilePreviewRequest {
   providedIn: 'root'
 })
 export class FilePreviewService {
-  private readonly http = inject(HttpClient);
-  private readonly cs = inject(ConfigService);
+  private readonly gs = inject(GlobalService);
 
   /** Lenient decoder: a window can still cut a code point when a line is longer than the window. */
   private readonly decoder = new TextDecoder('utf-8', { fatal: false });
@@ -193,24 +192,18 @@ export class FilePreviewService {
       Range: `bytes=${start}-${end}`
     });
 
-    return this.http
-      .get(this.cs.getEndpoint() + SERV.GET_FILES.URL, {
-        params: new HttpParams().set('file', fileId),
-        headers,
-        responseType: 'arraybuffer'
-      })
-      .pipe(
-        map((buffer) => {
-          const bytes = new Uint8Array(buffer);
-          // A cache that answers a conditional range request with the whole representation instead of
-          // the requested slice would shift every line number silently; refuse it rather than show it.
-          if (bytes.length > end - start + 1) {
-            throw new Error('The server returned more bytes than the requested range.');
-          }
+    return this.gs.ghelperArrayBuffer(SERV.HELPER, 'getFile', { file: fileId }, { headers }).pipe(
+      map((buffer) => {
+        const bytes = new Uint8Array(buffer);
+        // A cache that answers a conditional range request with the whole representation instead of
+        // the requested slice would shift every line number silently; refuse it rather than show it.
+        if (bytes.length > end - start + 1) {
+          throw new Error('The server returned more bytes than the requested range.');
+        }
 
-          return bytes;
-        })
-      );
+        return bytes;
+      })
+    );
   }
 
   /**

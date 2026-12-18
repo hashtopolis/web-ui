@@ -4,7 +4,12 @@ import { TableSortDirection } from '@models/config-ui.model';
 import { SortingColumn } from '@components/tables/ht-table/ht-table.models';
 
 import { BaseDataSource } from '@src/app/core/_datasources/base.datasource';
-import { Aggregate, Filter, type TypedRequestParams } from '@src/app/core/_models/request-params.model';
+import {
+  Aggregate,
+  Filter,
+  type RequestParams,
+  type TypedRequestParams
+} from '@src/app/core/_models/request-params.model';
 import { IParamBuilder, RequestParamsIntermediate } from '@src/app/core/_services/params/builder-types.service';
 
 /**
@@ -141,7 +146,7 @@ export class RequestParamBuilder<Inc extends string = never, Agg extends string 
    * @returns new RequestParam object branded with the requested include/aggregate keys
    */
   create(): TypedRequestParams<Inc, Agg> {
-    const requestParams: TypedRequestParams<Inc, Agg> = {};
+    const requestParams: RequestParams = {};
     if (this.params.pageSize || this.params.pageBefore || this.params.pageAfter) {
       requestParams.page = {};
       if (this.params.pageSize !== undefined) requestParams.page.size = this.params.pageSize;
@@ -153,7 +158,9 @@ export class RequestParamBuilder<Inc extends string = never, Agg extends string 
     if (this.params.filters) requestParams.filter = this.params.filters;
     if (this.params.includeTotal !== undefined) requestParams.include_total = this.params.includeTotal;
     if (this.params.aggregate) requestParams.aggregate = this.params.aggregate;
-    return requestParams;
+
+    // The brand only exists in the type, see TypedRequestParams
+    return requestParams as TypedRequestParams<Inc, Agg>;
   }
 
   /**

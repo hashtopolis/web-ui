@@ -65,7 +65,6 @@ export interface HTTableRouterLink {
   visualGraph?: {
     enabled: boolean;
     taskId: number;
-    imageUrl?: string;
     overallProgress?: number;
     overallProgressLabel?: string;
   };
